@@ -119,9 +119,9 @@ backend_checks() {
 # The frontend lint with no warnings allowed (as CI and the pre-commit hook run it), tests and build
 # (which type-checks), installing dependencies first in a fresh worktree.
 frontend_checks() {
+  scripts/frontend-deps.sh --install || return
   (
     cd frontend
-    [[ -d node_modules ]] || npm ci
     npm run lint -- --max-warnings 0 && npm test && npm run build
   )
 }
@@ -212,8 +212,8 @@ branch_worktree() {
 
 # The path-scoped checks on the worktree in directory $1, for the paths $2 (one per line): that
 # worktree's own pre-commit hook, so the hook stays the one place that says which check a path gets,
-# with the Gradle tests skipped. A fresh worktree gets the frontend's dependencies first, as in
-# frontend_checks.
+# with the Gradle tests skipped, and the frontend's dependencies installed when the hook finds them
+# missing (CODEBITE_HOOK_NPM_CI=1), as frontend_checks does.
 refresh_checks() {
   (
     cd "$1"
@@ -221,8 +221,7 @@ refresh_checks() {
       echo "merge-ticket: no .githooks/pre-commit in $1" >&2
       exit 1
     fi
-    if grep -q '^frontend/' <<<"$2" && [[ ! -d frontend/node_modules ]]; then (cd frontend && npm ci); fi
-    CODEBITE_SKIP_TESTS=1 CODEBITE_HOOK_PATHS=$2 .githooks/pre-commit
+    CODEBITE_SKIP_TESTS=1 CODEBITE_HOOK_NPM_CI=1 CODEBITE_HOOK_PATHS=$2 .githooks/pre-commit
   )
 }
 

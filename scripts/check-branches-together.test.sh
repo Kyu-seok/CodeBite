@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Checks scripts/check-branches-together.sh without Gradle or npm: the usage line, which checks a
-# merged diff's paths call for, and, in scratch repositories whose origin/master carries a fake
-# scripts/merge-ticket.sh (each check logs where it ran; repo_checks fails when the tree has a file
-# fail-repo), that two branches that merge cleanly exit 0 with the tested merge commit printed and
-# the checks run in the temporary worktree; that a conflict exits 1 naming both branches and the
-# files; that a failing check exits 1 naming it; that a branch missing on origin exits 2 before any
-# worktree is made; and, every time, that the temporary worktree is gone and the calling checkout's
-# HEAD and status are as they were.
+# merged diff's paths call for (by this checkout's pre-commit hook), and, in scratch repositories
+# whose origin/master carries that hook and a fake scripts/merge-ticket.sh (each check logs where it
+# ran; repo_checks fails when the tree has a file fail-repo), that two branches that merge cleanly
+# exit 0 with the tested merge commit printed and the checks run in the temporary worktree; that a
+# conflict exits 1 naming both branches and the files; that a failing check exits 1 naming it; that
+# a merged hook with no --plan exits 2; that a branch missing on origin exits 2 before any worktree
+# is made; and, every time, that the temporary worktree is gone and the calling checkout's HEAD and
+# status are as they were.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check-branches-together.sh"
@@ -22,20 +23,21 @@ has() { [[ "$2" == *"$3"* ]] || { echo "FAIL: $1: expected to contain '$3', got 
 usage_out=$(bash "$script" only-one 2>&1) && { echo "FAIL: one branch must exit non-zero"; fail=1; }
 check "usage" "$usage_out" "usage: scripts/check-branches-together.sh <branch> <branch> [<branch> ...]"
 
-# --- which checks the merged diff's paths call for ---------------------------------------------
+# --- which checks the merged diff's paths call for, by this checkout's pre-commit hook ----------
 
-check "docs only" "$(checks_for_paths 'docs/a.md')" "repo"
-check "scripts" "$(checks_for_paths 'scripts/x.sh')" "repo"
-check "backend source" "$(checks_for_paths 'backend/src/main/java/A.java')" "repo
+root=$(cd "$(dirname "$script")/.." && pwd)
+check "docs only" "$(checks_for_paths "$root" 'docs/a.md')" "repo"
+check "scripts" "$(checks_for_paths "$root" 'scripts/x.sh')" "repo"
+check "backend source" "$(checks_for_paths "$root" 'backend/src/main/java/A.java')" "repo
 backend"
-check "common build file" "$(checks_for_paths 'common/build.gradle')" "repo
+check "common build file" "$(checks_for_paths "$root" 'common/build.gradle')" "repo
 backend"
-check "root settings" "$(checks_for_paths 'settings.gradle')" "repo
+check "root settings" "$(checks_for_paths "$root" 'settings.gradle')" "repo
 backend"
-check "a Dockerfile runs no Gradle" "$(checks_for_paths 'worker/Dockerfile')" "repo"
-check "frontend" "$(checks_for_paths 'frontend/src/a.ts')" "repo
+check "a Dockerfile runs no Gradle" "$(checks_for_paths "$root" 'worker/Dockerfile')" "repo"
+check "frontend" "$(checks_for_paths "$root" 'frontend/src/a.ts')" "repo
 frontend"
-check "both" "$(checks_for_paths 'worker/src/A.java
+check "both" "$(checks_for_paths "$root" 'worker/src/A.java
 frontend/package.json')" "repo
 backend
 frontend"
@@ -51,7 +53,9 @@ git clone -q "$scratch/origin.git" "$scratch/seed" 2>/dev/null
 (
   cd "$scratch/seed"
   git switch -qc master
-  mkdir scripts
+  mkdir scripts .githooks
+  cp "$root/.githooks/pre-commit" .githooks/
+  cp "$root/scripts/check-shell.sh" scripts/
   cat > scripts/merge-ticket.sh <<'FAKE'
 #!/usr/bin/env bash
 repo_checks() { echo "repo $PWD" >> "$CBT_LOG"; [[ ! -e fail-repo ]]; }
@@ -66,6 +70,8 @@ FAKE
   branch one && echo one > shared.txt && git commit -qam one && git push -q origin one
   branch two && echo two > shared.txt && git commit -qam two && git push -q origin two
   branch broken && echo x > fail-repo && git add . && git commit -qm broken && git push -q origin broken
+  branch oldhook && printf '#!/usr/bin/env bash\necho ran >> "$CBT_LOG"\n' > .githooks/pre-commit \
+    && git commit -qam oldhook && git push -q origin oldhook
 ) >/dev/null 2>&1
 git clone -q "$scratch/origin.git" "$scratch/work"
 echo dirty >> "$scratch/work/shared.txt"   # the caller's own uncommitted change, which must stay
@@ -115,6 +121,13 @@ check "failing check: exit" "$status" 1
 has "failing check: line" "$out" "  repo: FAILED"
 has "failing check: named" "$out" "check-branches-together: the repo checks failed"
 left_behind "failing check"
+
+# A merged hook from before --plan: exit 2 without running it or any check.
+status=0; out=$(run a oldhook) || status=$?
+check "old hook: exit" "$status" 2
+has "old hook: message" "$out" "has no --plan to choose the checks by"
+check "old hook: nothing ran" "$(cat "$log")" ""
+left_behind "old hook"
 
 # A branch missing on origin: exit 2, no worktree ever made.
 status=0; out=$(run a nope) || status=$?

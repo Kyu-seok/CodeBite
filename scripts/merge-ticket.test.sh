@@ -102,7 +102,8 @@ Co-Authored-By: X <x@x>"
 # --- the frontend checks: lint (no warnings), tests and build, with npm faked ------------------
 
 fe=$(mktemp -d)
-mkdir -p "$fe/frontend/node_modules" "$fe/bin"
+mkdir -p "$fe/frontend/node_modules" "$fe/bin" "$fe/scripts"
+cp "$(dirname "$script")/frontend-deps.sh" "$fe/scripts/"
 cat > "$fe/bin/npm" <<'NPM'
 #!/usr/bin/env bash
 echo "npm $*" >> "$NPM_LOG"
@@ -117,6 +118,9 @@ npm run build"
 rm -f "$fe/log"
 if NPM_FAIL='run lint -- --max-warnings 0' fe_run; then echo "FAIL: a lint warning must fail the frontend checks"; fail=1; fi
 check "lint fails first" "$(cat "$fe/log")" "npm run lint -- --max-warnings 0"
+rm -f "$fe/log"; rmdir "$fe/frontend/node_modules"
+fe_run || { echo "FAIL: frontend checks without node_modules failed"; fail=1; }
+check "a fresh worktree gets npm ci first" "$(head -1 "$fe/log")" "npm ci"
 rm -rf "$fe"
 
 # --- the whole merge, in scratch repositories with the checks faked ---------------------------
@@ -326,13 +330,14 @@ g -C "$scratch/work" switch -q integration/x
 # --- --refresh: a ticket that reported one merge late is brought up to the tip first -------------
 
 # The ticket branch's own pre-commit hook is what --refresh runs: this stub logs the paths it was
-# given and whether the Gradle tests were skipped, and fails when HOOK_FAIL is set.
+# given, whether the Gradle tests were skipped and whether it may npm ci, and fails when HOOK_FAIL
+# is set.
 hook_log="$scratch/hook.log"
 stub_hook() {
   mkdir -p .githooks
   cat > .githooks/pre-commit <<'HOOK'
 #!/usr/bin/env bash
-echo "hook skip=${CODEBITE_SKIP_TESTS:-} paths=$(tr '\n' ' ' <<<"$CODEBITE_HOOK_PATHS")" >> "$HOOK_LOG"
+echo "hook skip=${CODEBITE_SKIP_TESTS:-} npm_ci=${CODEBITE_HOOK_NPM_CI:-} paths=$(tr '\n' ' ' <<<"$CODEBITE_HOOK_PATHS")" >> "$HOOK_LOG"
 [[ -z "${HOOK_FAIL:-}" ]]
 HOOK
   chmod +x .githooks/pre-commit
@@ -358,7 +363,7 @@ if ! out=$(run_merge --refresh ticket/late 'Late'); then echo "FAIL: --refresh m
 grep -q 'ticket/late already contains integration/x; skipping the checks' <<<"$out" \
   || { echo "FAIL: --refresh must reach the skip: $out"; fail=1; }
 check "refresh: path-scoped checks, Gradle skipped" "$(cat "$hook_log")" \
-  "hook skip=1 paths=.githooks/pre-commit scripts/late.sh "
+  "hook skip=1 npm_ci=1 paths=.githooks/pre-commit scripts/late.sh "
 check "refresh: integration pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
 check "refresh: merge commit" "$(git -C "$scratch/work" log -1 --format=%s)" "Merge ticket/late: Late"
 check "refresh: the ticket's own merge of the tip" "$(git -C "$scratch/work" log -1 --format=%B HEAD^2 | sed "/^$/d")" \
@@ -406,7 +411,7 @@ check "refresh red rerun: ticket branch not merged into twice" "$(git -C "$scrat
 rm -f "$hook_log"
 if ! out=$(run_merge --refresh ticket/held 'Held'); then echo "FAIL: rerun after a fixed check failed: $out"; fail=1; fi
 check "refresh rerun: the checks run over the ticket's paths" "$(cat "$hook_log" 2>/dev/null)" \
-  "hook skip=1 paths=scripts/held-fix.sh scripts/held.sh "
+  "hook skip=1 npm_ci=1 paths=scripts/held-fix.sh scripts/held.sh "
 [[ "$out" == *-ran* ]] && { echo "FAIL: the rerun ran the full checks: $out"; fail=1; }
 check "refresh rerun: pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
 check "refresh rerun: the fix is merged" "$(git -C "$scratch/work" rev-parse HEAD^2)" "$(git -C "$scratch/held" rev-parse HEAD)"
@@ -493,7 +498,7 @@ for tool in python3 npm shellcheck; do
 done
 printf '#!/usr/bin/env bash\necho "script-tests" >> "$TOOL_LOG"\n' > "$hk/scripts/run-script-tests.sh"
 printf '#!/usr/bin/env bash\necho "gradle $*" >> "$TOOL_LOG"\n' > "$hk/scripts/gradle-test.sh"
-cp "$(dirname "$script")/check-shell.sh" "$hk/scripts/"
+cp "$(dirname "$script")/check-shell.sh" "$(dirname "$script")/frontend-deps.sh" "$hk/scripts/"
 echo 'echo publish' > "$hk/frontend/publish.sh"
 echo 'echo new' > "$hk/tools/new.sh"
 chmod +x "$hk"/bin/* "$hk"/scripts/*.sh
