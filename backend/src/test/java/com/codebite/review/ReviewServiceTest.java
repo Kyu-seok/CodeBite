@@ -69,7 +69,6 @@ class ReviewServiceTest {
         user.setId(1L);
         user.setUsername("u");
         user.setEmail("u@u.com");
-        user.setPasswordHash("h");
 
         problem = new Problem();
         problem.setId(10L);

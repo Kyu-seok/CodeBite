@@ -14,10 +14,6 @@ public record CodeError(
         WARNING
     }
 
-    public static CodeError userError(int line, Integer column, String message) {
-        return new CodeError(line, column, null, null, message, Severity.ERROR, true);
-    }
-
     public static CodeError templateError(String message) {
         return new CodeError(null, null, null, null, message, Severity.ERROR, false);
     }

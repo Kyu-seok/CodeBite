@@ -17,8 +17,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
-    boolean existsByEmail(String email);
-
     // Admin users page. Solved is UserProgress's rule (Accepted, non-admin), counted live here rather
     // than read from user_stats because that table was never backfilled: a user with no submission
     // since it was added has no row and would read 0.

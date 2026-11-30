@@ -54,7 +54,6 @@ class ReviewRepositoryTest {
         user = new User();
         user.setUsername("review-user");
         user.setEmail("review@test.com");
-        user.setPasswordHash("hash");
         user = entityManager.persist(user);
         arraysProblem = persistProblem("review-arrays", persistTag("arrays", "Arrays"));
         treesProblem = persistProblem("review-trees", persistTag("trees", "Trees"));

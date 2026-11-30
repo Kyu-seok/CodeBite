@@ -39,7 +39,6 @@ class UserRepositoryTest {
         User user = new User();
         user.setUsername(username);
         user.setEmail(email);
-        user.setPasswordHash("hashed");
         user.setRole(Role.USER);
         return userRepository.save(user);
     }
@@ -79,13 +78,6 @@ class UserRepositoryTest {
         createUser("dave", "dave@test.com");
         assertTrue(userRepository.existsByUsername("dave"));
         assertFalse(userRepository.existsByUsername("unknown"));
-    }
-
-    @Test
-    void existsByEmail_returnsCorrectly() {
-        createUser("eve", "eve@test.com");
-        assertTrue(userRepository.existsByEmail("eve@test.com"));
-        assertFalse(userRepository.existsByEmail("unknown@test.com"));
     }
 
     @Test
@@ -145,7 +137,6 @@ class UserRepositoryTest {
         User duplicate = new User();
         duplicate.setUsername("frank");
         duplicate.setEmail("frank2@test.com");
-        duplicate.setPasswordHash("hashed");
         assertThrows(Exception.class, () -> {
             userRepository.saveAndFlush(duplicate);
         });
@@ -157,7 +148,6 @@ class UserRepositoryTest {
         User duplicate = new User();
         duplicate.setUsername("grace2");
         duplicate.setEmail("shared@test.com");
-        duplicate.setPasswordHash("hashed");
         assertThrows(Exception.class, () -> {
             userRepository.saveAndFlush(duplicate);
         });

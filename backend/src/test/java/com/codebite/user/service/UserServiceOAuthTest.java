@@ -18,7 +18,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -101,7 +100,6 @@ class UserServiceOAuthTest {
         User result = userService.findOrCreateOAuthUser(info, OAuthProvider.GITHUB);
 
         assertEquals("ghuser", result.getUsername());
-        assertNull(result.getPasswordHash());
         verify(userRepository).save(any(User.class));
         verify(oauthAccountRepository).save(any(UserOAuthAccount.class));
     }

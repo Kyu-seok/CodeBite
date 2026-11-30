@@ -3,7 +3,6 @@
     "title": "문제 | CodeBite",
     "heading": "문제",
     "search": "문제 검색...",
-    "allDifficulties": "전체 난이도",
     "solved": "풀이 완료",
     "columnNumber": "#",
     "columnTitle": "제목",
@@ -11,7 +10,6 @@
     "columnAcceptance": "정답률",
     "noProblems": "문제가 없습니다.",
     "random": "랜덤",
-    "allProblems": "전체",
     "singlePage": "한 페이지",
     "curationLabel": "큐레이션",
     "curationDescription": {
@@ -39,10 +37,7 @@
     "walkthrough": "풀이 과정"
   },
   "description": {
-    "constraints": "제약 조건",
-    "examples": "예시",
-    "example": "예시 {{n}}",
-    "output": "출력: "
+    "constraints": "제약 조건"
   },
   "editor": {
     "languages": "언어",
@@ -50,7 +45,6 @@
     "resetCode": "코드 초기화",
     "resetLayout": "레이아웃 초기화",
     "moreActions": "더보기",
-    "settings": "설정",
     "runCode": "코드 실행",
     "submitCode": "코드 제출",
     "templateErrorBanner": "테스트 환경 자체의 문제로 보입니다. 에디터의 더보기 메뉴에서 버그 신고를 이용해 주세요."
@@ -94,7 +88,6 @@
     "compilationError": "컴파일 에러:",
     "runtimeError": "런타임 에러:",
     "noErrorDetails": "채점 서버가 자세한 내용을 보내지 않았습니다.",
-    "test": "테스트 {{n}}",
     "judging": "채점 중...",
     "placeholder": "코드를 실행하거나 제출해 보세요",
     "customTestsHeading": "사용자 테스트",
@@ -179,7 +172,6 @@
       "publishing": "공유 중…",
       "update": "변경 저장",
       "publishFailed": "공유에 실패했습니다. 다시 시도해 주세요.",
-      "contentLabel": "풀이 (마크다운)",
       "titleHint": "5~100자.",
       "contentHint": "50자 이상, 50,000자 이하.",
       "languagesHint": "하나 이상 선택해 주세요.",
@@ -250,7 +242,6 @@
     "yourOutput": "실제 출력",
     "clickToAddNote": "노트를 추가하려면 클릭하세요...",
     "solutionCommit": {
-      "label": "GitHub",
       "pending": "풀이 저장소에 커밋하는 중…",
       "committed": "풀이 저장소에 커밋됨",
       "viewCommit": "GitHub에서 보기",

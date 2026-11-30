@@ -9,6 +9,7 @@ import {
   repairStreakDay,
 } from '@/api/streak';
 import type { StreakCalendar, StreakSummary } from '@/types/streak';
+import type { ApiError } from '@/types/api';
 import { Button } from '@/components/ui/Button';
 import {
   Dialog,
@@ -138,8 +139,8 @@ export function StreakCalendarCard() {
       notifyStreakChanged();
     } catch (e) {
       const alreadyCounted = isAxiosError(e) && e.response?.status === 409;
-      // The server's message is English-only; show our own translated copy instead.
-      setError(t(alreadyCounted ? 'streakCalendar.alreadyCounted' : 'streakCalendar.repairFailed'));
+      const serverMessage = isAxiosError<ApiError>(e) ? e.response?.data?.message : undefined;
+      setError(serverMessage ?? t('streakCalendar.repairFailed'));
       // The day was solved since this month loaded, so the calendar and Streak counts are stale.
       if (alreadyCounted) {
         fetchCalendar();

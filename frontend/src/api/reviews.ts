@@ -44,10 +44,6 @@ export function getDueReviews(page = 0, size = 10) {
   return client.get<DueReviewsPage>("/reviews/due", { params: { page, size } });
 }
 
-export function getDueCount() {
-  return client.get<{ count: number }>("/reviews/due/count");
-}
-
 export function getReviewStats() {
   return client.get<ReviewStats>("/reviews/stats");
 }

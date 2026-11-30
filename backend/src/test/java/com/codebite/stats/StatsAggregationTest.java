@@ -67,13 +67,11 @@ class StatsAggregationTest {
         user = new User();
         user.setUsername("stats-user");
         user.setEmail("stats@test.com");
-        user.setPasswordHash("hash");
         user = entityManager.persist(user);
 
         admin = new User();
         admin.setUsername("stats-admin");
         admin.setEmail("stats-admin@test.com");
-        admin.setPasswordHash("hash");
         admin.setRole(Role.ADMIN);
         admin = entityManager.persist(admin);
 
@@ -196,7 +194,6 @@ class StatsAggregationTest {
         User other = new User();
         other.setUsername("other-user");
         other.setEmail("other@test.com");
-        other.setPasswordHash("hash");
         other = entityManager.persist(other);
 
         submit(problemA, SubmissionStatus.ACCEPTED, false);
@@ -218,7 +215,6 @@ class StatsAggregationTest {
         User second = new User();
         second.setUsername("second-user");
         second.setEmail("second@test.com");
-        second.setPasswordHash("hash");
         second = entityManager.persist(second);
         entityManager.flush();
 
