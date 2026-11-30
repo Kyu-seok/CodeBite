@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -52,7 +53,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SubmissionServiceTest {
 
-    @Mock private SubmissionRepository submissionRepository;
+    // CALLS_REAL_METHODS runs getOwned, the default method that reads findById.
+    @Mock(answer = Answers.CALLS_REAL_METHODS) private SubmissionRepository submissionRepository;
     @Mock private SubmissionResultRepository submissionResultRepository;
     @Mock private ProblemRepository problemRepository;
     @Mock private TestCaseRepository testCaseRepository;
