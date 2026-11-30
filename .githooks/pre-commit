@@ -44,6 +44,11 @@ elif touches '^(common|backend|worker)/(src/|build\.gradle)|^(build|settings)\.g
 fi
 
 if touches '^frontend/'; then
+  # A new worktree has no node_modules, where the lint dies with a stack trace that never says why.
+  if [ ! -d frontend/node_modules ]; then
+    echo "pre-commit: $PWD/frontend has no node_modules; run: (cd $PWD/frontend && npm ci)" >&2
+    exit 1
+  fi
   echo "pre-commit: frontend lint"
   (cd frontend && npm run -s lint -- --max-warnings 0)
   echo "pre-commit: frontend tests"
