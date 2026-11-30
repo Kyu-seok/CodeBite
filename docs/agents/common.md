@@ -14,6 +14,7 @@ Which package of `common/` holds what. Open it to find where a class lives or wh
 - `submission/entity/` — Submission (`language()` = the stored code as a `Language`), SubmissionResult, SubmissionStatus
 - `submission/repository/` — SubmissionRepository (lifecycle, Import, re-drive and admin reads), SubmissionResultRepository
 - `submission/event/` — SubmissionEvent (Kafka message DTO)
+- `submission/kafka/` — SubmissionResultEventProducer: the backend's and the worker's one producer of `submission-results`, publishing after commit
 - `streak/entity/` — StreakDay, UserStreak (Repairs held + Repair Progress)
 - `streak/repository/` — StreakDayRepository, UserStreakRepository
 - `review/entity/` — Confidence, ProblemReviewState (the stored snapshot of a Review Schedule, built by `of(userId, problemId, schedule)`, getters only), ProblemReviewStateId

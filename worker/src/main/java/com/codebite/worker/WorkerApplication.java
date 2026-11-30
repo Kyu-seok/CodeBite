@@ -18,7 +18,9 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
                 "com.codebite.judge.client",
                 "com.codebite.judge.service",
                 "com.codebite.judge.grader",
-                "com.codebite.config"
+                "com.codebite.config",
+                // SubmissionResultEventProducer, the one producer of submission-results
+                "com.codebite.submission.kafka"
         },
         exclude = {
                 SecurityAutoConfiguration.class,
