@@ -28,17 +28,18 @@
 # --refresh keeps that fast path for a ticket branch that lacks the integration branch's HEAD (it
 # reported just after another merge landed): before the merge it merges HEAD into the ticket branch,
 # in the worktree checked out on it or, when there is none, a temporary one. A conflict there stops
-# with the files named, the ticket branch as it was and nothing merged here. Then it runs the ticket
-# branch's own .githooks/pre-commit over the paths the ticket adds to HEAD, with CODEBITE_SKIP_TESTS=1:
-# the doc references and kit copy always, shellcheck, the tracer helpers and the script tests for
-# scripts/ and every tracked shell file (scripts/check-shell.sh --list), the frontend lint and tests
-# for frontend/ (the hook is the list; this is what it held when written). The Gradle suites are
-# left out because they are the ten minutes --refresh exists to save, and CI runs them on the pushed
-# tree, which is the refreshed ticket's own;
-# the cheap checks run here because the implementer never ran them on the merged tree and a red one
-# would otherwise show only after the push. A failing one stops with nothing merged here or pushed:
-# the refreshed branch stays in its worktree to fix (a temporary worktree is dropped, the branch
-# unmoved). When they pass, the branch is pushed if origin has it, and the merge goes on as above.
+# with the files named, the ticket branch as it was and nothing merged here. Then it runs the
+# ticket branch's own .githooks/pre-commit over the paths the ticket adds to HEAD, with
+# CODEBITE_SKIP_TESTS=1: the doc references and kit copy always, shellcheck, the tracer helpers and
+# the script tests for scripts/ and every tracked shell file (scripts/check-shell.sh --list), the
+# frontend lint and tests for frontend/, installing its dependencies first (the hook is the list;
+# this is what it held when written). The Gradle suites are left out because they are the ten
+# minutes --refresh exists to save, and CI runs them on the pushed tree, which is the refreshed
+# ticket's own; the cheap checks run here because the implementer never ran them on the merged
+# tree and a red one would otherwise show only after the push. A failing one stops with nothing
+# merged here or pushed: the refreshed branch stays in its worktree to fix (a temporary worktree is
+# dropped, the branch unmoved). When they pass, the branch is pushed if origin has it, and the
+# merge goes on as above.
 #
 # Under --refresh those path-scoped checks run for every branch, one that already contains HEAD too
 # (no merge into it then, only the checks): a failed check leaves the refresh merge on the branch in
@@ -48,16 +49,18 @@
 # happens.
 #
 # It refuses, before merging anything, when a CI run on the integration branch's HEAD failed, was
-# cancelled or timed out: a skipped-check push (above) is checked only by that run, and a merge stacked on a red
-# tip hides which merge broke it (#264). A pending run doesn't stop it. The refusal names the red
-# run and the command that reruns its failed jobs, for a failure a rerun clears (a download, a flaky
-# test); the run id is the number after /runs/ in its URL, and with none the rerun is left out.
+# cancelled or timed out: a skipped-check push (above) is checked only by that run, and a merge
+# stacked on a red tip hides which merge broke it (#264). A pending run doesn't stop it. The refusal
+# names the red run and the command that reruns its failed jobs, for a failure a rerun clears (a
+# download, a flaky test); the run id is the number after /runs/ in its URL, and with none the rerun
+# is left out.
 #
 # --fixes-red is for the branch that fixes a red tip, which a failure no rerun clears would
 # otherwise keep out: it merges that one branch onto the red tip, saying so in one line with the red
-# run once the refusals above (detached HEAD, dirty tree, already merged ...) have passed, then always runs the checks (never the skip above: the fix shows it works before it lands)
-# and pushes only when they pass. On a tip that isn't red (green, pending or no run) it is a usage
-# error and merges nothing.
+# run once the refusals above (detached HEAD, dirty tree, already merged ...) have passed, then
+# always runs the checks (never the skip above: the fix shows it works before it lands) and pushes
+# only when they pass. On a tip that isn't red (green, pending or no run) it is a usage error and
+# merges nothing.
 #
 # The --checks-and-push form merges nothing: it runs the checks below on HEAD and pushes it to
 # <integration branch> when they pass. It is the rerun after a failed check that turned out flaky:
@@ -318,8 +321,8 @@ refresh_ticket() {
 }
 
 # Merges branch $1 titled $2 into branch $3 (no checks, no push), first refreshing a branch that
-# lacks HEAD when $4 is yes, and printing $5 (when given) once its refusals have passed. Sets contains_head=yes when the branch contained HEAD before the merge,
-# and ref to what was merged.
+# lacks HEAD when $4 is yes, and printing $5 (when given) once its refusals have passed. Sets
+# contains_head=yes when the branch contained HEAD before the merge, and ref to what was merged.
 merge_one() {
   local branch=$1 title=$2 current=$3 refresh=${4:-no} note=${5:-} merged=no conflicts
   contains_head=no
