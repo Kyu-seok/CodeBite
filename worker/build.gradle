@@ -16,3 +16,10 @@ dependencies {
     testImplementation 'org.springframework.kafka:spring-kafka-test'
     testRuntimeOnly 'com.h2database:h2'
 }
+
+// bootRun is how the worker runs on a dev machine (scripts/dev-branch-servers.sh, the shared dev
+// worker), never in production, which runs the jar: it alone defaults to the dev profile and its LAN
+// Judge0. SPRING_PROFILES_ACTIVE still overrides it.
+tasks.named('bootRun') {
+    systemProperty 'spring.profiles.default', 'dev'
+}

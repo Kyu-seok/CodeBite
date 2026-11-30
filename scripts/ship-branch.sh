@@ -35,13 +35,15 @@
 # The squash commit's subject is the PR's title as GitHub has it (read back from the PR, so a
 # reused or renamed PR is covered) followed by " (#<n>)"; without it GitHub takes a one-commit
 # PR's subject from the commit. The body is left to GitHub (this repo: the commits' messages).
-# A subject over 72 characters is refused, naming its length, before CI is waited on: the
-# commit-msg hook never sees a server-side squash.
+# scripts/squash-subject.sh forms that subject and refuses one over 72 characters, naming its
+# length, before CI is waited on: the commit-msg hook never sees a server-side squash.
 #
 # Why it waits before watching: for the first seconds after a PR opens, `gh pr checks` answers
 # "no checks reported" and exits 1, which `--watch` would take for a finished run.
 # SHIP_BRANCH_POLL is the seconds between those looks (default 10).
 set -euo pipefail
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 usage() { echo "usage: scripts/ship-branch.sh <branch> [<branch> ...] [--title <title> --body-file <file>] [--allow-unticked]" >&2; exit 2; }
 branches=(); title=""; body=""; allow_unticked=""
@@ -115,7 +117,7 @@ check_unticked() {
 # Ships branch $1 through its PR, start to cleanup. It exits on the first thing that stops it, so
 # it runs in a subshell.
 ship() {
-  local branch=$1 worktree n url pr_body subject tree kit poll out
+  local branch=$1 worktree n url pr_body pr_title subject tree kit poll out
   worktree=$(worktree_of "$branch")
   n=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
   if [[ -z $n ]]; then
@@ -134,13 +136,14 @@ ship() {
   echo "ship-branch: PR #$n"
 
   # The squash subject is the PR's title as it stands (a reused PR may have been renamed) and its
-  # number. GitHub's squash runs no commit-msg hook, so its 72-character limit is checked here,
-  # before CI is waited on.
-  subject="$(gh pr view "$n" --json title --jq .title) (#$n)"
-  if (( ${#subject} > 72 )); then
-    echo "ship-branch: the squash subject \"$subject\" is ${#subject} characters, over 72; nothing merged. Shorten the title (gh pr edit $n --title …) and run again" >&2
-    exit 1
-  fi
+  # number, as scripts/squash-subject.sh forms and limits it. GitHub's squash runs no commit-msg
+  # hook, so the limit is checked here, before CI is waited on.
+  pr_title=$(gh pr view "$n" --json title --jq .title)
+  subject=$("$scripts/squash-subject.sh" "$pr_title" "$n") || {
+    out=$?
+    (( out == 1 )) && echo "ship-branch: nothing merged. Shorten the title (gh pr edit $n --title …) and run again" >&2
+    exit "$out"
+  }
 
   # CI can't see the walkthrough kit (it lives only on this machine), so the kit check that needs
   # it (the recorded kit commit is on the kit's main) runs here, on the branch's tree, with the kit

@@ -461,7 +461,7 @@ check "refresh conflict: temporary worktree removed" "$(git -C "$scratch/work" w
 # The real scripts/check-shell.sh lists the scratch repo's shell files: tools/new.sh is one that
 # nothing else names, outside scripts/.
 hk=$(mktemp -d)
-mkdir -p "$hk/bin" "$hk/scripts" "$hk/frontend" "$hk/tools"
+mkdir -p "$hk/bin" "$hk/scripts" "$hk/frontend/node_modules" "$hk/tools"  # node_modules: the hook refuses a frontend without it
 git -C "$hk" init -q -b ticket/x
 for tool in python3 npm shellcheck; do
   printf '#!/usr/bin/env bash\necho "%s $*" >> "$TOOL_LOG"\n' "$tool" > "$hk/bin/$tool"
