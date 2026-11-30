@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DRAFT_DEBOUNCE_MS, createDraftWriter, readDraft, type DraftStorage } from "./persistedDraft";
+import {
+  DRAFT_DEBOUNCE_MS,
+  createDraftWriter,
+  readDraft,
+  removeDraft,
+  writeDraft,
+  type DraftStorage,
+} from "./persistedDraft";
+import { solutionDraftKey } from "./draftChanged";
 
 class FakeStorage implements DraftStorage {
   items = new Map<string, string>();
@@ -104,5 +112,55 @@ describe("createDraftWriter", () => {
     writer.schedule("a");
     expect(() => vi.advanceTimersByTime(DRAFT_DEBOUNCE_MS)).not.toThrow();
     expect(() => writer.flush()).not.toThrow();
+  });
+});
+
+describe("writeDraft", () => {
+  it("writes the draft as JSON and says so", () => {
+    const storage = new FakeStorage();
+    expect(writeDraft(storage, "k", { a: 1 })).toBe(true);
+    expect(readDraft(storage, "k", null)).toEqual({ a: 1 });
+  });
+
+  it("says false when storage refuses the write", () => {
+    const full: DraftStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(writeDraft(full, "k", "a")).toBe(false);
+  });
+});
+
+describe("removeDraft", () => {
+  it("forgets the draft", () => {
+    const storage = Object.assign(new FakeStorage(), {
+      removeItem(this: FakeStorage, key: string) {
+        this.items.delete(key);
+      },
+    });
+    storage.items.set("k", JSON.stringify("a"));
+    removeDraft(storage, "k");
+    expect(readDraft(storage, "k", null)).toBeNull();
+  });
+
+  it("swallows a storage that can't be reached", () => {
+    const blocked = {
+      removeItem: () => {
+        throw new Error("storage disabled");
+      },
+    };
+    expect(() => removeDraft(blocked, "k")).not.toThrow();
+  });
+});
+
+describe("a solution draft", () => {
+  it("saved before drafts went through persistedDraft still loads", () => {
+    // What SolutionEditorPage wrote by hand: JSON.stringify(draft) under solution-draft:<slug>:<user id>.
+    const storage = new FakeStorage();
+    const saved = { title: "Two pointers", content: "Walk in from both ends.", languages: ["python"], tagSlugs: ["array"] };
+    storage.items.set("solution-draft:two-sum:7", JSON.stringify(saved));
+    expect(readDraft(storage, solutionDraftKey("two-sum", 7), null)).toEqual(saved);
   });
 });

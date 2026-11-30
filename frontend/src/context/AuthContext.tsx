@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import i18n from "@/lib/i18n";
 import type { User } from "../types/auth";
 import * as authApi from "../api/auth";
+import { browserStorage, clearToken, readToken, writeToken } from "@/lib/startupStorage";
 import { useEditorSettings } from "./EditorSettingsContext";
 import { useTheme, type Theme } from "./ThemeContext";
 
@@ -19,7 +20,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // Only a stored token needs checking with the server before the app knows who is signed in.
-  const [loading, setLoading] = useState(() => localStorage.getItem("token") !== null);
+  const [loading, setLoading] = useState(() => readToken(browserStorage) !== null);
   const { initFromUser } = useEditorSettings();
   const { setTheme } = useTheme();
 
@@ -36,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = readToken(browserStorage);
     if (!token) return;
     authApi
       .getMe()
@@ -46,13 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         applyThemeFromUser(res.data.themePreference);
         applyLocaleFromUser(res.data.locale);
       })
-      .catch(() => localStorage.removeItem("token"))
+      .catch(() => clearToken(browserStorage))
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loginWithOAuth = async (provider: string, code: string, state: string) => {
     const res = await authApi.oauthCallback(provider, code, state);
-    localStorage.setItem("token", res.data.token);
+    writeToken(browserStorage, res.data.token);
     setUser(res.data.user);
     initFromUser(res.data.user.editorSettings);
     applyThemeFromUser(res.data.user.themePreference);
@@ -66,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     // eslint-disable-next-line no-restricted-syntax -- The token is dropped locally either way; the server call only blacklists it early, and there's no one left to show a failure to.
     authApi.logout().catch(() => {});
-    localStorage.removeItem("token");
+    clearToken(browserStorage);
     setUser(null);
   };
 

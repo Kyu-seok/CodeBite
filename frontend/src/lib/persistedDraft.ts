@@ -6,6 +6,21 @@ export interface DraftStorage {
   setItem(key: string, value: string): void;
 }
 
+/** What forgetting a draft needs. */
+export interface DraftRemover {
+  removeItem(key: string): void;
+}
+
+/**
+ * localStorage, reached only inside each call: where merely touching `localStorage` throws
+ * (blocked site data), the throw lands in the guarded functions below, never in a render.
+ */
+export const browserDraftStorage: DraftStorage & DraftRemover = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: (key) => localStorage.removeItem(key),
+};
+
 /** Long enough to skip synchronous storage I/O on every keystroke, short enough to survive a quick nav-away. */
 export const DRAFT_DEBOUNCE_MS = 300;
 
@@ -16,6 +31,25 @@ export function readDraft<T>(storage: DraftStorage, key: string, initial: T): T 
     return stored ? (JSON.parse(stored) as T) : initial;
   } catch {
     return initial;
+  }
+}
+
+/** Writes `value` under `key` now; false when storage refuses it (full or disabled). */
+export function writeDraft<T>(storage: DraftStorage, key: string, value: T): boolean {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Forgets the draft under `key`. Storage that can't be reached is left as it is. */
+export function removeDraft(storage: DraftRemover, key: string): void {
+  try {
+    storage.removeItem(key);
+  } catch {
+    // storage disabled
   }
 }
 
@@ -40,12 +74,7 @@ export function createDraftWriter<T>(
   let pending: unknown = null;
 
   const write = () => {
-    if (!latest) return;
-    try {
-      storage.setItem(key, JSON.stringify(latest.value));
-    } catch {
-      // storage full / disabled
-    }
+    if (latest) writeDraft(storage, key, latest.value);
   };
 
   const cancel = () => {

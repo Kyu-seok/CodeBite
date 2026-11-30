@@ -6,6 +6,11 @@ export interface SolutionDraft {
   tagSlugs: string[];
 }
 
+/** Where this device keeps a user's unpublished solution to a problem. */
+export function solutionDraftKey(slug: string, userId: number): string {
+  return `solution-draft:${slug}:${userId}`;
+}
+
 /** Whether two lists hold the same items, in any order. */
 function sameSet(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;

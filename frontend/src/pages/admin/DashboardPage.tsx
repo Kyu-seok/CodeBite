@@ -22,7 +22,7 @@ import type { SubmissionStatus } from '@/types/submission';
 import StatusBadge from '@/components/ui/StatusBadge';
 import Spinner from '@/components/ui/Spinner';
 import LoadError from '@/components/ui/LoadError';
-import { timeAgo } from './adminFormat';
+import { timeAgo } from '@/lib/dates';
 
 type SortField = 'totalSubmissions' | 'acceptanceRate';
 
@@ -294,7 +294,7 @@ export default function DashboardPage() {
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <StatusBadge status={s.status as SubmissionStatus} />
                   <span className="text-xs text-muted-foreground">
-                    {timeAgo(s.createdAt, i18n.language, t('time.justNow'))}
+                    {timeAgo(s.createdAt, i18n.language, { justNow: t('time.justNow') })}
                   </span>
                 </div>
               </li>
