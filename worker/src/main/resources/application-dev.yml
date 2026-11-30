@@ -1,0 +1,5 @@
+# The worker's dev profile, on by default under `./gradlew :worker:bootRun` (worker/build.gradle).
+app:
+  judge0:
+    # The LAN Judge0, like the backend's application-dev.yml; a shell's JUDGE0_URL still wins.
+    url: ${JUDGE0_URL:http://192.168.219.200:2358}

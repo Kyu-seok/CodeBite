@@ -106,7 +106,7 @@ public class SubmissionConsumer {
         SubmissionResultEvent result = submission.grade(verdict, testCases);
         submissionRepository.save(submission);
 
-        // Fan-out point. Published AFTER_COMMIT by SubmissionResultProducer so a rollback here
+        // Fan-out point. Published AFTER_COMMIT by SubmissionResultEventProducer so a rollback here
         // cannot announce a grade that was never persisted.
         eventPublisher.publishEvent(result);
 

@@ -143,7 +143,7 @@ The `submission-events` topic (3 partitions; `submission-events-admin` has 1) de
 
 4. **Save results** — `Submission.grade(verdict, testCases)` adds one `SubmissionResult` per case (status, actual output, stderr, runtime in ms, memory in KB), saved by cascade
 5. **Update submission** — Set final `status`, `runtimeMs` (max across cases), `memoryKb` (max across cases)
-6. **Announce** — After the commit, `SubmissionResultProducer` publishes the result to the `submission-results` topic, where the backend's `SubmissionResultListener` pushes it to the user's open result stream
+6. **Announce** — After the commit, `SubmissionResultEventProducer` (common, shared with the backend) publishes the result to the `submission-results` topic, where the backend's `SubmissionResultListener` pushes it to the user's open result stream
 
 An exception (Judge0 unreachable or timed out included) rolls the transaction back and leaves the submission `PENDING`; the worker retries three times, one second apart, and then `SubmissionFailureRecoverer` marks it `INTERNAL_ERROR`.
 
