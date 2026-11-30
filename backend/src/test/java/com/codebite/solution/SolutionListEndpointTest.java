@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Set;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,8 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * {@code GET /api/problems/{slug}/solutions} resolves its slug as every other slug lookup does, so a
- * Former Slug lists the problem's solutions; and a solution's languages are checked as every other
- * language code is.
+ * Former Slug lists the problem's solutions; a solution's languages are checked as every other
+ * language code is; and the language filter matches any case of a code, in the request and in
+ * stored rows.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -85,6 +88,29 @@ class SolutionListEndpointTest {
                 authorId);
 
         assertEquals(List.of("python"), created.languages());
+    }
+
+    @Test
+    void theLanguageFilterMatchesAnyCaseOfTheCode() throws Exception {
+        Long created = solutionService.create("rotting-donuts",
+                new CreateSolutionRequest("Python solution", CONTENT, Set.of("python"), null, null),
+                authorId).id();
+        solutionService.create("rotting-donuts",
+                new CreateSolutionRequest("Java solution", CONTENT, Set.of("java"), null, null),
+                authorId);
+        // A row stored before codes were lower-cased on the way in.
+        Long older = solutionService.create("rotting-donuts",
+                new CreateSolutionRequest("Older mixed-case row", CONTENT, Set.of("python"), null, null),
+                authorId).id();
+        jdbc.update("UPDATE solution_languages SET language = 'Python' WHERE solution_id = ?", older);
+
+        for (String filter : List.of("python", "Python", "PYTHON")) {
+            mockMvc.perform(get("/api/problems/rotting-donuts/solutions").param("language", filter))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(2))
+                    .andExpect(jsonPath("$.content[*].id").value(
+                            containsInAnyOrder(created.intValue(), older.intValue())));
+        }
     }
 
     @Test

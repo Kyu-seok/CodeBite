@@ -5,6 +5,8 @@ import com.codebite.solution.entity.Solution;
 import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Locale;
+
 public final class SolutionSpecifications {
 
     private SolutionSpecifications() {
@@ -17,10 +19,16 @@ public final class SolutionSpecifications {
         );
     }
 
+    /**
+     * Solutions listing the code {@code language} in any case: requests take any case of a code, as
+     * {@link com.codebite.judge.Language#fromCode} does, and rows stored before codes were
+     * lower-cased on the way in may hold a mixed-case one.
+     */
     public static Specification<Solution> hasLanguage(String language) {
         return (root, query, cb) -> {
+            Join<Solution, String> languages = root.join("languages");
             query.distinct(true);
-            return cb.isMember(language, root.get("languages"));
+            return cb.equal(cb.lower(languages), language.toLowerCase(Locale.ROOT));
         };
     }
 
