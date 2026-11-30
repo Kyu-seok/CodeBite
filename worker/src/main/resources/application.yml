@@ -29,8 +29,12 @@ spring:
       # max.poll.interval.ms whenever a backlog builds and trigger a rebalance loop.
       max-poll-records: 1
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # A record that does not deserialize would otherwise fail inside the poll loop and be retried
+      # forever, wedging its partition. Wrapped, it reaches SubmissionFailureRecoverer, which logs and
+      # skips it (WorkerApplicationTest).
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: com.codebite.submission.event
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
