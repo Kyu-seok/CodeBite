@@ -28,8 +28,6 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
     @Query("SELECT f.problem FROM FormerSlug f WHERE f.slug = :slug")
     Optional<Problem> findByFormerSlug(@Param("slug") String slug);
 
-    boolean existsBySlug(String slug);
-
     /** Whether {@code slug} is, or ever was, a problem's Slug: a new problem may not take it. */
     @Query("SELECT COUNT(p) > 0 FROM Problem p WHERE p.slug = :slug "
            + "OR EXISTS (SELECT 1 FROM FormerSlug f WHERE f.slug = :slug)")

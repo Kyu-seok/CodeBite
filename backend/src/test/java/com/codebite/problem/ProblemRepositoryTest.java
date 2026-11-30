@@ -58,15 +58,6 @@ class ProblemRepositoryTest {
     }
 
     @Test
-    void existsBySlug_returnsTrue() {
-        Problem problem = createProblem("FizzBuzz", "fizzbuzz", Difficulty.EASY, true);
-        problemRepository.save(problem);
-
-        assertTrue(problemRepository.existsBySlug("fizzbuzz"));
-        assertFalse(problemRepository.existsBySlug("nonexistent"));
-    }
-
-    @Test
     void findBySlugOrFormerSlug_findsARestatedProblemByItsFormerSlug() {
         Problem problem = problemRepository.save(createProblem(
                 "Product of All Other Elements", "product-of-all-other-elements", Difficulty.MEDIUM, true));
