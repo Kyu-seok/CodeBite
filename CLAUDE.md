@@ -79,7 +79,7 @@ To sign in locally without OAuth (dev profile only), `POST /api/auth/test-token?
 docker compose -f infra/docker-compose.yml up -d   # start PostgreSQL + Redis + Kafka + Prometheus + Grafana
 ```
 
-CI is `.github/workflows/ci.yml`; Deploy (`deploy.yml`) calls it unless `scripts/tested-tree.sh` finds the merged tree already tested (docs/adr/0013), then runs `scripts/deploy-prod.sh` on the server. `scripts/ci-timings.sh <run-id> | --last <n> [ci|deploy]` shows where a run spent its time.
+CI is `.github/workflows/ci.yml`; Deploy (`deploy.yml`) calls it unless `scripts/tested-tree.sh` finds the merged tree already tested (docs/adr/0013), then runs `scripts/deploy-prod.sh` on the server. `pr-title.yml` fails a PR whose squash subject (`scripts/squash-subject.sh`) is over 72 characters, again on each retitle. `scripts/ci-timings.sh <run-id> | --last <n> [ci|deploy]` shows where a run spent its time.
 
 Production Judge0 runs `localhost/codebite-judge0` (Judge0 1.13.1 plus newer runtimes as extra language ids), built by hand from `infra/judge0/Dockerfile` with `scripts/build-judge0-image.sh`; compose names it by tag only, never `build:` or pull (docs/adr/0004). Language ids live in `Language` (`common/.../judge/Language.java`), one constant per language; events carry the language code and the worker sends Judge0 the id its event names, so nothing maps an id back to a language. Production Judge0 changes image only by a hand cutover at low traffic, never a push (a deploy would restart Judge0 at the end of a backend roll); `scripts/cutover-judge0-py312.sh` is the wizard for the move onto the py312 image, a template for the next one.
 
