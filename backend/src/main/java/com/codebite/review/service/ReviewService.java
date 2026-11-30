@@ -172,7 +172,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public List<TagConfidenceItem> getTagConfidenceDistribution(Long userId) {
-        return TagConfidenceItem.pivot(reviewRepository.countConfidenceByTag(userId)).stream()
+        return TagConfidences.byTag(reviewRepository.countConfidenceByTag(userId)).stream()
                 .sorted((a, b) -> Long.compare(b.total(), a.total()))
                 .toList();
     }
