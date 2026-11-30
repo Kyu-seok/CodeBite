@@ -89,7 +89,6 @@ class SubmissionServiceTest {
         user.setId(1L);
         user.setUsername("testuser");
         user.setEmail("test@test.com");
-        user.setPasswordHash("hash");
     }
 
     private void setupCommonMocks() {

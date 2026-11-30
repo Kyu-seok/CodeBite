@@ -8,8 +8,4 @@ package com.codebite.judge.grader;
  * compared: a stored test case whose correct output is nothing at all is still graded.
  */
 public record TestInput(String stdin, String expectedOutput) {
-
-    public boolean judged() {
-        return expectedOutput != null;
-    }
 }

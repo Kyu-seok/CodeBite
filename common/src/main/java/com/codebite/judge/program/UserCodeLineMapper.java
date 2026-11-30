@@ -37,17 +37,12 @@ class UserCodeLineMapper {
 
             int userLine = error.line() - userCodeStartLine + 1;
             if (userLine >= 1 && userLine <= userCodeLineCount) {
-                Integer userEndLine = null;
-                if (error.endLine() != null) {
-                    int candidate = error.endLine() - userCodeStartLine + 1;
-                    userEndLine = (candidate >= userLine && candidate <= userCodeLineCount)
-                            ? candidate : null;
-                }
+                // No parser reports an end position, so the mapped error has none either.
                 mapped.add(new CodeError(
                         userLine,
                         error.column(),
-                        userEndLine,
-                        error.endColumn(),
+                        null,
+                        null,
                         error.message(),
                         error.severity(),
                         true

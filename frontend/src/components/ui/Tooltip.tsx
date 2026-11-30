@@ -29,12 +29,6 @@ function useTooltipContext() {
   return ctx;
 }
 
-/* ── TooltipProvider (no-op, for API compat) ── */
-
-function TooltipProvider({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-}
-
 /* ── Tooltip ── */
 
 function Tooltip({ children }: { children: ReactNode }) {
@@ -165,4 +159,4 @@ const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
 );
 TooltipContent.displayName = 'TooltipContent';
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+export { Tooltip, TooltipTrigger, TooltipContent };
