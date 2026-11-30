@@ -16,7 +16,7 @@ git -C "$dir/repo" branch integration/batch
 tip=$(git -C "$dir/repo" rev-parse --short integration/batch)
 
 mkdir -p "$dir/bin" "$dir/state/pr-notes"
-# The stub logs each call on one line. GH_STUB_PR=<n> makes `pr list` answer with that PR number.
+# The stub logs each call on one line. GH_STUB_PR='<n> <state>' makes `pr list` answer with that PR.
 cat > "$dir/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$GH_STUB_LOG"
@@ -75,14 +75,34 @@ check "--print calls no gh and writes no file" '[[ -z $log && ! -e $dir/state/pr
 run integration/batch "$dir/state" 12 13 14
 check "with no PR it writes the body file" '[[ $status == 0 && $(cat "$dir/state/pr-body.md") == "$expected" ]]'
 check "with no PR it says where the body is" '[[ $out == "no PR yet; body written to $dir/state/pr-body.md" ]]'
-check "with no PR it edits nothing" '[[ $log == "pr list --head integration/batch --json number --jq .[0].number // empty" ]]'
+check "with no PR it edits nothing, after looking for one in any state" \
+  '[[ $log == "pr list --head integration/batch --state all --json number,state,createdAt --jq "* ]]'
 
 rm "$dir/state/pr-body.md"
-GH_STUB_PR=77 run integration/batch "$dir/state" 12 13 14
+GH_STUB_PR='77 OPEN' run integration/batch "$dir/state" 12 13 14
 check "with a PR it edits that PR's body from the file" \
   '[[ $status == 0 && $(tail -1 <<<"$log") == "pr edit 77 --body-file $dir/state/pr-body.md" ]]'
 check "with a PR the file holds the body" '[[ $(cat "$dir/state/pr-body.md") == "$expected" ]]'
 check "with a PR it names it and the tip" '[[ $out == "PR #77 body updated (tip $tip)" ]]'
+
+GH_STUB_PR='78 MERGED' run integration/batch "$dir/state" 12 13 14
+check "a merged or closed PR is still found, and its state named" \
+  '[[ $status == 0 && $(tail -1 <<<"$log") == "pr edit 78 --body-file $dir/state/pr-body.md" && $out == "PR #78 (MERGED) body updated (tip $tip)" ]]'
+
+run --print integration/batch "$dir/state" 12 '#12' 13 14 14
+check "a ticket given twice is listed and closed once" '[[ $status == 0 && $out == "$expected" ]]'
+
+mkdir "$dir/crlf"
+perl -pe 's/\n/\r\n/' "$dir/state/merge-log.md" > "$dir/crlf/merge-log.md"
+cp -R "$dir/state/pr-notes" "$dir/crlf/"
+run --print integration/batch "$dir/crlf" 12 13 14
+check "a CRLF merge log gives the LF log's body" '[[ $status == 0 && $out == "${expected//$dir\/state/$dir/crlf}" ]]'
+
+mkdir "$dir/hashes"
+printf '#12 #14|ticket/review-fixes|Review fixes.|-\n' > "$dir/hashes/merge-log.md"
+run --print integration/batch "$dir/hashes" 12 14
+check "ticket numbers in the log may carry #" \
+  '[[ $status == 0 && $out == *"- #12 #14 (\`ticket/review-fixes\`): Review fixes."* && $out == *"Closes #12"*"Closes #14"* ]]'
 
 mkdir "$dir/empty"
 run --print integration/batch "$dir/empty" 5
@@ -108,6 +128,16 @@ for fields in 'Three|fields|only' '9|ticket/9|A | in the text|-'; do
   check "refuses a line that is not four fields: $fields" \
     '[[ $status == 2 && $err == *"line 2 "* && $err == *"cannot contain |"* && -z $log && ! -e $dir/malformed/pr-body.md ]]'
 done
+
+mkdir "$dir/notnumbers"
+touch "$dir/repo/5zz"
+for numbers in a '' '5*' '12,14' '12 x'; do
+  printf '9|ticket/9|Fine.|-\n%s|ticket/b|What.|-\n' "$numbers" > "$dir/notnumbers/merge-log.md"
+  run integration/batch "$dir/notnumbers" 9 5
+  check "refuses a line whose first field is not ticket numbers: '$numbers'" \
+    '[[ $status == 2 && $err == *"line 2 "* && $err == *"ticket numbers"* && $err == *"$numbers|ticket/b|What.|-"* && -z $out && -z $log && ! -e $dir/notnumbers/pr-body.md ]]'
+done
+rm "$dir/repo/5zz"
 
 for bad in \
   "integration/batch $dir/state" \

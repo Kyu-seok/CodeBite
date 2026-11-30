@@ -47,15 +47,15 @@
 # branch when it is ahead of origin's, and pushes it with the rest. Without --refresh nothing here
 # happens.
 #
-# It refuses, before merging anything, when a CI run on the integration branch's HEAD failed or was
-# cancelled: a skipped-check push (above) is checked only by that run, and a merge stacked on a red
+# It refuses, before merging anything, when a CI run on the integration branch's HEAD failed, was
+# cancelled or timed out: a skipped-check push (above) is checked only by that run, and a merge stacked on a red
 # tip hides which merge broke it (#264). A pending run doesn't stop it. The refusal names the red
 # run and the command that reruns its failed jobs, for a failure a rerun clears (a download, a flaky
-# test).
+# test); the run id is the number after /runs/ in its URL, and with none the rerun is left out.
 #
 # --fixes-red is for the branch that fixes a red tip, which a failure no rerun clears would
 # otherwise keep out: it merges that one branch onto the red tip, saying so in one line with the red
-# run, then always runs the checks (never the skip above: the fix shows it works before it lands)
+# run once the refusals above (detached HEAD, dirty tree, already merged ...) have passed, then always runs the checks (never the skip above: the fix shows it works before it lands)
 # and pushes only when they pass. On a tip that isn't red (green, pending or no run) it is a usage
 # error and merges nothing.
 #
@@ -164,13 +164,14 @@ red_run() {
   done <<<"$1"
 }
 
-# Why not to merge onto a tip whose CI runs are $1 (ci_runs lines), or nothing. A run's URL ends in
-# its id, which `gh run rerun` takes.
+# Why not to merge onto a tip whose CI runs are $1 (ci_runs lines), or nothing. A run's URL holds
+# its id after /runs/, which `gh run rerun` takes; a URL without one gets no rerun hint.
 red_tip_refusal() {
-  local red
+  local red rerun=''
   red=$(red_run "$1")
   [[ -n "$red" ]] || return 0
-  echo "refusing to merge onto a red integration tip: CI $red; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun ${red##*/} --failed)"
+  [[ "$red" =~ /runs/([0-9]+) ]] && rerun=" or rerun its failed jobs (gh run rerun ${BASH_REMATCH[1]} --failed)"
+  echo "refusing to merge onto a red integration tip: CI $red; fix it first (scripts/test-failures.sh)$rerun"
 }
 
 # Whether CI runs on a push to branch $1: keep in step with ci.yml's `push: branches`.
@@ -318,10 +319,10 @@ refresh_ticket() {
 }
 
 # Merges branch $1 titled $2 into branch $3 (no checks, no push), first refreshing a branch that
-# lacks HEAD when $4 is yes. Sets contains_head=yes when the branch contained HEAD before the merge,
+# lacks HEAD when $4 is yes, and printing $5 (when given) once its refusals have passed. Sets contains_head=yes when the branch contained HEAD before the merge,
 # and ref to what was merged.
 merge_one() {
-  local branch=$1 title=$2 current=$3 refresh=${4:-no} merged=no conflicts
+  local branch=$1 title=$2 current=$3 refresh=${4:-no} note=${5:-} merged=no conflicts
   contains_head=no
   if git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
     ref=origin/$branch
@@ -353,6 +354,7 @@ merge_one() {
     echo "merge-ticket: $ref has a commit subject over 72 characters; not merged" >&2
     return 1
   fi
+  [[ -z "$note" ]] || echo "$note"
 
   if [[ "$refresh" == yes ]]; then
     refresh_ticket "$branch" "$ref" "$current" || return 1
@@ -373,7 +375,7 @@ merge_one() {
 # first brings each branch that lacks HEAD up to it; a leading --fixes-red merges its one branch only
 # onto a red tip, and never skips the checks.
 merge_ticket() {
-  local current start all_contain_head=yes ref contains_head red refresh=no fixes_red=no
+  local current start all_contain_head=yes ref contains_head red refresh=no fixes_red=no note=
   case "${1:-}" in
     --refresh) refresh=yes; shift ;;
     --fixes-red) fixes_red=yes; shift ;;
@@ -384,16 +386,18 @@ merge_ticket() {
   git fetch -q origin
   red=$(red_run "$(ci_runs "$start")")
   if [[ "$fixes_red" == yes && -z "$red" ]]; then
-    echo "merge-ticket: --fixes-red needs a red integration tip, and no CI run on $current's HEAD failed (green, pending or none); nothing merged. Merge $1 without --fixes-red" >&2
+    local tip_name="$current's HEAD"
+    [[ -n "$current" ]] || tip_name=$(git rev-parse --short HEAD)
+    echo "merge-ticket: --fixes-red needs a red integration tip, and no CI run on $tip_name failed (green, pending or none); nothing merged. Merge $1 without --fixes-red" >&2
     return 2
   elif [[ "$fixes_red" == yes ]]; then
-    echo "merge-ticket: merging $1 onto a red integration tip (CI $red): --fixes-red names it the fix, so the full checks run and gate the push"
+    note="merge-ticket: merging $1 onto a red integration tip (CI $red): --fixes-red names it the fix, so the full checks run and gate the push"
   elif [[ -n "$red" ]]; then
     echo "merge-ticket: $(red_tip_refusal "$red")" >&2
     return 1
   fi
   while (( $# >= 2 )); do
-    if ! merge_one "$1" "$2" "$current" "$refresh"; then
+    if ! merge_one "$1" "$2" "$current" "$refresh" "$note"; then
       [[ "$(git rev-parse HEAD)" == "$start" ]] \
         || echo "merge-ticket: stopped at $1; the merges before it are committed and not pushed" >&2
       return 1
