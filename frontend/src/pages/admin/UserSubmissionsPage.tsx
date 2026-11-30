@@ -8,7 +8,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import Spinner from '@/components/ui/Spinner';
 import LoadError from '@/components/ui/LoadError';
 import { ConfirmDialog } from '@/pages/problem/ConfirmDialog';
-import { formatDate } from './adminFormat';
+import { formatDate } from '@/lib/dates';
 
 export default function UserSubmissionsPage() {
   const { userId } = useParams<{ userId: string }>();
@@ -149,7 +149,7 @@ export default function UserSubmissionsPage() {
                   <td className="px-4 py-3 text-muted-foreground">
                     {s.runtimeMs != null ? `${s.runtimeMs} ms` : '—'}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{formatDate(s.createdAt, i18n.language, true)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{formatDate(s.createdAt, i18n.language, { time: '2-digit' })}</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"

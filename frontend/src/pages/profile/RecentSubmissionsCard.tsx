@@ -9,17 +9,7 @@ import type { RecentSubmission } from '@/types/profile';
 import type { Difficulty } from '@/types/problem';
 import type { SubmissionStatus } from '@/types/submission';
 import LoadError from '@/components/ui/LoadError';
-
-/** The largest whole unit that fits, e.g. "3 hours ago" / "3시간 전". */
-function timeAgo(format: Intl.RelativeTimeFormat, iso: string, now: number): string {
-  const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
-  if (mins < 60) return format.format(-mins, 'minute');
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return format.format(-hours, 'hour');
-  const days = Math.floor(hours / 24);
-  if (days < 30) return format.format(-days, 'day');
-  return format.format(-Math.floor(days / 30), 'month');
-}
+import { timeAgo } from '@/lib/dates';
 
 export function RecentSubmissionsCard() {
   const { t, i18n } = useTranslation('profile');
@@ -42,8 +32,6 @@ export function RecentSubmissionsCard() {
     setStatus('loading');
     fetchSubmissions();
   };
-
-  const relative = new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto', style: 'short' });
 
   return (
     <section className="rounded-xl border border-border bg-card p-5">
@@ -85,7 +73,7 @@ export function RecentSubmissionsCard() {
                 )}
                 <StatusBadge status={s.status as SubmissionStatus} />
                 <span className="min-w-14 text-right text-xs tabular-nums text-muted-foreground">
-                  {timeAgo(relative, s.createdAt, now)}
+                  {timeAgo(s.createdAt, i18n.language, { now, months: true })}
                 </span>
               </div>
             </li>

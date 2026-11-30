@@ -18,9 +18,9 @@ import {
   STATUS_KEYS,
   STATUS_TEXT_CLASS,
   formatMemory,
-  formatDate,
   languageLabel,
 } from "./submissionDisplay"
+import { formatDate } from "@/lib/dates"
 
 function NoteModal({
   open,

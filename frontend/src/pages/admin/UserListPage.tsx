@@ -6,7 +6,7 @@ import type { AdminUser } from '@/types/admin';
 import Spinner from '@/components/ui/Spinner';
 import LoadError from '@/components/ui/LoadError';
 import { Badge } from '@/components/ui/Badge';
-import { formatDate, timeAgo } from './adminFormat';
+import { formatDate, timeAgo } from '@/lib/dates';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -42,7 +42,7 @@ export default function UserListPage() {
   const lastActive = (iso: string | null) => {
     if (!iso) return '—';
     return now - new Date(iso).getTime() < THIRTY_DAYS_MS
-      ? timeAgo(iso, i18n.language, t('time.justNow'))
+      ? timeAgo(iso, i18n.language, { justNow: t('time.justNow') })
       : formatDate(iso, i18n.language);
   };
 
