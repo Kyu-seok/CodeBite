@@ -176,6 +176,10 @@ CodeBite 기본값: **Squash merge**.
 
 여러 티켓을 묶어 작업할 때는 `master` 에서 integration 브랜치 (예: `integration/retro-tickets-nov`) 를 따고, 티켓마다 그 위에서 `ticket/<issue#>-<short>` 브랜치를 만든다. 끝난 티켓 브랜치는 integration 워크트리에서 `scripts/merge-ticket.sh <branch> <title>` 로 `--no-ff` 머지한다 (충돌이면 중단하고 파일을 나열, 백엔드·워커 테스트와 프런트엔드 lint·테스트·빌드가 모두 통과할 때만 push). 모든 티켓이 들어가면 integration 브랜치를 평소처럼 PR 로 올려 `master` 에 squash merge 한다.
 
+- **`--refresh`**: 다른 머지 직후에 끝나 integration HEAD 를 포함하지 않는 티켓 브랜치에 쓴다. 머지 전에 HEAD 를 그 티켓 브랜치에 먼저 머지하고 (티켓 워크트리에서, 없으면 임시 워크트리에서), 티켓 브랜치의 `.githooks/pre-commit` 을 바뀐 경로에만 Gradle 테스트 없이 돌린다. 통과하면 티켓 브랜치를 push 하고 로컬 검사 없이 머지해 push 한다 (Gradle 은 push 된 트리에서 CI 가 돌린다).
+- **빨간 integration tip 거부**: integration HEAD 의 CI run 이 실패·취소·시간 초과였으면 아무것도 머지하지 않고 거부한다. 메시지에 그 run 과, 다시 돌리면 풀리는 실패 (다운로드, flaky 테스트) 를 위한 `gh run rerun <id> --failed` 가 나온다. 진행 중인 run 은 막지 않는다.
+- **`--fixes-red <branch> <title>`**: 빨간 tip 을 고치는 브랜치 하나를 그 위에 머지한다. 머지 거부 조건 (detached HEAD, 더러운 트리, 이미 머지됨) 을 통과한 뒤에 빨간 tip 위에 머지한다고 한 줄 알리고, 검사를 건너뛰지 않고 전부 돌려 통과할 때만 push 한다. tip 이 빨갛지 않으면 (초록, 진행 중, run 없음) 사용법 오류로 아무것도 머지하지 않는다.
+
 ---
 
 ## 5. Issue 관리

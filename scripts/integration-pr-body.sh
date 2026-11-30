@@ -5,16 +5,19 @@
 #
 # <state directory>/merge-log.md has one line per merge, oldest first:
 #   <ticket numbers, space separated>|<ticket branch>|<what changed>|<what is owed after merge, or ->
-# A field cannot contain `|`: a line without exactly four fields is refused (exit 2). Blank lines are skipped.
+# A field cannot contain `|`: a line without exactly four fields, or whose first field isn't one or
+# more ticket numbers (each may carry a `#`), is refused (exit 2). Blank lines are skipped, and a
+# CRLF log reads like an LF one.
 # <state directory>/pr-notes/<n>.md (optional) is what ticket <n> asks the PR to record; it becomes
 # that ticket's section once the merge log names the ticket.
 #
 # The body names the tickets, the state directory and the branch's tip (`git rev-parse --short
 # <branch>` in the current checkout), lists the merges in log order with what each owes, the
 # tickets no merge names yet, each merged ticket's notes, and one `Closes #<n>` per merged ticket,
-# tickets in the order given. Run it again after each merge: it writes <state directory>/pr-body.md
-# and, when the branch has a PR, sets that PR's body to the file. --print prints the body to stdout
-# and writes nothing. Bad arguments exit 2.
+# tickets in the order given (a ticket given twice counts once). Run it again after each merge: it
+# writes <state directory>/pr-body.md and, when the branch has a PR (the newest, open, closed or
+# merged; a PR that isn't open is named with its state), sets that PR's body to the file. --print
+# prints the body to stdout and writes nothing. Bad arguments exit 2.
 set -euo pipefail
 
 usage() {
@@ -33,7 +36,7 @@ shift 2
 tickets=()
 for t in "$@"; do
   [[ ${t#\#} =~ ^[0-9]+$ ]] || die "not a ticket number: $t"
-  tickets+=("${t#\#}")
+  [[ " ${tickets[*]-} " == *" ${t#\#} "* ]] || tickets+=("${t#\#}")
 done
 tip=$(git rev-parse --short --verify --quiet "$branch^{commit}") || die "no branch $branch in this checkout"
 
@@ -49,6 +52,11 @@ if [[ -f $log ]]; then
     (( ${#pipes} == 3 )) ||
       die "merge-log.md line $lineno has $(( ${#pipes} + 1 )) fields, not 4 (a field cannot contain |): $line"
     IFS='|' read -r numbers tbranch what owed <<<"$line"
+    numbers=${numbers%$'\r'} tbranch=${tbranch%$'\r'} what=${what%$'\r'} owed=${owed%$'\r'}
+    [[ $numbers =~ ^[[:space:]]*#?[0-9]+([[:space:]]+#?[0-9]+)*[[:space:]]*$ ]] ||
+      die "merge-log.md line $lineno does not start with ticket numbers (space separated, each may carry #): ${line%$'\r'}"
+    read -ra nums <<<"$numbers"
+    numbers=${nums[*]#\#}
     log_numbers+=("$numbers") log_branches+=("$tbranch") log_whats+=("$what") log_oweds+=("$owed")
     merged+="$numbers "
   done <"$log"
@@ -73,7 +81,8 @@ body() {
     local i line owed
     for (( i = 0; i < ${#log_numbers[@]}; i++ )); do
       line="-"
-      for t in ${log_numbers[i]}; do line+=" #$t"; done
+      read -ra nums <<<"${log_numbers[i]}"
+      for t in "${nums[@]}"; do line+=" #$t"; done
       line+=" (\`${log_branches[i]}\`): ${log_whats[i]}"
       owed=${log_oweds[i]}
       [[ -n $owed && $owed != - ]] && line+=" **Owed:** $owed"
@@ -110,10 +119,13 @@ if (( print )); then
   exit 0
 fi
 body >"$state/pr-body.md"
-pr=$(gh pr list --head "$branch" --json number --jq '.[0].number // empty')
-if [[ -n $pr ]]; then
+read -r pr pr_state < <(gh pr list --head "$branch" --state all --json number,state,createdAt \
+  --jq 'max_by(.createdAt) // empty | "\(.number) \(.state)"') || true
+if [[ -n ${pr:-} ]]; then
   gh pr edit "$pr" --body-file "$state/pr-body.md" >/dev/null
-  echo "PR #$pr body updated (tip $tip)"
+  shown_state=
+  [[ ${pr_state:-OPEN} == OPEN ]] || shown_state=" ($pr_state)"
+  echo "PR #$pr$shown_state body updated (tip $tip)"
 else
   echo "no PR yet; body written to $state/pr-body.md"
 fi
