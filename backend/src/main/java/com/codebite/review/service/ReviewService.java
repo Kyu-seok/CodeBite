@@ -23,7 +23,6 @@ import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.repository.SubmissionRepository;
-import com.codebite.submission.service.OwnedSubmissions;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -58,7 +57,7 @@ public class ReviewService {
     @Transactional
     public ReviewStateResponse setReview(Long submissionId, Long userId,
                                          Confidence confidence, String notes) {
-        Submission submission = OwnedSubmissions.find(submissionRepository, submissionId, userId);
+        Submission submission = submissionRepository.getOwned(submissionId, userId);
         if (submission.getStatus() == SubmissionStatus.PENDING) {
             throw new UnsupportedValueException("error.review.pending");
         }
@@ -80,7 +79,7 @@ public class ReviewService {
 
     @Transactional
     public void clearReview(Long submissionId, Long userId) {
-        Submission submission = OwnedSubmissions.find(submissionRepository, submissionId, userId);
+        Submission submission = submissionRepository.getOwned(submissionId, userId);
         // No-op if already cleared.
         if (submission.getConfidence() == null) return;
 
@@ -172,7 +171,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public List<TagConfidenceItem> getTagConfidenceDistribution(Long userId) {
-        return TagConfidenceItem.pivot(reviewRepository.countConfidenceByTag(userId)).stream()
+        return TagConfidences.byTag(reviewRepository.countConfidenceByTag(userId)).stream()
                 .sorted((a, b) -> Long.compare(b.total(), a.total()))
                 .toList();
     }

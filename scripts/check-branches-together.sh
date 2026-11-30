@@ -5,10 +5,11 @@
 #
 # It fetches origin, makes a temporary detached worktree at origin/master, merges each
 # origin/<branch> into it in the order given, and runs the checks the merged diff (against
-# origin/master) calls for: scripts/merge-ticket.sh's repo_checks always, its backend_checks when a
-# path the pre-commit hook gives the Gradle tests is touched (Gradle through scripts/gradle-test.sh),
-# its frontend_checks when frontend/ is. The check functions come from the merged tree's own
-# scripts/merge-ticket.sh, so a branch that changes a check is tested by its changed check. It prints
+# origin/master) calls for: scripts/merge-ticket.sh's repo_checks always, its backend_checks when the
+# pre-commit hook would give a path the Gradle tests (Gradle through scripts/gradle-test.sh), its
+# frontend_checks when the hook would give one the frontend checks. Which paths those are comes from
+# the merged tree's own hook (.githooks/pre-commit --plan) and the check functions from its own
+# scripts/merge-ticket.sh, so a branch that changes either is tested by its changed copy. It prints
 # the merge commit it tested and one line per check, and removes the worktree on every exit path.
 #
 # It proves only that the branches as fetched, merged in that order onto origin/master as fetched,
@@ -23,18 +24,15 @@ set -euo pipefail
 
 name='check-branches-together'
 
-# The checks the merged diff's paths $1 (one per line) call for, one name per line, in the order they
-# run: repo always (seconds), backend for what the pre-commit hook gives the Gradle tests (a module's
-# sources or build file, the root build files), frontend for frontend/. The names are
-# scripts/merge-ticket.sh's <name>_checks functions.
+# The checks the paths $2 (one per line) call for in the tree $1, one name per line, in the order they
+# run: repo always (seconds), backend when that tree's pre-commit hook plans the Gradle tests, frontend
+# when it plans the frontend checks. The names are scripts/merge-ticket.sh's <name>_checks functions.
 checks_for_paths() {
+  local plan
+  plan=$(cd "$1" && CODEBITE_HOOK_PATHS=$2 .githooks/pre-commit --plan) || return
   echo repo
-  if grep -qE '^(common|backend|worker)/(src/|build\.gradle)|^(build|settings)\.gradle' <<<"$1"; then
-    echo backend
-  fi
-  if grep -q '^frontend/' <<<"$1"; then
-    echo frontend
-  fi
+  if grep -qx gradle <<<"$plan"; then echo backend; fi
+  if grep -qx frontend <<<"$plan"; then echo frontend; fi
 }
 
 # Runs check $2 in the merged worktree $1 with that tree's own merge-ticket.sh, in a subshell so its
@@ -121,10 +119,18 @@ main() {
   local tested paths checks check failed='' results=''
   tested=$(git -C "$wt" rev-parse HEAD)
   paths=$(git -C "$wt" diff --name-only origin/master HEAD)
-  checks=$(checks_for_paths "$paths")
   echo "$name: testing merge commit $tested ($summary)"
   if [[ ! -f "$wt/scripts/merge-ticket.sh" ]]; then
     echo "$name: the merged tree has no scripts/merge-ticket.sh to take the checks from" >&2
+    return 2
+  fi
+  # A hook from before --plan would run its checks instead of listing them.
+  if ! grep -q -- '--plan' "$wt/.githooks/pre-commit" 2>/dev/null; then
+    echo "$name: the merged tree's .githooks/pre-commit has no --plan to choose the checks by" >&2
+    return 2
+  fi
+  if ! checks=$(checks_for_paths "$wt" "$paths"); then
+    echo "$name: the merged tree's .githooks/pre-commit --plan failed" >&2
     return 2
   fi
   while IFS= read -r check; do

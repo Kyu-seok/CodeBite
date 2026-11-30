@@ -44,17 +44,6 @@ export const STATUS_TEXT_CLASS: Record<SubmissionStatus, string> = {
   INTERNAL_ERROR: 'text-muted-foreground',
 };
 
-/** Keys in the `common` namespace. */
-export const STATUS_KEYS: Record<SubmissionStatus, string> = {
-  ACCEPTED: 'status.accepted',
-  WRONG_ANSWER: 'status.wrongAnswer',
-  TIME_LIMIT_EXCEEDED: 'status.timeLimitExceeded',
-  RUNTIME_ERROR: 'status.runtimeError',
-  COMPILATION_ERROR: 'status.compilationError',
-  PENDING: 'status.pending',
-  INTERNAL_ERROR: 'status.internalError',
-};
-
 export function formatMemory(kb: number) {
   return `${(kb / 1024).toFixed(1)} MB`;
 }

@@ -14,8 +14,8 @@ import type { CustomTestCaseInput, SubmissionListItem } from "@/types/submission
 import type { AddCustomTestOutcome } from "./customTests"
 import { confidenceChipClass, useConfidenceLabel } from "@/lib/confidenceColors"
 import { SubmissionDetail } from "./SubmissionDetail"
+import { STATUS_KEYS } from "@/lib/submissionStatus"
 import {
-  STATUS_KEYS,
   STATUS_TEXT_CLASS,
   formatMemory,
   languageLabel,

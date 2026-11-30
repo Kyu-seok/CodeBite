@@ -5,8 +5,8 @@ import com.codebite.progress.UserProgress;
 import com.codebite.recommendation.dto.RoadmapNextItem;
 import com.codebite.recommendation.dto.RoadmapNextProblem;
 import com.codebite.recommendation.dto.WeakCategoryItem;
-import com.codebite.review.dto.TagConfidenceItem;
 import com.codebite.review.repository.ReviewRepository;
+import com.codebite.review.service.TagConfidences;
 import com.codebite.roadmap.entity.RoadmapCategory;
 import com.codebite.roadmap.repository.RoadmapCategoryRepository;
 import org.springframework.stereotype.Service;
@@ -38,7 +38,7 @@ public class RecommendationService {
      */
     @Transactional(readOnly = true)
     public List<WeakCategoryItem> getWeakTags(Long userId, int limit) {
-        return TagConfidenceItem.pivot(reviewRepository.countConfidenceByTag(userId)).stream()
+        return TagConfidences.byTag(reviewRepository.countConfidenceByTag(userId)).stream()
                 .map(item -> new WeakCategoryItem(
                         item.tagSlug(), item.tagName(), item.averageConfidence(), item.total()))
                 .sorted((a, b) -> Double.compare(a.avgConfidence(), b.avgConfidence()))

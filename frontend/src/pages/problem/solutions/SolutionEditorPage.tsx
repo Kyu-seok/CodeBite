@@ -22,7 +22,7 @@ import { MarkdownEditor } from "./MarkdownEditor"
 import { TagPicker } from "./TagPicker"
 import { ConfirmDialog } from "../ConfirmDialog"
 import { draftChanged, solutionDraftKey, type SolutionDraft } from "@/lib/draftChanged"
-import { DRAFT_DEBOUNCE_MS, browserDraftStorage, readDraft, removeDraft, writeDraft } from "@/lib/persistedDraft"
+import { DRAFT_DEBOUNCE_MS, browserStorage, readDraft, removeDraft, writeDraft } from "@/lib/persistedDraft"
 
 interface SolutionEditorPageProps {
   mode: "create" | "edit"
@@ -142,7 +142,7 @@ export default function SolutionEditorPage({ mode }: SolutionEditorPageProps) {
     if (mode !== "create" || seededRef.current) return
     seededRef.current = true
     if (draftKey) {
-      const stored = readDraft<SolutionDraft | null>(browserDraftStorage, draftKey, null)
+      const stored = readDraft<SolutionDraft | null>(browserStorage, draftKey, null)
       if (stored) setDraft(stored)
     }
     if (fromSubmissionId) seedFromSubmission(fromSubmissionId)
@@ -152,13 +152,13 @@ export default function SolutionEditorPage({ mode }: SolutionEditorPageProps) {
   useEffect(() => {
     if (mode !== "create" || !draftKey) return
     const handle = setTimeout(() => {
-      if (writeDraft(browserDraftStorage, draftKey, draft)) setDraftSaved(draftChanged(emptyDraft(), draft))
+      if (writeDraft(browserStorage, draftKey, draft)) setDraftSaved(draftChanged(emptyDraft(), draft))
     }, DRAFT_DEBOUNCE_MS)
     return () => clearTimeout(handle)
   }, [draft, draftKey, mode])
 
   const forgetDraft = () => {
-    if (draftKey) removeDraft(browserDraftStorage, draftKey)
+    if (draftKey) removeDraft(browserStorage, draftKey)
   }
 
   // Edit mode: any in-app link (the Back link, the nav bar) asks before leaving unsaved edits.

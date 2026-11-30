@@ -28,11 +28,11 @@ import { formatSolveTime } from '@/pages/reviews/formatDuration';
 import { rememberReturn } from '@/lib/signInReturn';
 import {
   MONACO_LANGUAGE,
-  STATUS_KEYS,
   STATUS_TEXT_CLASS,
   formatMemory,
   languageLabel,
 } from './submissionDisplay';
+import { STATUS_KEYS } from '@/lib/submissionStatus';
 import { formatDate } from '@/lib/dates';
 
 interface SubmissionDetailProps {

@@ -14,7 +14,7 @@ class UserCodeLineMapperTest {
     @Test
     void translatesInRangeCombinedLineToUserLine() {
         // Java driver: user code starts at combined line 3; buffer has 10 lines.
-        CodeError input = new CodeError(5, 2, null, null, "msg", CodeError.Severity.ERROR, true);
+        CodeError input = new CodeError(5, 2, "msg", CodeError.Severity.ERROR, true);
 
         List<CodeError> out = mapper.mapToUserSpace(List.of(input), 3, 10);
 
@@ -27,8 +27,8 @@ class UserCodeLineMapperTest {
     @Test
     void collapsesAllDriverErrorsIntoSingleTemplateBanner() {
         // Both errors are above user-code start (driver territory).
-        CodeError a = new CodeError(1, null, null, null, "a", CodeError.Severity.ERROR, true);
-        CodeError b = new CodeError(2, null, null, null, "b", CodeError.Severity.ERROR, true);
+        CodeError a = new CodeError(1, null, "a", CodeError.Severity.ERROR, true);
+        CodeError b = new CodeError(2, null, "b", CodeError.Severity.ERROR, true);
 
         List<CodeError> out = mapper.mapToUserSpace(List.of(a, b), 3, 10);
 
@@ -39,8 +39,8 @@ class UserCodeLineMapperTest {
 
     @Test
     void keepsUserErrorAndDropsDriverError() {
-        CodeError driver = new CodeError(1, null, null, null, "driver", CodeError.Severity.ERROR, true);
-        CodeError user = new CodeError(5, null, null, null, "user", CodeError.Severity.ERROR, true);
+        CodeError driver = new CodeError(1, null, "driver", CodeError.Severity.ERROR, true);
+        CodeError user = new CodeError(5, null, "user", CodeError.Severity.ERROR, true);
 
         List<CodeError> out = mapper.mapToUserSpace(List.of(driver, user), 3, 10);
 
@@ -61,7 +61,7 @@ class UserCodeLineMapperTest {
         // line when the user's braces are unbalanced. It must surface on user code,
         // not as a template-bug banner.
         CodeError beyond = new CodeError(
-                100, null, null, null, "reached end of file while parsing",
+                100, null, "reached end of file while parsing",
                 CodeError.Severity.ERROR, true);
 
         List<CodeError> out = mapper.mapToUserSpace(List.of(beyond), 3, 10);
@@ -74,7 +74,7 @@ class UserCodeLineMapperTest {
 
     @Test
     void errorAboveUserCodeIsStillTreatedAsDriver() {
-        CodeError above = new CodeError(1, null, null, null, "driver", CodeError.Severity.ERROR, true);
+        CodeError above = new CodeError(1, null, "driver", CodeError.Severity.ERROR, true);
 
         List<CodeError> out = mapper.mapToUserSpace(List.of(above), 3, 10);
 

@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { browserStorage, readTheme, writeTheme } from "@/lib/startupStorage";
-
-export type Theme = "light" | "dark";
+import type { Theme } from "@/types/theme";
 
 interface ThemeContextType {
   theme: Theme;

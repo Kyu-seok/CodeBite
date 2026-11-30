@@ -124,7 +124,7 @@ source scripts/dev-env.sh && ./gradlew :worker:bootRun  # run worker locally (ne
 ### Package Structure (`worker/src/main/java/com/codebite/worker/`)
 - `WorkerApplication` — Spring Boot entry point (no web server, excludes Security/Redis; of `judge` it scans only `client`, `service` and `grader`, so never `ProblemAssets`: the event carries the Program, read back with `Program.fromEvent`; it also scans common's `submission/kafka` for the result producer)
 - `consumer/SubmissionConsumer` — Kafka listener that processes submissions against Judge0
-- `config/KafkaConsumerConfig` — Error handler with retry (3 retries, 1s backoff); a record that doesn't deserialize skips the retries and is logged and dropped
+- `config/KafkaConsumerConfig` — Error handler with retry (3 retries, 1s backoff). Nothing there handles a record that doesn't deserialize: Spring's `DefaultErrorHandler` treats `DeserializationException` as not retryable, so it goes straight to `consumer/SubmissionFailureRecoverer`, which logs and drops it
 
 ## Frontend
 

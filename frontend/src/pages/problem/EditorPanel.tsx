@@ -196,19 +196,13 @@ export function EditorPanel({
         const lineContent = model.getLineContent(line);
         const lineLen = lineContent.length;
         const firstNonWs = lineContent.search(/\S/);
-        // Underline from first non-whitespace char to end of line when the
-        // column is unknown (Java/Python parsers capture only line). Otherwise
-        // honor the column from the parser.
+        // Underline to the end of the line, from the parser's column, or from
+        // the first non-whitespace char when the column is unknown (Java/Python
+        // parsers capture only the line).
         const startCol = e.column ?? (firstNonWs >= 0 ? firstNonWs + 1 : 1);
-        const endCol = e.endColumn ?? lineLen + 1;
         const isWarning = e.severity === 'WARNING';
         return {
-          range: new MonacoRange(
-            line,
-            startCol,
-            e.endLine ?? line,
-            endCol,
-          ),
+          range: new MonacoRange(line, startCol, line, lineLen + 1),
           options: {
             inlineClassName: isWarning
               ? 'cb-editor-warning-squiggly'

@@ -37,12 +37,9 @@ class UserCodeLineMapper {
 
             int userLine = error.line() - userCodeStartLine + 1;
             if (userLine >= 1 && userLine <= userCodeLineCount) {
-                // No parser reports an end position, so the mapped error has none either.
                 mapped.add(new CodeError(
                         userLine,
                         error.column(),
-                        null,
-                        null,
                         error.message(),
                         error.severity(),
                         true
@@ -54,8 +51,6 @@ class UserCodeLineMapper {
                 // driver suffix is known-good. Pin to the last user line.
                 mapped.add(new CodeError(
                         userCodeLineCount,
-                        null,
-                        null,
                         null,
                         error.message(),
                         error.severity(),
