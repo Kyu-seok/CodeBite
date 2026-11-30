@@ -381,7 +381,7 @@ Every endpoint is an `@*Mapping` in a backend controller (`backend/src/main/java
 |--------|---------------------|--------------------------------------------------------------------------|------|
 | GET    | /api/health         | `{status: "UP"}`                                                         | No   |
 | GET    | /api/sitemap.xml    | The XML sitemap nginx serves as `/sitemap.xml` (`/`, `/problems`, `/roadmap`, every published problem with `lastmod`) | No |
-| GET    | /actuator/**        | Health and Prometheus metrics                                            | No   |
+| GET    | /actuator/**        | Health and Prometheus metrics, on the management port only (9081; 401 on the API port) | No (management port) |
 
 **Request/Response examples:**
 
