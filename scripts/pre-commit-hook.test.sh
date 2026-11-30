@@ -3,6 +3,10 @@
 # line naming npm ci and no npm run; with node_modules, lint and tests run as before. The hook runs
 # in a scratch repo whose other checks are no-op stubs, with a stub npm that logs its arguments.
 set -uo pipefail
+# Run by a hook (merge-ticket.sh --refresh runs one), this test inherits its CODEBITE_HOOK_PATHS, which
+# the scratch hook would check in place of its staged file, and maybe GIT_* pointing at that repository.
+unset CODEBITE_HOOK_PATHS CODEBITE_SKIP_TESTS
+while IFS= read -r var; do unset "$var"; done < <(compgen -e | grep '^GIT_')
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 fails=0
