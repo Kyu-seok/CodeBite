@@ -70,6 +70,8 @@ app:
       submission-admin: submission-events-admin
       submission-results: submission-results
   judge0:
-    url: ${JUDGE0_URL:http://192.168.219.200:2358}
+    # Required: production compose sets it. The dev default is application-dev.yml's, which bootRun
+    # (scripts/dev-branch-servers.sh, the shared dev worker) turns on, so a jar never falls back to it.
+    url: ${JUDGE0_URL}
     poll-interval-ms: ${JUDGE0_POLL_INTERVAL_MS:150}
     poll-timeout-ms: ${JUDGE0_POLL_TIMEOUT_MS:30000}

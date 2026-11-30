@@ -118,7 +118,7 @@ Every endpoint is an `@*Mapping` in `backend/src/main/java/com/codebite/*/contro
 ```bash
 ./gradlew :worker:compileJava     # compile worker
 scripts/gradle-test.sh :worker:test  # worker tests
-source scripts/dev-env.sh && ./gradlew :worker:bootRun  # run worker locally (needs Postgres + Kafka + Judge0)
+source scripts/dev-env.sh && ./gradlew :worker:bootRun  # run worker locally (needs Postgres + Kafka + Judge0); bootRun turns on the dev profile, whose LAN Judge0 a jar never uses
 ```
 
 ### Package Structure (`worker/src/main/java/com/codebite/worker/`)
