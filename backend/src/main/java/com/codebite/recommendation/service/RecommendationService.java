@@ -5,16 +5,14 @@ import com.codebite.progress.UserProgress;
 import com.codebite.recommendation.dto.RoadmapNextItem;
 import com.codebite.recommendation.dto.RoadmapNextProblem;
 import com.codebite.recommendation.dto.WeakCategoryItem;
-import com.codebite.review.entity.Confidence;
+import com.codebite.review.dto.TagConfidenceItem;
 import com.codebite.review.repository.ReviewRepository;
-import com.codebite.review.repository.TagConfidenceCount;
 import com.codebite.roadmap.entity.RoadmapCategory;
 import com.codebite.roadmap.repository.RoadmapCategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,22 +38,9 @@ public class RecommendationService {
      */
     @Transactional(readOnly = true)
     public List<WeakCategoryItem> getWeakTags(Long userId, int limit) {
-        record TagKey(String slug, String name) {}
-        Map<TagKey, long[]> byTag = new LinkedHashMap<>();
-        for (TagConfidenceCount row : reviewRepository.countConfidenceByTag(userId)) {
-            long[] counts = byTag.computeIfAbsent(new TagKey(row.slug(), row.name()), k -> new long[4]);
-            counts[confidenceIndex(row.confidence())] += row.count();
-        }
-
-        return byTag.entrySet().stream()
-                .map(e -> {
-                    long[] c = e.getValue();
-                    long total = c[0] + c[1] + c[2] + c[3];
-                    double avg = total == 0 ? 0
-                            : (1.0 * c[0] + 2.0 * c[1] + 3.0 * c[2] + 4.0 * c[3]) / total;
-                    return new WeakCategoryItem(
-                            e.getKey().slug(), e.getKey().name(), avg, total);
-                })
+        return TagConfidenceItem.pivot(reviewRepository.countConfidenceByTag(userId)).stream()
+                .map(item -> new WeakCategoryItem(
+                        item.tagSlug(), item.tagName(), item.averageConfidence(), item.total()))
                 .sorted((a, b) -> Double.compare(a.avgConfidence(), b.avgConfidence()))
                 .limit(Math.max(1, limit))
                 .toList();
@@ -100,14 +85,5 @@ public class RecommendationService {
                                 .toList()
                 ))
                 .toList();
-    }
-
-    private static int confidenceIndex(Confidence c) {
-        return switch (c) {
-            case AGAIN -> 0;
-            case HARD -> 1;
-            case GOOD -> 2;
-            case EASY -> 3;
-        };
     }
 }

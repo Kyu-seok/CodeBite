@@ -59,7 +59,7 @@ public class AdminAnalyticsService {
         long totalProblems = problemRepository.count();
         long totalSubmissions = submissionRepository.count();
 
-        Instant startOfToday = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant startOfToday = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();
         long submissionsToday = submissionRepository.countSince(startOfToday);
 
         return new OverviewStats(totalUsers, totalProblems, totalSubmissions, submissionsToday);
@@ -67,7 +67,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public List<DailySubmissionDto> getDailySubmissions(int days) {
-        Instant since = LocalDate.now().minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant since = LocalDate.now(ZoneOffset.UTC).minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
         return submissionRepository.countDailySubmissions(since).stream()
                 .map(day -> new DailySubmissionDto(day.day(), day.count()))
                 .toList();

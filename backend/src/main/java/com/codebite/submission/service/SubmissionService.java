@@ -96,12 +96,7 @@ public class SubmissionService {
 
     @Transactional(readOnly = true)
     public SubmissionResponse getSubmission(Long id, Long userId) {
-        Submission submission = submissionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("error.submission.notFound", id));
-
-        if (!submission.getUser().getId().equals(userId)) {
-            throw new ResourceNotFoundException("error.submission.notFound", id);
-        }
+        Submission submission = OwnedSubmissions.find(submissionRepository, id, userId);
 
         List<SubmissionResult> results = submissionResultRepository.findBySubmissionIdOrderById(id);
         List<TestCase> testCases = testCaseRepository.findByProblemIdOrderByOrderIndexAsc(
@@ -211,12 +206,7 @@ public class SubmissionService {
 
     @Transactional
     public void updateNote(Long id, String notes, Long userId) {
-        Submission submission = submissionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("error.submission.notFound", id));
-
-        if (!submission.getUser().getId().equals(userId)) {
-            throw new ResourceNotFoundException("error.submission.notFound", id);
-        }
+        Submission submission = OwnedSubmissions.find(submissionRepository, id, userId);
 
         submission.setNotes(notes);
         submissionRepository.save(submission);
@@ -225,12 +215,7 @@ public class SubmissionService {
     /** Stores the solve time; null or 0 stores no time, since 0:00 is never a real solve. */
     @Transactional
     public void setSolveTime(Long id, Integer solveTimeSeconds, Long userId) {
-        Submission submission = submissionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("error.submission.notFound", id));
-
-        if (!submission.getUser().getId().equals(userId)) {
-            throw new ResourceNotFoundException("error.submission.notFound", id);
-        }
+        Submission submission = OwnedSubmissions.find(submissionRepository, id, userId);
 
         submission.setSolveTimeSeconds(
                 solveTimeSeconds == null || solveTimeSeconds == 0 ? null : solveTimeSeconds);
