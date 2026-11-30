@@ -27,7 +27,7 @@ public class PythonErrorParser implements JudgeErrorParser {
         Matcher m = FRAME_PATTERN.matcher(text);
         while (m.find()) {
             int line = Integer.parseInt(m.group(1));
-            errors.add(new CodeError(line, null, null, null, message, CodeError.Severity.ERROR, true));
+            errors.add(new CodeError(line, null, message, CodeError.Severity.ERROR, true));
         }
         return errors;
     }

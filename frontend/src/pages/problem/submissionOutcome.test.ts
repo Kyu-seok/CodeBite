@@ -67,7 +67,7 @@ describe("submissionOutcome", () => {
 
   it("shows the compiler's errors for a Compilation Error, once, not per case", () => {
     const error = {
-      line: 3, column: 5, endLine: null, endColumn: null,
+      line: 3, column: 5,
       message: "expected ';'", severity: "ERROR" as const, inUserCode: true,
     };
     const ce = submission({

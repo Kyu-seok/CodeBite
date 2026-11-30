@@ -34,14 +34,14 @@ public class JavaScriptErrorParser implements JudgeErrorParser {
         while (frameMatcher.find()) {
             int line = Integer.parseInt(frameMatcher.group(1));
             int column = Integer.parseInt(frameMatcher.group(2));
-            errors.add(new CodeError(line, column, null, null, message, CodeError.Severity.ERROR, true));
+            errors.add(new CodeError(line, column, message, CodeError.Severity.ERROR, true));
         }
 
         if (errors.isEmpty()) {
             Matcher syntaxMatcher = SYNTAX_HEADER_PATTERN.matcher(text);
             if (syntaxMatcher.find()) {
                 int line = Integer.parseInt(syntaxMatcher.group(1));
-                errors.add(new CodeError(line, null, null, null, message, CodeError.Severity.ERROR, true));
+                errors.add(new CodeError(line, null, message, CodeError.Severity.ERROR, true));
             }
         }
 
