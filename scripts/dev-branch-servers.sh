@@ -38,9 +38,10 @@
 #   Redis     a database index of its own (a fresh database's user ids collide with the shared one's),
 #             claimed by an owner key holding the database name; drop flushes only that index, never 0
 #   processes only those started with CODEBITE_DEV_BRANCH=<this database> are ever stopped
-#   ports     free ones from 18080 (backend), 18180 (worker), 15180 (Vite), each claimed under a lock
-#             so starts in two worktrees at once never take one port; start and status check that
-#             each port's listener is this checkout's process
+#   ports     free ones from 18080 (backend), 18180 (worker), 15180 (Vite) and 18280 (the backend's
+#             management port: actuator, which the shared backend serves on 9081), each claimed under
+#             a lock so starts in two worktrees at once never take one port; start and status check
+#             that each port's listener is this checkout's process
 #   browser   Vite on 127.0.0.1, whose localStorage is apart from the user's localhost sessions
 #   Judge0    the shell's JUDGE0_URL when it is a dev one (a Tailscale name), else the dev profile's
 #             LAN default; never production's http://judge0:...
@@ -51,7 +52,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/dev-servers-common.sh"
 
 # Ports the shared servers and infra use: never picked, even when free.
-RESERVED_PORTS=(8080 8081 5173 5174 3000 2358 3001 3100 5433 6379 9090 9092)
+RESERVED_PORTS=(8080 8081 9081 5173 5174 3000 2358 3001 3100 5433 6379 9090 9092)
 
 # The key in a Redis database index whose value names the branch database that claimed it.
 REDIS_OWNER_KEY=codebite-dev-branch-owner
@@ -199,10 +200,12 @@ pick_ports() {
   release_ports
   backend_port=$(claim_port 18080 18179) \
     && worker_port=$(claim_port 18180 18279) \
-    && vite_port=$(claim_port 15180 15279)
+    && vite_port=$(claim_port 15180 15279) \
+    && management_port=$(claim_port 18280 18379)
 }
 
-# Sets backend_port, worker_port and vite_port to ports claimed for this start.
+# Sets backend_port, worker_port, vite_port and management_port (the backend's actuator) to ports
+# claimed for this start.
 reserve_ports() {
   with_port_mutex pick_ports
 }
@@ -241,12 +244,15 @@ listener_verdict() {
 
 # Whether each port in $state/ports is listened on by this checkout's app; says which isn't.
 listeners_ours() {
-  local backend_port worker_port vite_port redis_db ok=0 app port who
+  local backend_port worker_port vite_port management_port="" redis_db ok=0 app port who apps
   # shellcheck disable=SC1091  # written by cmd_start; sets the locals above, not the caller's
   source "$state/ports"
-  for app in backend:$backend_port worker:$worker_port frontend:$vite_port; do
-    port=${app#*:}
-    app=${app%%:*}
+  apps=("backend:$backend_port" "worker:$worker_port" "frontend:$vite_port")
+  # A set started before the backend had a management port of its own names none.
+  [[ -z "$management_port" ]] || apps+=("backend management:$management_port")
+  for app in "${apps[@]}"; do
+    port=${app##*:}
+    app=${app%:*}
     who=$(listener_verdict "$port")
     case "$who" in
       ours) ;;
@@ -385,7 +391,7 @@ use_database() {
 }
 
 summary() {
-  local backend_port worker_port vite_port redis_db
+  local backend_port worker_port vite_port management_port="" redis_db
   # shellcheck disable=SC1091  # written by cmd_start; sets the locals above, not the caller's
   source "$state/ports"
   cat <<EOS
@@ -393,6 +399,7 @@ summary() {
 Branch servers for $(git -C "$root" branch --show-current 2>/dev/null || echo "$root"):
   frontend  http://127.0.0.1:$vite_port          (open this, not localhost: separate sign-in)
   backend   http://127.0.0.1:$backend_port/api
+            http://127.0.0.1:${management_port:-$backend_port}/actuator/prometheus  (management port)
   worker    http://127.0.0.1:$worker_port/actuator/health
   database  $db  (psql: docker exec -it codebite-postgres psql -U codebite -d $db)
   Kafka     topics and groups prefixed $prefix, Redis database $redis_db
@@ -621,10 +628,10 @@ cmd_start() {
   rm -f "$state/stopping"
   echo $$ > "$state/start.pid"
   : > "$state/pids"
-  local backend_port worker_port vite_port
+  local backend_port worker_port vite_port management_port
   reserve_ports
-  printf 'backend_port=%s\nworker_port=%s\nvite_port=%s\nredis_db=%s\n' \
-    "$backend_port" "$worker_port" "$vite_port" "$redis_db" > "$state/ports"
+  printf 'backend_port=%s\nworker_port=%s\nvite_port=%s\nmanagement_port=%s\nredis_db=%s\n' \
+    "$backend_port" "$worker_port" "$vite_port" "$management_port" "$redis_db" > "$state/ports"
 
   if [[ ! -d "$root/frontend/node_modules" ]]; then
     echo "frontend: npm ci (a worktree has no node_modules)"
@@ -652,7 +659,7 @@ JSON
   # Values a shell may carry from the production infra/.env (see scripts/dev-env.sh), and the
   # shared servers' own settings, must not reach the branch servers. A dev JUDGE0_URL does.
   unset CORS_ALLOWED_ORIGINS JWT_SECRET DB_USER DB_PASSWORD DB_URL JUDGE0_URL KAFKA_ENABLED \
-    SPRING_PROFILES_ACTIVE SPRING_DATASOURCE_URL SERVER_PORT SPRING_APPLICATION_JSON
+    SPRING_PROFILES_ACTIVE SPRING_DATASOURCE_URL SERVER_PORT MANAGEMENT_SERVER_PORT SPRING_APPLICATION_JSON
   if [[ -n "$judge0" ]]; then export JUDGE0_URL="$judge0"; fi
   # An empty $1: sourced bare, dev-env.sh would read this function's own (--wait) as its file.
   # shellcheck source=SCRIPTDIR/dev-env.sh
@@ -665,7 +672,8 @@ JSON
   export SPRING_APPLICATION_JSON="$json"
 
   echo "backend: starting on $backend_port (log $state/backend.log)"
-  SPRING_PROFILES_ACTIVE=dev SERVER_PORT=$backend_port ./gradlew :backend:bootRun > "$state/backend.log" 2>&1 &
+  SPRING_PROFILES_ACTIVE=dev SERVER_PORT=$backend_port MANAGEMENT_SERVER_PORT=$management_port \
+    ./gradlew :backend:bootRun > "$state/backend.log" 2>&1 &
   echo $! >> "$state/pids"
   wait_for $! "http://127.0.0.1:$backend_port/api/health" "$state/backend.log" backend "$backend_port" || exit 1
 

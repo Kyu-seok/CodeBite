@@ -3,6 +3,7 @@ package com.codebite.config;
 import com.codebite.auth.jwt.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,7 +24,26 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
+    /**
+     * The management port (actuator: health and prometheus) answers without a token: Prometheus
+     * scrapes it anonymously, and only containers on the compose network reach it in production.
+     * Ahead of the main chain, which refuses {@code /actuator/**} on the main port like any other
+     * protected path.
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain managementPortFilterChain(HttpSecurity http,
+            ManagementPortRequestMatcher managementPort) throws Exception {
+        return http
+                .securityMatcher(managementPort)
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .cors(cors -> {})
@@ -54,7 +74,6 @@ public class SecurityConfig {
                         // authenticates itself from a short-lived, submission-scoped query token
                         // (see SseTokenService). Obtaining that token still requires a valid JWT.
                         .requestMatchers(HttpMethod.GET, "/api/submissions/*/stream").permitAll()
-                        .requestMatchers("/actuator/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

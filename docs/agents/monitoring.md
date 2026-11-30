@@ -3,7 +3,9 @@
 How metrics are scraped and shown locally, and what each metric counts. Open it to add, rename or read a metric.
 
 ## Prometheus + Grafana
-- **Prometheus**: Scrapes metrics from backend (`:8080/actuator/prometheus`) and worker (`:8081/actuator/prometheus`) every 15s
+- **Prometheus**: Scrapes metrics from backend (`:9081/actuator/prometheus`) and worker (`:8081/actuator/prometheus`) every 15s, without a token
+- **Backend management port**: the backend serves actuator (`health`, `prometheus`) only on `management.server.port`, 9081 by default (`MANAGEMENT_SERVER_PORT` overrides it; a branch backend from `scripts/dev-branch-servers.sh` gets a free one from 18280). On the API port 8080, `/actuator/**` answers 401 like any other protected path. The port is the guard: in production only containers on the compose network reach it
+- **Prometheus config in production**: the container mounts `infra/prometheus/` (the directory, so a `git pull` reaches it), and `scripts/deploy-prod.sh` sends it a SIGHUP when a deploy changes that directory. After such a deploy, the targets page should show every backend replica `up`
 - **Grafana**: `http://localhost:3001` (admin/admin) — auto-provisioned with Prometheus datasource and CodeBite Overview dashboard
 - **Config**: `infra/prometheus/` (scrape configs), `infra/grafana/provisioning/` (datasource + dashboards)
 
