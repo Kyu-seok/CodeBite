@@ -12,7 +12,8 @@
 # fails its test (nothing was changed yet), when the new replicas never answer (they are removed,
 # the old ones kept), and when the frontend publish fails or the final check stays unhealthy: by
 # then the backend has rolled, so roll_back brings up the previous backend and publishes the
-# previous frontend build.
+# previous frontend build. A change to infra/prometheus/ reloads Prometheus once the services are
+# up, and a rollback reloads it onto the previous commit's config.
 #
 # Everything runs inside main(): a rollback checks out an older copy of this very file, and bash
 # reads a script as it goes, but a function is read whole before it runs.
@@ -86,6 +87,13 @@ reload_nginx() {
   "${COMPOSE[@]}" exec -T nginx nginx -s reload
 }
 
+# Prometheus reads its config file once, at start: a SIGHUP makes it read the checked-out
+# infra/prometheus/ again (the compose file mounts the directory, so the container sees what git
+# put there). A config it rejects leaves it on the one it had, and its log says why.
+reload_prometheus() {
+  "${COMPOSE[@]}" kill -s SIGHUP prometheus
+}
+
 # Publishes the built frontend into the volume nginx serves (frontend/publish.sh: assets first,
 # index.html last) and sets front_published to yes or no. Fails when the publish does, with nginx
 # still serving the previous build; main then rolls back.
@@ -156,6 +164,8 @@ roll_back() {
     || echo "--- WARNING: PREVIOUS FRONTEND BUILD NOT RESTORED (above): nginx serves whatever build was last published, which may be the new one over the previous backend ---"
   "${COMPOSE[@]}" up -d --build --remove-orphans
   reload_nginx || true
+  # The previous commit's scrape config, which may name another backend port.
+  reload_prometheus || echo "--- WARNING: Prometheus not reloaded: it may scrape the rolled-back backend at the wrong port ---"
   echo "--- Rollback complete, waiting for recovery ---"
   sleep 30
   if curl -sf http://localhost/api/health >/dev/null 2>&1; then
@@ -246,6 +256,15 @@ main() {
   fi
   [[ $front_published == no ]] || reload+=("frontend published")
   update_front ${reload[@]+"${reload[@]}"}
+  # After `up`, so a Prometheus that `up` recreated is only reloaded again, harmlessly. A failed
+  # reload leaves the site serving, so it doesn't fail the deploy, but says so.
+  if ! git diff --quiet "$prev" HEAD -- infra/prometheus; then
+    if reload_prometheus; then
+      echo "--- Prometheus: reloaded (infra/prometheus changed) ---"
+    else
+      echo "--- WARNING: Prometheus NOT reloaded: it scrapes with its old config until restarted ---"
+    fi
+  fi
 
   echo "--- Final health check ---"
   local healthy=false i

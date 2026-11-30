@@ -165,6 +165,7 @@ check "skips busy ports" "$(claim_port 18080 18179)" 18082
 check "a claimed port names its database and start" "$(cat "$port_locks/18082")" "$db $$"
 check "never a shared server's port, even when free" "$(claim_port 8080 8082)" 8082
 check "never a shared server's port, even when free" "$(claim_port 5173 5175)" 5175
+check "never the shared backend's management port, even when free" "$(claim_port 9081 9082)" 9082
 if claim_port 18080 18081 2>/dev/null; then echo "FAIL: a full range must fail"; fail=1; fi
 busy=""
 rm -rf "$port_locks"; mkdir -p "$port_locks"
@@ -186,13 +187,15 @@ for i in 1 2 3 4 5 6; do
   bash -c '
     source "$1"; port_locks=$2; db=codebite_wt$3
     port_busy() { return 1; }
-    reserve_ports && echo "$backend_port $worker_port $vite_port"
+    reserve_ports && echo "$backend_port $worker_port $vite_port $management_port"
     sleep 2' _ "$script" "$port_locks" "$i" > "$fake/picked-$i" 2>&1 &
 done
 wait
 picked=$(cat "$fake"/picked-*)
-check "six concurrent starts all got ports" "$(echo "$picked" | grep -cE '^[0-9]+ [0-9]+ [0-9]+$')" 6
-for col in 1 2 3; do
+check "six concurrent starts all got ports" "$(echo "$picked" | grep -cE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$')" 6
+check "a branch backend's management port is never the shared backend's" "$(echo "$picked" | awk '$4 == 9081')" ""
+check "the four ports of a start are distinct" "$(echo "$picked" | awk '$1 == $4 || $2 == $4 || $3 == $4')" ""
+for col in 1 2 3 4; do
   check "concurrent starts get distinct ports (column $col)" \
     "$(echo "$picked" | awk -v c="$col" '{print $c}' | sort | uniq -d)" ""
 done
@@ -251,14 +254,28 @@ out=$(cmd_status) && code=0 || code=$?
 check "status when not running" "$code" 1
 check "status says not running" "$out" "not running ($db)"
 branch_pids() { echo 101; }
-listener_pids() { case "$1" in 18080 | 18180 | 15180) echo 101 ;; esac; }
-printf 'backend_port=18080\nworker_port=18180\nvite_port=15180\nredis_db=3\n' > "$state/ports"
+listener_pids() { case "$1" in 18080 | 18180 | 15180 | 18280) echo 101 ;; esac; }
+printf 'backend_port=18080\nworker_port=18180\nvite_port=15180\nmanagement_port=18280\nredis_db=3\n' > "$state/ports"
 out=$(cmd_status) && code=0 || code=$?
 check "status when all three are up" "$code" 0
 [[ "$out" == *"http://127.0.0.1:18080/api"* ]] || { echo "FAIL: status should print the summary: $out"; fail=1; }
-backend_port=1 worker_port=2 vite_port=3 redis_db=4
+[[ "$out" == *"http://127.0.0.1:18280/actuator/prometheus"* ]] \
+  || { echo "FAIL: status should print the backend's management port: $out"; fail=1; }
+backend_port=1 worker_port=2 vite_port=3 management_port=5 redis_db=4
 cmd_status >/dev/null || true
-check "status leaves the caller's ports alone" "$backend_port $worker_port $vite_port $redis_db" "1 2 3 4"
+check "status leaves the caller's ports alone" "$backend_port $worker_port $vite_port $management_port $redis_db" "1 2 3 5 4"
+listener_pids() { case "$1" in 18080 | 18180 | 15180) echo 101 ;; esac; }
+out=$(cmd_status) && code=0 || code=$?
+check "status while the backend's management port is not up" "$code" 1
+[[ "$out" == *"backend management: nothing listens on 18280 yet"* ]] \
+  || { echo "FAIL: status should name the management port not up: $out"; fail=1; }
+# A set started before the management port had one: its ports file names none, and status checks
+# the three it has.
+listener_pids() { case "$1" in 18080 | 18180 | 15180) echo 101 ;; esac; }
+printf 'backend_port=18080\nworker_port=18180\nvite_port=15180\nredis_db=3\n' > "$state/ports"
+out=$(cmd_status) && code=0 || code=$?
+check "status of a set started with no management port" "$code" 0
+printf 'backend_port=18080\nworker_port=18180\nvite_port=15180\nmanagement_port=18280\nredis_db=3\n' > "$state/ports"
 listener_pids() { case "$1" in 18080) echo 101 ;; esac; }
 out=$(cmd_status) && code=0 || code=$?
 check "status while starting" "$code" 1
