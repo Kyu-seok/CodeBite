@@ -23,7 +23,7 @@ import type {
 import type { AttemptFailure, JudgeAttempt, JudgeMode } from '@/judge/attempt';
 import { caseFailed } from '@/judge/caseFailed';
 import { CustomTestsEditor } from './CustomTestsEditor';
-import { STATUS_KEYS } from './submissionDisplay';
+import { STATUS_KEYS } from '@/lib/submissionStatus';
 import { MAX_CUSTOM_TESTS, type AddCustomTestOutcome } from './customTests';
 import { FailingCasePosition, SubmissionOutcomeDetails } from './SubmissionOutcomeDetails';
 import { estimatedJudgeSeconds } from './judgeTimeEstimates';

@@ -4,7 +4,8 @@ import type { User } from "../types/auth";
 import * as authApi from "../api/auth";
 import { browserStorage, clearToken, readToken, writeToken } from "@/lib/startupStorage";
 import { useEditorSettings } from "./EditorSettingsContext";
-import { useTheme, type Theme } from "./ThemeContext";
+import { useTheme } from "./ThemeContext";
+import type { Theme } from "@/types/theme";
 
 interface AuthContextType {
   user: User | null;

@@ -1,4 +1,4 @@
-import type { Theme } from "@/context/ThemeContext";
+import type { Theme } from "@/types/theme";
 
 /** The part of Storage the root providers need; the app passes `browserStorage`, tests a fake. */
 export interface StartupStorage {

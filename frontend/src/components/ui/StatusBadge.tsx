@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { Badge, type BadgeProps } from "@/components/ui/Badge"
 import type { SubmissionStatus } from "@/types/submission"
-import { STATUS_KEYS } from "@/pages/problem/submissionDisplay"
+import { STATUS_KEYS } from "@/lib/submissionStatus"
 
 const variantMap: Record<SubmissionStatus, BadgeProps["variant"]> = {
   ACCEPTED: "success",
