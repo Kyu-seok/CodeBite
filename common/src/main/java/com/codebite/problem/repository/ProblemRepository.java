@@ -3,7 +3,6 @@ package com.codebite.problem.repository;
 import com.codebite.problem.entity.Curation;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -29,16 +28,10 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
     @Query("SELECT f.problem FROM FormerSlug f WHERE f.slug = :slug")
     Optional<Problem> findByFormerSlug(@Param("slug") String slug);
 
-    boolean existsBySlug(String slug);
-
     /** Whether {@code slug} is, or ever was, a problem's Slug: a new problem may not take it. */
     @Query("SELECT COUNT(p) > 0 FROM Problem p WHERE p.slug = :slug "
            + "OR EXISTS (SELECT 1 FROM FormerSlug f WHERE f.slug = :slug)")
     boolean isSlugTaken(@Param("slug") String slug);
-
-    Page<Problem> findByPublishedTrue(Pageable pageable);
-
-    Page<Problem> findByPublishedTrueAndDifficulty(Difficulty difficulty, Pageable pageable);
 
     // Totals the user's Progress is shown against; a difficulty with no published problem is absent.
     @Query("SELECT new com.codebite.problem.repository.DifficultyCount(p.difficulty, COUNT(p)) "
@@ -81,12 +74,6 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
     List<String> findRandomPublishedSlugsByDifficultyExcluding(@Param("difficulty") Difficulty difficulty,
                                                                @Param("excluded") Collection<Long> excluded,
                                                                Pageable pageable);
-
-    @Query("SELECT p FROM Problem p WHERE p.published = true AND LOWER(p.title) LIKE LOWER(CONCAT('%', :search, '%'))")
-    Page<Problem> findByPublishedTrueAndTitleSearch(@Param("search") String search, Pageable pageable);
-
-    @Query("SELECT p FROM Problem p WHERE p.published = true AND p.difficulty = :difficulty AND LOWER(p.title) LIKE LOWER(CONCAT('%', :search, '%'))")
-    Page<Problem> findByPublishedTrueAndDifficultyAndTitleSearch(@Param("difficulty") Difficulty difficulty, @Param("search") String search, Pageable pageable);
 
     // Profile: published problems per tag; a tag no published problem carries is absent.
     @Query("SELECT new com.codebite.problem.repository.TagCount(t.name, t.slug, COUNT(p)) "

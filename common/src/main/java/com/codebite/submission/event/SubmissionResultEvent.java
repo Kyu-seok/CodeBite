@@ -9,8 +9,8 @@ import com.codebite.submission.entity.SubmissionStatus;
  * result is durable in PostgreSQL, not the result payload itself. Consumers that need the full
  * result (test-case breakdown, stderr) read the row.
  *
- * <p>This is the fan-out point: the SSE push, and any future consumer such as stats or
- * notifications, subscribe here independently without the worker knowing they exist.
+ * <p>This is the fan-out point: the SSE push, stats, streaks and Solution Commits each subscribe
+ * here independently, in a consumer group of their own, without the worker knowing they exist.
  */
 public record SubmissionResultEvent(
         Long submissionId,

@@ -34,10 +34,9 @@ public class KafkaTopicConfig {
     }
 
     /**
-     * Result fan-out. Every backend replica consumes this topic in its own single-member group, so
-     * partition count does not distribute work here the way it does for submission-events — each
-     * replica reads all 3 partitions regardless. It is kept at 3 for consistency and to leave room
-     * for future work-queue consumers (stats, notifications) that will want the parallelism.
+     * Result fan-out. The SSE push reads it in a single-member group per backend replica, so each
+     * replica reads all 3 partitions. Stats, streaks and Solution Commits read it as work queues, one
+     * shared group each, so their partitions are split among the replicas.
      */
     @Bean
     public NewTopic submissionResultsTopic(

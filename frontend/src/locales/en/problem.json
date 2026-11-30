@@ -3,7 +3,6 @@
     "title": "Problems | CodeBite",
     "heading": "Problems",
     "search": "Search problems...",
-    "allDifficulties": "All Difficulties",
     "solved": "Solved",
     "columnNumber": "#",
     "columnTitle": "Title",
@@ -11,7 +10,6 @@
     "columnAcceptance": "Acceptance",
     "noProblems": "No problems found.",
     "random": "Random",
-    "allProblems": "All",
     "singlePage": "Single page",
     "curationLabel": "Curations",
     "curationDescription": {
@@ -39,10 +37,7 @@
     "walkthrough": "Walkthrough"
   },
   "description": {
-    "constraints": "Constraints",
-    "examples": "Examples",
-    "example": "Example {{n}}",
-    "output": "Output: "
+    "constraints": "Constraints"
   },
   "editor": {
     "languages": "Languages",
@@ -50,7 +45,6 @@
     "resetCode": "Reset Code",
     "resetLayout": "Reset Layout",
     "moreActions": "More actions",
-    "settings": "Settings",
     "runCode": "Run Code",
     "submitCode": "Submit Code",
     "templateErrorBanner": "This looks like a bug in our test harness. Please report it with Report Bug in the editor's More actions menu."
@@ -94,7 +88,6 @@
     "compilationError": "Compilation Error:",
     "runtimeError": "Runtime Error:",
     "noErrorDetails": "The judge reported no further details.",
-    "test": "Test {{n}}",
     "judging": "Judging...",
     "placeholder": "Run or submit your code to see results",
     "customTestsHeading": "Custom Tests",
@@ -179,7 +172,6 @@
       "publishing": "Publishing…",
       "update": "Save changes",
       "publishFailed": "Could not publish. Please try again.",
-      "contentLabel": "Solution (Markdown)",
       "titleHint": "5–100 characters.",
       "contentHint": "At least 50 characters, up to 50,000.",
       "languagesHint": "Pick at least one.",
@@ -250,7 +242,6 @@
     "yourOutput": "Your Output",
     "clickToAddNote": "Click to add a note...",
     "solutionCommit": {
-      "label": "GitHub",
       "pending": "Committing to your Solution Repository…",
       "committed": "Committed to your Solution Repository",
       "viewCommit": "View on GitHub",

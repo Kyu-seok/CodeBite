@@ -49,7 +49,6 @@ class StreakRepairTest {
         User user = new User();
         user.setUsername("repair-user");
         user.setEmail("repair@test.com");
-        user.setPasswordHash("hash");
         userId = entityManager.persistAndFlush(user).getId();
     }
 

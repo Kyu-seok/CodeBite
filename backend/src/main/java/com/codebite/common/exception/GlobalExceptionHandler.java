@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 @RestControllerAdvice
@@ -101,7 +102,12 @@ public class GlobalExceptionHandler {
 
     private String resolveMessage(String code, Object... args) {
         Locale locale = LocaleContextHolder.getLocale();
-        return messageSource.getMessage(code, args.length > 0 ? args : null, code, locale);
+        return messageSource.getMessage(code, args.length > 0 ? asWritten(args) : null, code, locale);
+    }
+
+    /** MessageFormat groups a number's digits ("1,234"); an id or a count reads as written. */
+    private static Object[] asWritten(Object[] args) {
+        return Arrays.stream(args).map(a -> a instanceof Number ? a.toString() : a).toArray();
     }
 
     private ResponseEntity<ApiError> buildResponse(HttpStatus status, String message) {
