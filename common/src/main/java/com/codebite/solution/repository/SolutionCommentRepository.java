@@ -13,6 +13,4 @@ public interface SolutionCommentRepository extends JpaRepository<SolutionComment
             Long solutionId, Pageable pageable);
 
     List<SolutionComment> findByParentCommentIdInOrderByCreatedAtAsc(List<Long> parentIds);
-
-    long countBySolutionId(Long solutionId);
 }

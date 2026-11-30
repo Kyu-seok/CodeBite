@@ -17,8 +17,7 @@
   },
   "progress": {
     "title": "Solve Progress",
-    "solved": "Solved",
-    "unsolved": "Unsolved"
+    "solved": "Solved"
   },
   "streakCalendar": {
     "title": "Streak Calendar",
@@ -43,7 +42,6 @@
     "cancel": "Cancel",
     "useRepair": "Use Repair",
     "repairFailed": "Could not repair that day. Please try again.",
-    "alreadyCounted": "That day already counts toward your Streak.",
     "day": {
       "streak": "{{date}}, Streak Day",
       "repaired": "{{date}}, Repaired Day",

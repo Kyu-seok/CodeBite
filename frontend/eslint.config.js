@@ -28,8 +28,9 @@ export default defineConfig([
     },
     rules: {
       // React Compiler-era rules flag long-standing fetch-in-effect and
-      // context-file patterns across most pages. Kept visible as warnings
-      // until those are refactored; errors still fail CI.
+      // context-file patterns across most pages. Kept as warnings until those
+      // are refactored; `npm run check` and CI run ESLint with --max-warnings 0,
+      // so a new warning still fails them.
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/refs': 'warn',
       'react-refresh/only-export-components': 'warn',

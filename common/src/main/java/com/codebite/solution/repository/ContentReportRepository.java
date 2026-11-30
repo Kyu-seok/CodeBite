@@ -13,5 +13,6 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, Lo
 
     Page<ContentReport> findByStatusAndTargetType(ReportStatus status, ReportTargetType targetType, Pageable pageable);
 
-    long countByStatusAndReporterIdAndCreatedAtAfter(ReportStatus status, Long reporterId, java.time.Instant after);
+    /** Whether this user has reported this target before, whatever became of that report. */
+    boolean existsByReporterIdAndTargetTypeAndTargetId(Long reporterId, ReportTargetType targetType, Long targetId);
 }

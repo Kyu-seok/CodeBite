@@ -53,7 +53,6 @@
     "prompt": {
       "title": "How was it?",
       "subtitle": "Your rating sets when this problem will resurface for review.",
-      "current": "Current rating",
       "notesLabel": "Note (optional)",
       "notesPlaceholder": "What tripped you up, what to remember…",
       "saving": "Saving your rating…",

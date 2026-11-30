@@ -54,7 +54,6 @@ class SubmissionRepositoryTest {
         user = new User();
         user.setUsername("testuser");
         user.setEmail("test@test.com");
-        user.setPasswordHash("hash");
         user = entityManager.persist(user);
 
         problem = new Problem();
@@ -105,7 +104,6 @@ class SubmissionRepositoryTest {
         User otherUser = new User();
         otherUser.setUsername("other");
         otherUser.setEmail("other@test.com");
-        otherUser.setPasswordHash("hash");
         otherUser = entityManager.persist(otherUser);
         entityManager.flush();
 
@@ -169,7 +167,6 @@ class SubmissionRepositoryTest {
         User admin = new User();
         admin.setUsername("admin");
         admin.setEmail("admin@test.com");
-        admin.setPasswordHash("hash");
         admin.setRole(com.codebite.user.entity.Role.ADMIN);
         admin = entityManager.persist(admin);
         entityManager.persist(createSubmission(SubmissionStatus.ACCEPTED));
