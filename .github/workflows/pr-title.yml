@@ -1,0 +1,28 @@
+name: PR title
+
+# A PR is squash-merged under "<title> (#<n>)" (scripts/ship-branch.sh), which must fit the
+# 72-character subject limit that GitHub's squash never checks. This fails the PR as it opens and
+# again whenever it is retitled, instead of at landing. It is a workflow of its own because the
+# `edited` trigger fires on body edits too: in ci.yml it would rerun every suite on each one.
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize, edited]
+
+jobs:
+  squash-subject:
+    # A PR from an integration branch is left alone, as ci.yml leaves it.
+    if: ${{ !(startsWith(github.head_ref, 'spec/') || startsWith(github.head_ref, 'integration/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The title is untrusted text: it reaches the script through env:, never the run: line.
+      - name: Squash subject fits 72 characters
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          scripts/squash-subject.sh "$TITLE" "$PR" || {
+            echo "Shorten the title (gh pr edit $PR --title …): the edit runs this check again." >&2
+            exit 1
+          }

@@ -59,6 +59,7 @@ import static org.mockito.Mockito.when;
                 "spring.datasource.password=",
                 "spring.datasource.driver-class-name=org.h2.Driver",
                 "spring.flyway.enabled=true",
+                "app.judge0.url=http://localhost:2358",
                 "app.judge0.poll-interval-ms=10"
         })
 @EmbeddedKafka(kraft = true, partitions = 1,
