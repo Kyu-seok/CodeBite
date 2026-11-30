@@ -10,7 +10,9 @@
 # can't say whether nginx runs; a rollback publishes the previous build when the previous commit has
 # a frontend service, and a step of that restore that fails is named; a whole deploy whose final
 # check or whose publish fails goes back to the previous commit, backend and frontend build, and
-# one whose new replicas never answer reloads nginx through compose (#434, docs/adr/0014).
+# one whose new replicas never answer reloads nginx through compose (#434, docs/adr/0014); a deploy
+# that changes infra/prometheus reloads Prometheus once the services are up, one that doesn't leaves
+# it alone, and a rollback reloads it onto the previous commit's config (#462).
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/deploy-prod.sh"
@@ -26,8 +28,9 @@ mkdir "$dir/bin"
 # publish when $dir/publish-fails does (holding "once", only the next one), the frontend image's
 # build when $dir/build-fails does, and the backend's containers are $dir/backend-ids, which gains
 # new1 when the backend is scaled to six. `git` only
-# records its arguments in $dir/git-calls (so no commit differs from another), and `curl` succeeds
-# unless $dir/unhealthy exists.
+# records its arguments in $dir/git-calls, and `git diff` finds a change only under a path listed in
+# $dir/changed (none: no commit differs from another), and `curl` succeeds unless $dir/unhealthy
+# exists.
 cat > "$dir/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 case $1 in
@@ -60,6 +63,10 @@ STUB
 cat > "$dir/bin/git" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$STUB_DIR/git-calls"
+# `git diff --quiet <a> <b> -- <path>` reports a change only for a path listed in $dir/changed.
+[[ $1 == diff ]] || exit 0
+grep -qxF -- "${!#}" "$STUB_DIR/changed" 2>/dev/null && exit 1
+exit 0
 STUB
 printf '#!/usr/bin/env bash\n[[ ! -e "$STUB_DIR/unhealthy" ]]\n' > "$dir/bin/curl"
 chmod +x "$dir/bin/docker" "$dir/bin/git" "$dir/bin/curl"
@@ -217,6 +224,27 @@ expect "replicas never healthy: the deploy fails" test $? = 1
 expect "replicas never healthy: back on the previous commit" grep -qx "checkout prev123" "$dir/git-calls"
 expect "replicas never healthy: nginx reloaded through compose" test "$(reloads)" = 1
 rm "$dir/backend-ids"
+
+# Prometheus reads its config once: a deploy that changes infra/prometheus (a scrape port, #462)
+# reloads it, after `up` so a container recreated by that `up` is reloaded too (harmlessly).
+prom_reloads() { grep -c " kill -s SIGHUP prometheus$" "$dir/calls"; }
+echo nginx1 > "$dir/nginx-id"; echo "Frontend unchanged (build 4)" > "$dir/publish-says"
+echo infra/prometheus > "$dir/changed"; : > "$dir/calls"; : > "$dir/git-calls"
+( set -e; main prev123 push ) > "$dir/log" 2>&1
+expect "prometheus config changed: the deploy succeeds" test $? = 0
+expect "prometheus config changed: one reload" test "$(prom_reloads)" = 1
+expect "prometheus config changed: reloaded after the services are brought up" \
+  test "$(grep -e ' up -d --remove-orphans$' -e ' kill -s SIGHUP prometheus$' "$dir/calls" | awk '{print $NF}' | paste -sd' ' -)" = "--remove-orphans prometheus"
+expect "prometheus config changed: logged" grep -q "Prometheus: reloaded (infra/prometheus changed)" "$dir/log"
+rm "$dir/changed"; : > "$dir/calls"
+( set -e; main prev123 push ) > "$dir/log" 2>&1
+expect "prometheus config unchanged: no reload" test "$(prom_reloads)" = 0
+
+# A rollback puts the previous commit's config back, so Prometheus is reloaded onto it.
+touch "$dir/unhealthy"; : > "$dir/calls"; : > "$dir/git-calls"
+( set -e; main prev123 push ) > "$dir/log" 2>&1
+expect "rollback: Prometheus reloaded onto the previous config" test "$(prom_reloads)" = 1
+rm "$dir/unhealthy"
 
 (( fail )) && exit 1
 echo "PASS: deploy-prod.sh rolls only on a change, waits for every new replica and keeps nginx running"

@@ -6,7 +6,7 @@ scrape_configs:
   - job_name: 'codebite-backend'
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ['host.docker.internal:8080']
+      - targets: ['host.docker.internal:9081']  # the backend's management port, not the API's 8080
 
   - job_name: 'codebite-worker'
     metrics_path: /actuator/prometheus
