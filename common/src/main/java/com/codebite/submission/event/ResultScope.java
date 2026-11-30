@@ -26,7 +26,13 @@ public enum ResultScope implements Predicate<SubmissionResultEvent> {
      */
     ACCEPTED_ALL,
 
-    /** Every Verdict. The SSE push; stats, which drop admin submissions themselves. */
+    /**
+     * Every Verdict of non-admin submissions. Stats: admin bulk validation would inflate every
+     * problem's submission count and put a service account on the leaderboard.
+     */
+    USERS,
+
+    /** Every Verdict. The SSE push. */
     ALL;
 
     @Override
@@ -34,6 +40,7 @@ public enum ResultScope implements Predicate<SubmissionResultEvent> {
         return switch (this) {
             case ACCEPTED_USERS -> event.status() == SubmissionStatus.ACCEPTED && !event.adminSubmission();
             case ACCEPTED_ALL -> event.status() == SubmissionStatus.ACCEPTED;
+            case USERS -> !event.adminSubmission();
             case ALL -> true;
         };
     }

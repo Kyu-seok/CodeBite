@@ -573,7 +573,7 @@ differ on `auto-offset-reset`: SSE and Solution Commits use `latest` (replaying 
 results nobody is waiting for, or commit old submissions the Import owns), stats and Streak Days use
 `earliest` (they own durable derived state and must backfill on first deployment). Which Verdicts a
 listener then acts on is its `ResultScope` (`ACCEPTED_USERS` for Streak Days, `ACCEPTED_ALL` for
-Solution Commits, `ALL` for SSE and stats). `ResultFanOutWiringTest` checks the groups, resets,
+Solution Commits, `USERS` for stats, `ALL` for SSE). `ResultFanOutWiringTest` checks the groups, resets,
 the Streak back-off and unknown-field tolerance against an embedded broker.
 
 **Stats idempotency.** Delivery is at-least-once, so the stats consumer *recomputes* the affected

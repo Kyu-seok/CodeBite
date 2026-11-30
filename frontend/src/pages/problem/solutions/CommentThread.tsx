@@ -12,7 +12,7 @@ import {
 import { ReportDialog } from "./ReportDialog"
 import { AuthorAvatar } from "./AuthorAvatar"
 import { ConfirmDialog } from "../ConfirmDialog"
-import { formatDate } from "../submissionDisplay"
+import { formatDate } from "@/lib/dates"
 import { rememberReturn } from "@/lib/signInReturn"
 import type { SolutionComment } from "@/types/solution"
 

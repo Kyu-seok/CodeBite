@@ -1,4 +1,3 @@
-import i18n from '@/lib/i18n';
 import type { SubmissionStatus } from '@/types/submission';
 
 /**
@@ -55,21 +54,6 @@ export const STATUS_KEYS: Record<SubmissionStatus, string> = {
   PENDING: 'status.pending',
   INTERNAL_ERROR: 'status.internalError',
 };
-
-/**
- * A date in the UI language (i18n.language), e.g. "Oct 27, 2026" or "2026년 10월 27일".
- * A missing or unparseable date shows the localized "N/A" rather than "Invalid Date".
- */
-export function formatDate(dateStr: string | null | undefined, locale: string, withTime = false) {
-  const date = dateStr ? new Date(dateStr) : null;
-  if (!date || isNaN(date.getTime())) return i18n.t('common:label.na');
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}),
-  });
-}
 
 export function formatMemory(kb: number) {
   return `${(kb / 1024).toFixed(1)} MB`;
