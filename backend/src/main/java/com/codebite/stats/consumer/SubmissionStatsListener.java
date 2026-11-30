@@ -28,8 +28,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "app.kafka.enabled", havingValue = "true", matchIfMissing = true)
 public class SubmissionStatsListener {
 
-    /** Every Verdict counts toward acceptance rates; admin submissions are dropped below. */
-    static final ResultScope SCOPE = ResultScope.ALL;
+    /** Every non-admin Verdict counts toward acceptance rates. */
+    static final ResultScope SCOPE = ResultScope.USERS;
 
     private static final Logger log = LoggerFactory.getLogger(SubmissionStatsListener.class);
 
@@ -47,12 +47,6 @@ public class SubmissionStatsListener {
         if (!SCOPE.test(event)) {
             return;
         }
-        // Admin bulk validation would inflate every problem's submission count and pollute the
-        // leaderboard with a service account.
-        if (event.adminSubmission()) {
-            return;
-        }
-
         try {
             statsService.recompute(event.userId(), event.problemId());
         } catch (Exception e) {

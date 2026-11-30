@@ -10,10 +10,10 @@ public final class SolutionSpecifications {
     private SolutionSpecifications() {
     }
 
-    public static Specification<Solution> publishedAndProblemSlug(String slug) {
+    public static Specification<Solution> publishedForProblem(Long problemId) {
         return (root, query, cb) -> cb.and(
                 cb.isTrue(root.get("published")),
-                cb.equal(root.get("problem").get("slug"), slug)
+                cb.equal(root.get("problem").get("id"), problemId)
         );
     }
 

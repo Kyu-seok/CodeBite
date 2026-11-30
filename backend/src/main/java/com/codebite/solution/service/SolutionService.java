@@ -1,7 +1,6 @@
 package com.codebite.solution.service;
 
 import com.codebite.common.exception.ResourceNotFoundException;
-import com.codebite.common.exception.UnsupportedValueException;
 import com.codebite.judge.Language;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.Tag;
@@ -60,7 +59,9 @@ public class SolutionService {
     @Transactional(readOnly = true)
     public Page<SolutionListItem> list(String problemSlug, String language, String tagSlug,
                                        String search, SortField sort, Pageable pageable) {
-        Specification<Solution> spec = SolutionSpecifications.publishedAndProblemSlug(problemSlug);
+        Problem problem = problemRepository.findBySlugOrFormerSlug(problemSlug)
+                .orElseThrow(() -> new ResourceNotFoundException("error.problem.notFound", problemSlug));
+        Specification<Solution> spec = SolutionSpecifications.publishedForProblem(problem.getId());
         if (language != null && !language.isBlank()) {
             spec = spec.and(SolutionSpecifications.hasLanguage(language));
         }
@@ -93,14 +94,14 @@ public class SolutionService {
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("error.user.notFound", userId));
 
-        validateLanguages(request.languages());
+        Set<String> languages = languageCodes(request.languages());
 
         Solution s = new Solution();
         s.setProblem(problem);
         s.setAuthor(author);
         s.setTitle(request.title());
         s.setContent(request.content());
-        s.setLanguages(new HashSet<>(request.languages()));
+        s.setLanguages(languages);
         s.setTags(loadTagsBySlug(request.tagSlugs()));
 
         if (request.fromSubmissionId() != null) {
@@ -124,11 +125,11 @@ public class SolutionService {
             throw new AccessDeniedException("error.solution.access.denied");
         }
 
-        validateLanguages(request.languages());
+        Set<String> languages = languageCodes(request.languages());
 
         s.setTitle(request.title());
         s.setContent(request.content());
-        s.setLanguages(new HashSet<>(request.languages()));
+        s.setLanguages(languages);
         s.setTags(loadTagsBySlug(request.tagSlugs()));
 
         VoteDirection viewerVote = viewerVoteFor(s, userId);
@@ -157,12 +158,13 @@ public class SolutionService {
         return new HashSet<>(tagRepository.findBySlugIn(tagSlugs));
     }
 
-    private void validateLanguages(Set<String> languages) {
-        for (String lang : languages) {
-            if (Language.fromCode(lang).isEmpty()) {
-                throw new UnsupportedValueException("error.language.unsupported", lang);
-            }
+    /** Each code through {@link Language#ofRequest}: stored lower-cased, an unknown one is the 400. */
+    private Set<String> languageCodes(Set<String> codes) {
+        Set<String> languages = new HashSet<>();
+        for (String code : codes) {
+            languages.add(Language.ofRequest(code).code());
         }
+        return languages;
     }
 
     private VoteDirection viewerVoteFor(Solution s, Long viewerId) {

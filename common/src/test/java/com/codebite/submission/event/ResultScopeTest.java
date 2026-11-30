@@ -38,6 +38,13 @@ class ResultScopeTest {
 
     @ParameterizedTest
     @EnumSource(SubmissionStatus.class)
+    void usersTakesEveryNonAdminVerdict(SubmissionStatus status) {
+        assertThat(ResultScope.USERS.test(event(status, false))).isTrue();
+        assertThat(ResultScope.USERS.test(event(status, true))).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(SubmissionStatus.class)
     void allTakesEveryVerdict(SubmissionStatus status) {
         assertThat(ResultScope.ALL.test(event(status, false))).isTrue();
         assertThat(ResultScope.ALL.test(event(status, true))).isTrue();
