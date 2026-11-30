@@ -280,10 +280,10 @@ cat > "$dir/marker.sh" <<'MARKER'
 echo "NEWER SCRIPT $*"
 MARKER
 chmod +x "$dir/marker.sh"
-# push_upstream <subject> [<file to land as scripts/ship-branch.sh>]
+# push_upstream <subject> [<file to land as scripts/ship-branch.sh, beside the real squash-subject.sh>]
 push_upstream() {
   git -C "$upstream" pull -q origin master 2>/dev/null
-  if [[ -n ${2:-} ]]; then mkdir -p "$upstream/scripts"; cp "$2" "$upstream/scripts/ship-branch.sh"; git -C "$upstream" add scripts; fi
+  if [[ -n ${2:-} ]]; then mkdir -p "$upstream/scripts"; cp "$2" "$upstream/scripts/ship-branch.sh"; cp "$(dirname "$script")/squash-subject.sh" "$upstream/scripts/"; git -C "$upstream" add scripts; fi
   git -C "$upstream" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$1"
   git -C "$upstream" push -q origin HEAD:master 2>/dev/null
 }
