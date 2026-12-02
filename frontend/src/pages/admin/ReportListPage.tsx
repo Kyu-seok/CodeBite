@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/Select';
-import { formatDate } from './adminFormat';
+import { formatDate } from '@/lib/dates';
 import {
   REPORT_STATUSES,
   REPORT_TYPE_FILTERS,
