@@ -1,10 +1,10 @@
 {
   "note": "Written by scripts/copy-walkthrough-kit.py; never edit by hand. Blobs are git blob ids.",
-  "kit_commit": "8fe70146ed6ace1bd1f539a33bbd9ad0abb78b41",
+  "kit_commit": "cb250f4f4e0bb51e2398f3467d70c927f9bc782c",
   "files": {
     "frontend/src/components/walkthrough/addresses.json": {
       "from": "kit/addresses.json",
-      "blob": "0516a48aa267caec3e0fa46fb8e0b907b676dfeb"
+      "blob": "f9ecfb5fa24bbd36b502098b1cf48f51ff62d274"
     },
     "frontend/src/components/walkthrough/react/Walkthrough.tsx": {
       "from": "kit/react/Walkthrough.tsx",
