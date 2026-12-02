@@ -6,8 +6,10 @@
 # <state directory>/merge-log.md has one line per merge, oldest first:
 #   <ticket numbers, space separated>|<ticket branch>|<what changed>|<what is owed after merge, or ->
 # A field cannot contain `|`: a line without exactly four fields, or whose first field isn't one or
-# more ticket numbers (each may carry a `#`), is refused (exit 2). Blank lines are skipped, and a
-# CRLF log reads like an LF one.
+# more ticket numbers (each may carry a `#`) or `review`, is refused (exit 2). Blank lines are
+# skipped, and a CRLF log reads like an LF one. `review` marks the code-review fix merge that ends a
+# batch and belongs to no ticket: it is listed under Merged as a review-fixes line and closes no
+# ticket and marks none as merged.
 # <state directory>/pr-notes/<n>.md (optional) is what ticket <n> asks the PR to record; it becomes
 # that ticket's section once the merge log names the ticket.
 #
@@ -53,12 +55,16 @@ if [[ -f $log ]]; then
       die "merge-log.md line $lineno has $(( ${#pipes} + 1 )) fields, not 4 (a field cannot contain |): $line"
     IFS='|' read -r numbers tbranch what owed <<<"$line"
     numbers=${numbers%$'\r'} tbranch=${tbranch%$'\r'} what=${what%$'\r'} owed=${owed%$'\r'}
-    [[ $numbers =~ ^[[:space:]]*#?[0-9]+([[:space:]]+#?[0-9]+)*[[:space:]]*$ ]] ||
-      die "merge-log.md line $lineno does not start with ticket numbers (space separated, each may carry #): ${line%$'\r'}"
-    read -ra nums <<<"$numbers"
-    numbers=${nums[*]#\#}
+    if [[ $numbers =~ ^[[:space:]]*review[[:space:]]*$ ]]; then
+      numbers=review
+    else
+      [[ $numbers =~ ^[[:space:]]*#?[0-9]+([[:space:]]+#?[0-9]+)*[[:space:]]*$ ]] ||
+        die "merge-log.md line $lineno does not start with ticket numbers (space separated, each may carry #) or review: ${line%$'\r'}"
+      read -ra nums <<<"$numbers"
+      numbers=${nums[*]#\#}
+      merged+="$numbers "
+    fi
     log_numbers+=("$numbers") log_branches+=("$tbranch") log_whats+=("$what") log_oweds+=("$owed")
-    merged+="$numbers "
   done <"$log"
 fi
 is_merged() { [[ $merged == *" $1 "* ]]; }
@@ -81,8 +87,12 @@ body() {
     local i line owed
     for (( i = 0; i < ${#log_numbers[@]}; i++ )); do
       line="-"
-      read -ra nums <<<"${log_numbers[i]}"
-      for t in "${nums[@]}"; do line+=" #$t"; done
+      if [[ ${log_numbers[i]} == review ]]; then
+        line+=" Review fixes"
+      else
+        read -ra nums <<<"${log_numbers[i]}"
+        for t in "${nums[@]}"; do line+=" #$t"; done
+      fi
       line+=" (\`${log_branches[i]}\`): ${log_whats[i]}"
       owed=${log_oweds[i]}
       [[ -n $owed && $owed != - ]] && line+=" **Owed:** $owed"

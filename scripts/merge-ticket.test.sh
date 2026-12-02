@@ -16,8 +16,10 @@
 # no-checks push; a refresh conflict, a failing hook or a dirty ticket worktree stops with nothing
 # merged into the integration branch; a failed hook fails again on a rerun with nothing fixed and
 # passes once the fix is committed in the ticket's worktree, on origin or not; a failed worktree add
-# or remove is named. Last, the real hook's tools for a given CODEBITE_HOOK_PATHS, and that it and
-# repo_checks shellcheck a tracked shell file outside scripts/ through the real scripts/check-shell.sh.
+# or remove is named. A push GitHub rejects (the integration branch's, or a refreshed ticket's) is
+# retried once and goes on, and one rejected twice stops as before. Last, the real hook's tools for
+# a given CODEBITE_HOOK_PATHS, and that it and repo_checks shellcheck a tracked shell file outside
+# scripts/ through the real scripts/check-shell.sh.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/merge-ticket.sh"
@@ -327,6 +329,49 @@ check "unprefixed: warning first" "$(head -1 <<<"$out")" \
 check "unprefixed: pushed" "$(git -C "$scratch/origin.git" rev-parse audit-2026-11)" "$(git -C "$scratch/work" rev-parse HEAD)"
 g -C "$scratch/work" switch -q integration/x
 
+# --- a push GitHub rejects once is retried once, after a pause ----------------------------------
+
+# fail_pushes <n>: the next <n> `git push`es fail as GitHub's "! [remote rejected] … (failed)" did in
+# #469, through a git function that hands every other call on; fail_pushes 0 removes the function, which
+# would otherwise be what a later stub's `command -v git` finds. The pause is 0 here.
+export MERGE_TICKET_PUSH_PAUSE=0
+push_fails="$scratch/push-fails"
+fail_pushes() {
+  if (( $1 == 0 )); then unset -f git; rm -f "$push_fails"; return; fi
+  echo "$1" > "$push_fails"
+  git() {
+    local left
+    left=$(cat "$push_fails" 2>/dev/null || echo 0)
+    if [[ "${1:-}" == push ]] && (( left > 0 )); then
+      echo $(( left - 1 )) > "$push_fails"
+      echo " ! [remote rejected] HEAD -> x (failed)" >&2
+      return 1
+    fi
+    command git "$@"
+  }
+}
+retry_ticket() {  # <name>: ticket/<name> cut from the tip, on origin
+  (cd "$scratch/seed" && g fetch -q origin && g switch -q --detach origin/integration/x \
+    && g switch -qc "ticket/$1" && echo "$1" > "$1.txt" && g add . && g commit -qm "$1" && g push -q origin "ticket/$1")
+}
+
+retry_ticket retry-once
+fail_pushes 1
+if ! out=$(run_merge ticket/retry-once 'Retry once'); then echo "FAIL: a push that fails once must be retried: $out"; fail=1; fi
+check "push fails once: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+check "push fails once: pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+
+retry_ticket retry-twice
+before=$(remote_head)
+fail_pushes 2
+if out=$(run_merge ticket/retry-twice 'Retry twice'); then echo "FAIL: a push that fails twice must fail: $out"; fail=1; fi
+check "push fails twice: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+grep -q 'merge-ticket: pushed' <<<"$out" && { echo "FAIL: push fails twice: must not say pushed: $out"; fail=1; }
+check "push fails twice: not pushed" "$(remote_head)" "$before"
+check "push fails twice: merge commit kept" "$(git -C "$scratch/work" log -1 --format=%s)" "Merge ticket/retry-twice: Retry twice"
+g -C "$scratch/work" reset -q --hard "$before"
+fail_pushes 0
+
 # --- --refresh: a ticket that reported one merge late is brought up to the tip first -------------
 
 # The ticket branch's own pre-commit hook is what --refresh runs: this stub logs the paths it was
@@ -375,6 +420,25 @@ check "refresh: merged tree is the ticket's own" "$(git -C "$scratch/work" rev-p
   "$(git -C "$scratch/origin.git" rev-parse 'ticket/late^{tree}')"
 check "refresh: temporary worktree removed" "$(git -C "$scratch/work" worktree list | wc -l | tr -d ' ')" 1
 rm -f "$hook_log"
+
+# The push of the refreshed ticket branch is retried once too: failing twice it stops with today's
+# refusal and nothing merged; failing once it goes on to the merge and both pushes.
+late_ticket pushy
+(cd "$scratch/seed" && g switch -q --detach)
+before=$(remote_head); pushy_before=$(git -C "$scratch/origin.git" rev-parse ticket/pushy)
+fail_pushes 2
+if out=$(run_merge --refresh ticket/pushy 'Pushy'); then echo "FAIL: a ticket push that fails twice must fail: $out"; fail=1; fi
+check "ticket push fails twice: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+grep -q 'could not push the checked ticket/pushy' <<<"$out" || { echo "FAIL: ticket push fails twice: must refuse as before: $out"; fail=1; }
+check "ticket push fails twice: nothing merged" "$(git -C "$scratch/work" rev-parse HEAD)" "$before"
+check "ticket push fails twice: ticket branch unmoved" "$(git -C "$scratch/origin.git" rev-parse ticket/pushy)" "$pushy_before"
+fail_pushes 1
+if ! out=$(run_merge --refresh ticket/pushy 'Pushy'); then echo "FAIL: a ticket push that fails once must be retried: $out"; fail=1; fi
+check "ticket push fails once: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+check "ticket push fails once: integration pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+check "ticket push fails once: ticket branch pushed" "$(git -C "$scratch/origin.git" rev-parse ticket/pushy)" \
+  "$(git -C "$scratch/work" rev-parse HEAD^2)"
+fail_pushes 0; rm -f "$hook_log"
 
 # Without --refresh the same late ticket takes the full checks, and its branch is left alone.
 late_ticket plain

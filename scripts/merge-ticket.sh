@@ -16,6 +16,8 @@
 # worker tests, forced past UP-TO-DATE, then the frontend lint (no warnings), tests and build. It
 # pushes the integration branch once, only when all of them pass; otherwise it names the failed
 # check and leaves the merge commits unpushed (undo them with `git reset --hard origin/<integration>`).
+# Every push here (this one, and a refreshed ticket branch's below) is tried once more after a short
+# pause when it fails, with one line saying so, before it gives up.
 #
 # When every ticket branch already contained the integration branch's HEAD before its merge (in
 # practice, one branch) and the integration branch is one CI runs on when pushed (`integration/` or
@@ -129,9 +131,20 @@ frontend_checks() {
   )
 }
 
+# `git push -q origin <refspec>`, tried once more after a pause (MERGE_TICKET_PUSH_PAUSE seconds,
+# default 5) when it fails, with one line saying so: in #469 GitHub answered a push with
+# "! [remote rejected] ... (failed)" that the same push by hand cleared at once. Only pushes retry.
+push_origin() {
+  local pause=${MERGE_TICKET_PUSH_PAUSE:-5}
+  git push -q origin "$1" && return
+  echo "merge-ticket: the push of $1 failed; retrying once in ${pause}s" >&2
+  sleep "$pause"
+  git push -q origin "$1"
+}
+
 # The push of HEAD to branch $1.
 push_merge() {
-  git push -q origin "HEAD:refs/heads/$1"
+  push_origin "HEAD:refs/heads/$1" || return
   echo "merge-ticket: pushed $(git rev-parse --short HEAD) to $1"
 }
 
@@ -198,7 +211,7 @@ EOF
 # tree is $2's own tree, and CI checks it on this push.
 push_checked_by_ci() {
   echo "merge-ticket: $2 already contains $1; skipping the checks (CI gates the pushed tree)"
-  push_merge "$1"
+  push_merge "$1" || return
   echo "merge-ticket: CI now checks $(git rev-parse --short HEAD); the next merge refuses if it goes red (gh run list --commit $(git rev-parse HEAD))"
 }
 
@@ -314,7 +327,7 @@ refresh_ticket() {
   fi
   (( status == 0 )) || return 1
   if git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
-    && ! git push -q origin "$refreshed:refs/heads/$branch"; then
+    && ! push_origin "$refreshed:refs/heads/$branch"; then
     echo "merge-ticket: could not push the checked $branch ($(git rev-parse --short "$refreshed")) to origin; nothing merged into $current" >&2
     return 1
   fi
