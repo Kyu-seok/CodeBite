@@ -83,6 +83,34 @@
     "joined": "Joined",
     "viewSubmissions": "Submissions"
   },
+  "reports": {
+    "heading": "Reports",
+    "total": "{{count}} total",
+    "statusFilter": "Status",
+    "typeFilter": "Type",
+    "status": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    },
+    "type": {
+      "ALL": "All types",
+      "SOLUTION": "Solution",
+      "COMMENT": "Comment"
+    },
+    "content": "Reported content",
+    "reason": "Reason",
+    "reporter": "Reporter",
+    "filed": "Filed",
+    "commentOn": "Comment on {{title}}",
+    "deleted": "This content has been deleted.",
+    "hidden": "Hidden",
+    "resolve": "Resolve",
+    "hide": "Hide",
+    "unhide": "Unhide",
+    "empty": "No reports here.",
+    "actionFailed": "That didn't go through. Try again."
+  },
   "submissions": {
     "heading": "{{username}}'s Submissions",
     "total": "{{count}} total",
@@ -103,7 +131,8 @@
     "nav": "Admin",
     "dashboard": "Dashboard",
     "problems": "Problems",
-    "users": "Users"
+    "users": "Users",
+    "reports": "Reports"
   },
   "time": {
     "justNow": "just now"

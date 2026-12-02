@@ -25,6 +25,7 @@ const AdminProblemListPage = lazy(() => import("./pages/admin/ProblemListPage"))
 const AdminProblemEditPage = lazy(() => import("./pages/admin/ProblemEditPage"));
 const AdminUserListPage = lazy(() => import("./pages/admin/UserListPage"));
 const AdminUserSubmissionsPage = lazy(() => import("./pages/admin/UserSubmissionsPage"));
+const AdminReportListPage = lazy(() => import("./pages/admin/ReportListPage"));
 import NotFoundPage from "./pages/NotFoundPage";
 // The Diagram gallery exists only in Vite dev mode: the constant folds to null in a production build,
 // so its chunk is never emitted there and /dev/diagrams falls through to NotFoundPage.
@@ -47,6 +48,7 @@ function App() {
                 <Route path="admin/problems/:id" element={<AdminProblemEditPage />} />
                 <Route path="admin/users" element={<AdminUserListPage />} />
                 <Route path="admin/users/:userId/submissions" element={<AdminUserSubmissionsPage />} />
+                <Route path="admin/reports" element={<AdminReportListPage />} />
               </Route>
               <Route element={<Layout />}>
                 <Route index element={<LandingPage />} />

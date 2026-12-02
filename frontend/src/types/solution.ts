@@ -2,7 +2,7 @@ export type VoteDirection = "UP" | "DOWN"
 export type ReportTargetType = "SOLUTION" | "COMMENT"
 export type ReportStatus = "OPEN" | "DISMISSED" | "RESOLVED"
 export type SolutionSort = "NET_SCORE" | "RECENT" | "COMMENTS" | "OLDEST"
-export type ResolveAction = "DISMISS" | "HIDE_CONTENT" | "DELETE_CONTENT"
+export type ResolveAction = "RESOLVE" | "DISMISS" | "HIDE_CONTENT" | "DELETE_CONTENT"
 
 export interface TagSummary {
   id: number
@@ -105,6 +105,13 @@ export interface ReportListItem {
   reporterUsername: string
   reason: string
   status: ReportStatus
+  /** An excerpt of the reported solution's or comment's text, or "(deleted)" when it is gone. */
   preview: string
   createdAt: string
+  /** With solutionId, the link to the content (a comment's is its solution's); null when it is gone. */
+  problemSlug: string | null
+  solutionId: number | null
+  solutionTitle: string | null
+  /** Whether a reported solution is visible; null on a comment report or a deleted solution. */
+  solutionPublished: boolean | null
 }

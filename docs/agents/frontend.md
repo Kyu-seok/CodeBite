@@ -34,6 +34,7 @@ Declared in `frontend/src/App.tsx`; `scripts/check-doc-references.py` fails when
 | `/admin/problems/:id` | AdminProblemEditPage | ADMIN |
 | `/admin/users` | AdminUserListPage | ADMIN |
 | `/admin/users/:userId/submissions` | AdminUserSubmissionsPage | ADMIN |
+| `/admin/reports` | AdminReportListPage (`pages/admin/ReportListPage`; user-filed reports on solutions and comments, filtered by status and type) | ADMIN |
 | `/` | LandingPage | No |
 | `/problems` | ProblemListPage | No |
 | `/problems/:slug` | ProblemDetailPage | No (submit requires auth) |
