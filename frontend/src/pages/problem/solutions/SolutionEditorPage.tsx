@@ -21,7 +21,8 @@ import { languageLabel, problemLanguages } from "../submissionDisplay"
 import { MarkdownEditor } from "./MarkdownEditor"
 import { TagPicker } from "./TagPicker"
 import { ConfirmDialog } from "../ConfirmDialog"
-import { draftChanged, type SolutionDraft } from "@/lib/draftChanged"
+import { draftChanged, solutionDraftKey, type SolutionDraft } from "@/lib/draftChanged"
+import { DRAFT_DEBOUNCE_MS, browserStorage, readDraft, removeDraft, writeDraft } from "@/lib/persistedDraft"
 
 interface SolutionEditorPageProps {
   mode: "create" | "edit"
@@ -55,7 +56,7 @@ export default function SolutionEditorPage({ mode }: SolutionEditorPageProps) {
   const languages = problem ? problemLanguages(problem.starterCode) : []
 
   const draftKey = useMemo(
-    () => (slug && user ? `solution-draft:${slug}:${user.id}` : null),
+    () => (slug && user ? solutionDraftKey(slug, user.id) : null),
     [slug, user],
   )
 
@@ -141,12 +142,8 @@ export default function SolutionEditorPage({ mode }: SolutionEditorPageProps) {
     if (mode !== "create" || seededRef.current) return
     seededRef.current = true
     if (draftKey) {
-      try {
-        const stored = localStorage.getItem(draftKey)
-        if (stored) setDraft(JSON.parse(stored) as SolutionDraft)
-      } catch {
-        // ignore
-      }
+      const stored = readDraft<SolutionDraft | null>(browserStorage, draftKey, null)
+      if (stored) setDraft(stored)
     }
     if (fromSubmissionId) seedFromSubmission(fromSubmissionId)
   }, [mode, draftKey, fromSubmissionId, seedFromSubmission])
@@ -155,23 +152,13 @@ export default function SolutionEditorPage({ mode }: SolutionEditorPageProps) {
   useEffect(() => {
     if (mode !== "create" || !draftKey) return
     const handle = setTimeout(() => {
-      try {
-        localStorage.setItem(draftKey, JSON.stringify(draft))
-        setDraftSaved(draftChanged(emptyDraft(), draft))
-      } catch {
-        // ignore
-      }
-    }, 300)
+      if (writeDraft(browserStorage, draftKey, draft)) setDraftSaved(draftChanged(emptyDraft(), draft))
+    }, DRAFT_DEBOUNCE_MS)
     return () => clearTimeout(handle)
   }, [draft, draftKey, mode])
 
   const forgetDraft = () => {
-    if (!draftKey) return
-    try {
-      localStorage.removeItem(draftKey)
-    } catch {
-      // ignore
-    }
+    if (draftKey) removeDraft(browserStorage, draftKey)
   }
 
   // Edit mode: any in-app link (the Back link, the nav bar) asks before leaving unsaved edits.

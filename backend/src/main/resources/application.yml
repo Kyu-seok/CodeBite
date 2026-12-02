@@ -45,6 +45,10 @@ spring:
         max.in.flight.requests.per.connection: 5
 
 management:
+  # Actuator (health, prometheus) on a port of its own, which Prometheus scrapes without a token;
+  # on the main port /actuator/** is a protected path (SecurityConfig). Never 8081, the worker's.
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9081}
   endpoints:
     web:
       exposure:

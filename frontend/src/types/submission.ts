@@ -14,8 +14,6 @@ export type ErrorSeverity = "ERROR" | "WARNING";
 export interface CodeError {
   line: number | null;
   column: number | null;
-  endLine: number | null;
-  endColumn: number | null;
   message: string;
   severity: ErrorSeverity;
   inUserCode: boolean;

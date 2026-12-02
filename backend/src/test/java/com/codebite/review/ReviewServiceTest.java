@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -52,7 +53,8 @@ class ReviewServiceTest {
 
     @Mock private ProblemReviewStateRepository stateRepository;
     @Mock private ProblemRepository problemRepository;
-    @Mock private SubmissionRepository submissionRepository;
+    // CALLS_REAL_METHODS runs getOwned, the default method that reads findById.
+    @Mock(answer = Answers.CALLS_REAL_METHODS) private SubmissionRepository submissionRepository;
     @Mock private ReviewRepository reviewRepository;
 
     private ReviewService reviewService;
@@ -69,7 +71,6 @@ class ReviewServiceTest {
         user.setId(1L);
         user.setUsername("u");
         user.setEmail("u@u.com");
-        user.setPasswordHash("h");
 
         problem = new Problem();
         problem.setId(10L);

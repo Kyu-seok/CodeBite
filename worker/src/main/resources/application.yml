@@ -24,14 +24,17 @@ spring:
       # submission-events has 3 partitions; one thread per partition.
       concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
     consumer:
-      group-id: ${app.kafka.group-prefix:}codebite-worker
       auto-offset-reset: earliest
       # A submission takes seconds to grade, so the default of 500 would blow past
       # max.poll.interval.ms whenever a backlog builds and trigger a rebalance loop.
       max-poll-records: 1
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # A record that does not deserialize would otherwise fail inside the poll loop and be retried
+      # forever, wedging its partition. Wrapped, it reaches SubmissionFailureRecoverer, which logs and
+      # skips it (WorkerApplicationTest).
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: com.codebite.submission.event
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -67,6 +70,8 @@ app:
       submission-admin: submission-events-admin
       submission-results: submission-results
   judge0:
-    url: ${JUDGE0_URL:http://192.168.219.200:2358}
+    # Required: production compose sets it. The dev default is application-dev.yml's, which bootRun
+    # (scripts/dev-branch-servers.sh, the shared dev worker) turns on, so a jar never falls back to it.
+    url: ${JUDGE0_URL}
     poll-interval-ms: ${JUDGE0_POLL_INTERVAL_MS:150}
     poll-timeout-ms: ${JUDGE0_POLL_TIMEOUT_MS:30000}

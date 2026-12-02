@@ -17,8 +17,7 @@
   },
   "progress": {
     "title": "풀이 현황",
-    "solved": "풀이 완료",
-    "unsolved": "미풀이"
+    "solved": "풀이 완료"
   },
   "streakCalendar": {
     "title": "연속 풀이 달력",
@@ -43,7 +42,6 @@
     "cancel": "취소",
     "useRepair": "복구 사용",
     "repairFailed": "복구하지 못했습니다. 다시 시도해 주세요.",
-    "alreadyCounted": "이미 연속 풀이에 포함된 날입니다.",
     "day": {
       "streak": "{{date}}, 연속 풀이일",
       "repaired": "{{date}}, 복구한 날",

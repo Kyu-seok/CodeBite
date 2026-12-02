@@ -7,17 +7,34 @@
 # keeps every other check here and the commit-msg subject limit.
 set -euo pipefail
 
+# The paths the checks below are chosen by: the staged ones, or CODEBITE_HOOK_PATHS (one per line)
+# when a caller runs this file over paths of its own, as scripts/merge-ticket.sh --refresh does.
+staged=${CODEBITE_HOOK_PATHS-$(git diff --cached --name-only --diff-filter=ACMR)}
+touches() { grep -qE "$1" <<<"$staged"; }
+
+# The path-scoped checks below, by the paths that call for them. This is the one table of which
+# check a path gets: scripts/check-branches-together.sh reads it through --plan.
+touches_gradle() { touches '^(common|backend|worker)/(src/|build\.gradle)|^(build|settings)\.gradle'; }
+touches_frontend() { touches '^frontend/'; }
+# scripts/, .shellcheckrc, or a tracked shell file anywhere (scripts/check-shell.sh --list: frontend/publish.sh,
+# the git and Claude hooks, gradlew), whose tests are scripts/*.test.sh too.
+touches_scripts() { touches '^scripts/|^\.shellcheckrc$' || grep -qxF -f <(scripts/check-shell.sh --list) <<<"$staged"; }
+
+# --plan: print the path-scoped checks the paths call for (gradle, frontend, scripts), one per line,
+# and run nothing. The doc references and kit copy run on every commit, so they aren't listed.
+if [ "${1:-}" = --plan ]; then
+  if touches_gradle; then echo gradle; fi
+  if touches_frontend; then echo frontend; fi
+  if touches_scripts; then echo scripts; fi
+  exit 0
+fi
+
 # master only moves through merged PRs. A commit here usually means the checkout was switched
 # under you (another session sharing this directory); branch first, or use a git worktree.
 if [ "$(git branch --show-current)" = master ]; then
   echo "pre-commit: refusing to commit on master; switch to a branch first" >&2
   exit 1
 fi
-
-# The paths the checks below are chosen by: the staged ones, or CODEBITE_HOOK_PATHS (one per line)
-# when a caller runs this file over paths of its own, as scripts/merge-ticket.sh --refresh does.
-staged=${CODEBITE_HOOK_PATHS-$(git diff --cached --name-only --diff-filter=ACMR)}
-touches() { grep -qE "$1" <<<"$staged"; }
 
 # git runs hooks with GIT_INDEX_FILE, GIT_DIR and friends pointing at this repository. JGit reads
 # them too, so the Import tests' scratch repositories would act on this repository's index and fail.
@@ -34,7 +51,7 @@ python3 -I scripts/copy-walkthrough-kit.py --check
 # A module's sources and build file, not its Dockerfile, which no Gradle test reads.
 if [ "${CODEBITE_SKIP_TESTS:-}" = 1 ]; then
   echo "pre-commit: CODEBITE_SKIP_TESTS=1, skipping the Gradle tests (the merge gate runs them)"
-elif touches '^(common|backend|worker)/(src/|build\.gradle)|^(build|settings)\.gradle'; then
+elif touches_gradle; then
   modules=()
   touches '^common/(src/|build\.gradle)|^(build|settings)\.gradle' && modules+=(:common:test :backend:test :worker:test)
   touches '^backend/(src/|build\.gradle)' && modules+=(:backend:test)
@@ -43,16 +60,17 @@ elif touches '^(common|backend|worker)/(src/|build\.gradle)|^(build|settings)\.g
   scripts/gradle-test.sh -q "${modules[@]}"
 fi
 
-if touches '^frontend/'; then
+if touches_frontend; then
+  # A new worktree has no node_modules, where the lint dies with a stack trace that never says why:
+  # refuse, or install them when the caller asks (CODEBITE_HOOK_NPM_CI=1, as merge-ticket.sh --refresh).
+  if [ "${CODEBITE_HOOK_NPM_CI:-}" = 1 ]; then scripts/frontend-deps.sh --install; else scripts/frontend-deps.sh; fi
   echo "pre-commit: frontend lint"
   (cd frontend && npm run -s lint -- --max-warnings 0)
   echo "pre-commit: frontend tests"
   (cd frontend && npm test -s)
 fi
 
-# scripts/, .shellcheckrc, or a tracked shell file anywhere (scripts/check-shell.sh --list: frontend/publish.sh,
-# the git and Claude hooks, gradlew), whose tests are scripts/*.test.sh too.
-if touches '^scripts/|^\.shellcheckrc$' || grep -qxF -f <(scripts/check-shell.sh --list) <<<"$staged"; then
+if touches_scripts; then
   if command -v shellcheck >/dev/null 2>&1; then
     echo "pre-commit: shellcheck"
     scripts/check-shell.sh

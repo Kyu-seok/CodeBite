@@ -7,8 +7,10 @@
 # 72 characters is refused, an unprefixed integration branch warns and still merges, a merge that changes
 # merge-ticket.sh hands the checks and the push to the merged copy, and two tickets in one call get
 # one run of the checks and one push, or stop at a conflict on the second with the first unpushed.
-# A red tip's refusal names the rerun of its run; --fixes-red merges onto a red tip with the full
-# checks, pushing only when they pass, and on a tip that isn't red is a usage error that merges nothing.
+# A red tip's refusal names the rerun of its run (the id after /runs/ in its URL, no hint without one);
+# --fixes-red merges onto a red tip with the full checks, pushing only when they pass, says so only once
+# merge_one's own refusals have passed, and on a tip that isn't red (named by its commit when detached)
+# is a usage error that merges nothing.
 # With --refresh: a ticket one merge behind gets the tip merged into it (in its worktree or a temporary
 # one), its own pre-commit hook run over the paths it touches with the Gradle tests skipped, and the
 # no-checks push; a refresh conflict, a failing hook or a dirty ticket worktree stops with nothing
@@ -45,10 +47,19 @@ check "--fixes-red with two branches" "$usage_out" "usage: scripts/merge-ticket.
 check "no runs" "$(red_tip_refusal '')" ""
 check "pending and green" "$(red_tip_refusal ' https://ci/1
 success https://ci/2')" ""
-check "red" "$(red_tip_refusal 'success https://ci/1
-failure https://ci/2')" "refusing to merge onto a red integration tip: CI failure https://ci/2; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 2 --failed)"
-check "cancelled counts as red" "$(red_tip_refusal 'cancelled https://ci/3')" \
-  "refusing to merge onto a red integration tip: CI cancelled https://ci/3; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 3 --failed)"
+check "red" "$(red_tip_refusal 'success https://ci/runs/1
+failure https://ci/runs/2')" "refusing to merge onto a red integration tip: CI failure https://ci/runs/2; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 2 --failed)"
+check "cancelled counts as red" "$(red_tip_refusal 'cancelled https://ci/runs/3')" \
+  "refusing to merge onto a red integration tip: CI cancelled https://ci/runs/3; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 3 --failed)"
+check "timed_out counts as red" "$(red_tip_refusal 'timed_out https://ci/runs/4')" \
+  "refusing to merge onto a red integration tip: CI timed_out https://ci/runs/4; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 4 --failed)"
+# The run id is the number after /runs/, whatever follows it; a URL without one gets no rerun hint.
+for url in https://github.com/o/r/actions/runs/123 https://github.com/o/r/actions/runs/123/ 'https://github.com/o/r/actions/runs/123?x=1'; do
+  check "rerun id from $url" "$(red_tip_refusal "failure $url")" \
+    "refusing to merge onto a red integration tip: CI failure $url; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 123 --failed)"
+done
+check "no run id, no rerun hint" "$(red_tip_refusal 'failure https://ci/2/')" \
+  "refusing to merge onto a red integration tip: CI failure https://ci/2/; fix it first (scripts/test-failures.sh)"
 # A failure that a rerun clears (a download, a flaky test): the refusal names the rerun of that run.
 check "red names the rerun of its run" "$(red_tip_refusal 'failure https://github.com/o/r/actions/runs/45000924487')" \
   "refusing to merge onto a red integration tip: CI failure https://github.com/o/r/actions/runs/45000924487; fix it first (scripts/test-failures.sh) or rerun its failed jobs (gh run rerun 45000924487 --failed)"
@@ -91,7 +102,8 @@ Co-Authored-By: X <x@x>"
 # --- the frontend checks: lint (no warnings), tests and build, with npm faked ------------------
 
 fe=$(mktemp -d)
-mkdir -p "$fe/frontend/node_modules" "$fe/bin"
+mkdir -p "$fe/frontend/node_modules" "$fe/bin" "$fe/scripts"
+cp "$(dirname "$script")/frontend-deps.sh" "$fe/scripts/"
 cat > "$fe/bin/npm" <<'NPM'
 #!/usr/bin/env bash
 echo "npm $*" >> "$NPM_LOG"
@@ -106,6 +118,9 @@ npm run build"
 rm -f "$fe/log"
 if NPM_FAIL='run lint -- --max-warnings 0' fe_run; then echo "FAIL: a lint warning must fail the frontend checks"; fail=1; fi
 check "lint fails first" "$(cat "$fe/log")" "npm run lint -- --max-warnings 0"
+rm -f "$fe/log"; rmdir "$fe/frontend/node_modules"
+fe_run || { echo "FAIL: frontend checks without node_modules failed"; fail=1; }
+check "a fresh worktree gets npm ci first" "$(head -1 "$fe/log")" "npm ci"
 rm -rf "$fe"
 
 # --- the whole merge, in scratch repositories with the checks faked ---------------------------
@@ -211,12 +226,26 @@ for runs in "success https://ci/green" " https://ci/pending" ""; do
   check "fixes-red, tip not red ('$runs'): nothing merged" "$(git -C "$scratch/work" rev-parse HEAD)" "$before"
   check "fixes-red, tip not red ('$runs'): nothing pushed" "$(remote_head)" "$before"
 done
+# On a detached HEAD the not-red message names the commit.
+g -C "$scratch/work" switch -q --detach
+status=0
+out=$(run_merge --fixes-red ticket/fix 'Fix') || status=$?
+grep -q "no CI run on $(git -C "$scratch/work" rev-parse --short HEAD) failed" <<<"$out" \
+  || { echo "FAIL: detached, not red: must name the commit: $out"; fail=1; }
+g -C "$scratch/work" switch -q integration/x
 ci_runs() { echo "failure $red_url"; }
 # Without the flag the red tip refuses, naming the rerun of the red run.
 if out=$(run_merge ticket/fix 'Fix'); then echo "FAIL: merging onto a red tip without --fixes-red must fail"; fail=1; fi
 grep -q "or rerun its failed jobs (gh run rerun 45004083219 --failed)$" <<<"$out" \
   || { echo "FAIL: the refusal must name the rerun: $out"; fail=1; }
 check "red, no flag: nothing merged" "$(git -C "$scratch/work" rev-parse HEAD)" "$before"
+# A refusal of merge_one's own (a dirty tree) comes alone, before any word of merging onto red.
+echo dirt > "$scratch/work/dirt.txt"
+status=0
+out=$(run_merge --fixes-red ticket/fix 'Fix') || status=$?
+check "fixes-red, dirty tree: only the dirty-tree refusal" "$status:$out" \
+  "1:merge-ticket: refusing to merge into a dirty tree; commit or stash first"
+rm "$scratch/work/dirt.txt"
 # With it, a failing check leaves the merge unpushed.
 frontend_checks() { echo frontend-ran; return 1; }
 if out=$(run_merge --fixes-red ticket/fix 'Fix'); then echo "FAIL: --fixes-red with a failing check must fail"; fail=1; fi
@@ -301,13 +330,14 @@ g -C "$scratch/work" switch -q integration/x
 # --- --refresh: a ticket that reported one merge late is brought up to the tip first -------------
 
 # The ticket branch's own pre-commit hook is what --refresh runs: this stub logs the paths it was
-# given and whether the Gradle tests were skipped, and fails when HOOK_FAIL is set.
+# given, whether the Gradle tests were skipped and whether it may npm ci, and fails when HOOK_FAIL
+# is set.
 hook_log="$scratch/hook.log"
 stub_hook() {
   mkdir -p .githooks
   cat > .githooks/pre-commit <<'HOOK'
 #!/usr/bin/env bash
-echo "hook skip=${CODEBITE_SKIP_TESTS:-} paths=$(tr '\n' ' ' <<<"$CODEBITE_HOOK_PATHS")" >> "$HOOK_LOG"
+echo "hook skip=${CODEBITE_SKIP_TESTS:-} npm_ci=${CODEBITE_HOOK_NPM_CI:-} paths=$(tr '\n' ' ' <<<"$CODEBITE_HOOK_PATHS")" >> "$HOOK_LOG"
 [[ -z "${HOOK_FAIL:-}" ]]
 HOOK
   chmod +x .githooks/pre-commit
@@ -333,7 +363,7 @@ if ! out=$(run_merge --refresh ticket/late 'Late'); then echo "FAIL: --refresh m
 grep -q 'ticket/late already contains integration/x; skipping the checks' <<<"$out" \
   || { echo "FAIL: --refresh must reach the skip: $out"; fail=1; }
 check "refresh: path-scoped checks, Gradle skipped" "$(cat "$hook_log")" \
-  "hook skip=1 paths=.githooks/pre-commit scripts/late.sh "
+  "hook skip=1 npm_ci=1 paths=.githooks/pre-commit scripts/late.sh "
 check "refresh: integration pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
 check "refresh: merge commit" "$(git -C "$scratch/work" log -1 --format=%s)" "Merge ticket/late: Late"
 check "refresh: the ticket's own merge of the tip" "$(git -C "$scratch/work" log -1 --format=%B HEAD^2 | sed "/^$/d")" \
@@ -381,7 +411,7 @@ check "refresh red rerun: ticket branch not merged into twice" "$(git -C "$scrat
 rm -f "$hook_log"
 if ! out=$(run_merge --refresh ticket/held 'Held'); then echo "FAIL: rerun after a fixed check failed: $out"; fail=1; fi
 check "refresh rerun: the checks run over the ticket's paths" "$(cat "$hook_log" 2>/dev/null)" \
-  "hook skip=1 paths=scripts/held-fix.sh scripts/held.sh "
+  "hook skip=1 npm_ci=1 paths=scripts/held-fix.sh scripts/held.sh "
 [[ "$out" == *-ran* ]] && { echo "FAIL: the rerun ran the full checks: $out"; fail=1; }
 check "refresh rerun: pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
 check "refresh rerun: the fix is merged" "$(git -C "$scratch/work" rev-parse HEAD^2)" "$(git -C "$scratch/held" rev-parse HEAD)"
@@ -461,14 +491,14 @@ check "refresh conflict: temporary worktree removed" "$(git -C "$scratch/work" w
 # The real scripts/check-shell.sh lists the scratch repo's shell files: tools/new.sh is one that
 # nothing else names, outside scripts/.
 hk=$(mktemp -d)
-mkdir -p "$hk/bin" "$hk/scripts" "$hk/frontend" "$hk/tools"
+mkdir -p "$hk/bin" "$hk/scripts" "$hk/frontend/node_modules" "$hk/tools"  # node_modules: the hook refuses a frontend without it
 git -C "$hk" init -q -b ticket/x
 for tool in python3 npm shellcheck; do
   printf '#!/usr/bin/env bash\necho "%s $*" >> "$TOOL_LOG"\n' "$tool" > "$hk/bin/$tool"
 done
 printf '#!/usr/bin/env bash\necho "script-tests" >> "$TOOL_LOG"\n' > "$hk/scripts/run-script-tests.sh"
 printf '#!/usr/bin/env bash\necho "gradle $*" >> "$TOOL_LOG"\n' > "$hk/scripts/gradle-test.sh"
-cp "$(dirname "$script")/check-shell.sh" "$hk/scripts/"
+cp "$(dirname "$script")/check-shell.sh" "$(dirname "$script")/frontend-deps.sh" "$hk/scripts/"
 echo 'echo publish' > "$hk/frontend/publish.sh"
 echo 'echo new' > "$hk/tools/new.sh"
 chmod +x "$hk"/bin/* "$hk"/scripts/*.sh

@@ -1,22 +1,36 @@
 import type { TimerDeps } from "./timers";
+import { readItem, removeItem, writeItem, type KeyValueStorage } from "./guardedStorage";
+
+export { browserStorage } from "./guardedStorage";
 
 /** The part of Storage a draft needs; tests pass a Map-backed fake. */
-export interface DraftStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+export type DraftStorage = Pick<KeyValueStorage, "getItem" | "setItem">;
+
+/** What forgetting a draft needs. */
+export type DraftRemover = Pick<KeyValueStorage, "removeItem">;
 
 /** Long enough to skip synchronous storage I/O on every keystroke, short enough to survive a quick nav-away. */
 export const DRAFT_DEBOUNCE_MS = 300;
 
 /** The draft stored under `key`, or `initial` when there is none or it cannot be read. */
 export function readDraft<T>(storage: DraftStorage, key: string, initial: T): T {
+  const stored = readItem(storage, key);
+  if (!stored) return initial;
   try {
-    const stored = storage.getItem(key);
-    return stored ? (JSON.parse(stored) as T) : initial;
+    return JSON.parse(stored) as T;
   } catch {
     return initial;
   }
+}
+
+/** Writes `value` under `key` now; false when storage refuses it (full or disabled). */
+export function writeDraft<T>(storage: DraftStorage, key: string, value: T): boolean {
+  return writeItem(storage, key, JSON.stringify(value));
+}
+
+/** Forgets the draft under `key`. Storage that can't be reached is left as it is. */
+export function removeDraft(storage: DraftRemover, key: string): void {
+  removeItem(storage, key);
 }
 
 export interface DraftWriter<T> {
@@ -40,12 +54,7 @@ export function createDraftWriter<T>(
   let pending: unknown = null;
 
   const write = () => {
-    if (!latest) return;
-    try {
-      storage.setItem(key, JSON.stringify(latest.value));
-    } catch {
-      // storage full / disabled
-    }
+    if (latest) writeDraft(storage, key, latest.value);
   };
 
   const cancel = () => {

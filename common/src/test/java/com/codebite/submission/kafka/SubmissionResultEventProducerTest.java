@@ -1,8 +1,7 @@
-package com.codebite.submission;
+package com.codebite.submission.kafka;
 
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.event.SubmissionResultEvent;
-import com.codebite.submission.kafka.SubmissionResultEventProducer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -60,7 +59,7 @@ class SubmissionResultEventProducerTest {
         assertDoesNotThrow(() -> new SubmissionResultEventProducer(kafkaTemplate, TOPIC).onSubmissionCompleted(EVENT));
     }
 
-    /** The worker's rule, copied: never announce before the row's transaction has committed. */
+    /** Never announce before the row's transaction has committed. */
     @Test
     void listensAfterCommit() throws NoSuchMethodException {
         Method listener = SubmissionResultEventProducer.class

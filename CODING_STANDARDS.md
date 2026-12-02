@@ -61,3 +61,9 @@ _Example:_ three `await_detached` cases in `scripts/dev-branch-servers.test.sh` 
 Bash turns `set -e` off inside a function called under `||`, `&&`, `if` or `!`, for everything the function runs. Such a function tests each step that can fail and names the one that did; a step left bare falls through to the next line as if it had worked. A test fails one step in the middle and expects the later ones not to run.
 
 _Example:_ `restore_front` in `scripts/deploy-prod.sh`, called as `restore_front || …` in the rollback, went on to publish from the stale image after `build frontend` failed. It now returns at the first failed step, and `scripts/deploy-prod.test.sh` fails the build and expects no publish (#439).
+
+## A doc line about a command is run or traced
+
+A line in `CLAUDE.md`, a skill, `docs/agents/` or a script header that says what a command, flag or script does is checked in review by running it or by reading the code that makes it true, and the review names which. A line copied from another document or an earlier brief is checked like a new one: being written down elsewhere is no evidence, and a plausible sentence reads as true. `scripts/check-doc-references.py` checks only that a named path exists (and that the route and metric tables match the code); whether the sentence about it is true is the reviewer's.
+
+_Example:_ #448 added to `docs/agents/parallel-sessions.md` that an implementer's own containers are kept apart by `docker compose -p ticket<n>`, though both compose files fix each `container_name`, so a second project fails on the name. Copied from an earlier brief, it passed the implementer and the first review; reading the compose files would have caught it. The same part called `scripts/dev-branch-servers.sh migrate` free for any implementer, though it runs Gradle outside `scripts/gradle-test.sh`'s wait.

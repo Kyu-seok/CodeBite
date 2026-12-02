@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { confidenceChipClass, useConfidenceLabel } from "@/lib/confidenceColors";
 import { reviewDateLabel } from "@/lib/dueWording";
 import { cn, focusRing } from "@/lib/utils";
-import { STATUS_KEYS } from "@/pages/problem/submissionDisplay";
+import { STATUS_KEYS } from "@/lib/submissionStatus";
 import type { RatingHistoryItem } from "@/types/review";
 import type { SubmissionStatus } from "@/types/submission";
 

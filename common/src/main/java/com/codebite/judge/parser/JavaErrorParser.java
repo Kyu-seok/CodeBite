@@ -33,7 +33,7 @@ public class JavaErrorParser implements JudgeErrorParser {
                 CodeError.Severity severity = "warning".equalsIgnoreCase(m.group(2))
                         ? CodeError.Severity.WARNING
                         : CodeError.Severity.ERROR;
-                errors.add(new CodeError(line, null, null, null, m.group(3).trim(), severity, true));
+                errors.add(new CodeError(line, null, m.group(3).trim(), severity, true));
             }
             if (!errors.isEmpty()) return errors;
         }
@@ -43,7 +43,7 @@ public class JavaErrorParser implements JudgeErrorParser {
             Matcher m = STACK_FRAME_PATTERN.matcher(stderr);
             while (m.find()) {
                 int line = Integer.parseInt(m.group(1));
-                errors.add(new CodeError(line, null, null, null, message, CodeError.Severity.ERROR, true));
+                errors.add(new CodeError(line, null, message, CodeError.Severity.ERROR, true));
             }
         }
 

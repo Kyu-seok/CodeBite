@@ -28,12 +28,12 @@ import { formatSolveTime } from '@/pages/reviews/formatDuration';
 import { rememberReturn } from '@/lib/signInReturn';
 import {
   MONACO_LANGUAGE,
-  STATUS_KEYS,
   STATUS_TEXT_CLASS,
   formatMemory,
-  formatDate,
   languageLabel,
 } from './submissionDisplay';
+import { STATUS_KEYS } from '@/lib/submissionStatus';
+import { formatDate } from '@/lib/dates';
 
 interface SubmissionDetailProps {
   submissionId: number;
@@ -152,7 +152,7 @@ export function SubmissionDetail({
             {submission.failingCase && <FailingCasePosition failingCase={submission.failingCase} />}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>{formatDate(submission.createdAt, i18n.language, true)}</span>
+            <span>{formatDate(submission.createdAt, i18n.language, { time: 'numeric' })}</span>
             <span className="text-border" aria-hidden="true">|</span>
             <Badge variant="secondary" className="text-xs px-1.5 py-0">
               {languageLabel(submission.language)}

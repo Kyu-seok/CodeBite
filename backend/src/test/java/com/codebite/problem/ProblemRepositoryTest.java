@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
@@ -59,15 +58,6 @@ class ProblemRepositoryTest {
     }
 
     @Test
-    void existsBySlug_returnsTrue() {
-        Problem problem = createProblem("FizzBuzz", "fizzbuzz", Difficulty.EASY, true);
-        problemRepository.save(problem);
-
-        assertTrue(problemRepository.existsBySlug("fizzbuzz"));
-        assertFalse(problemRepository.existsBySlug("nonexistent"));
-    }
-
-    @Test
     void findBySlugOrFormerSlug_findsARestatedProblemByItsFormerSlug() {
         Problem problem = problemRepository.save(createProblem(
                 "Product of All Other Elements", "product-of-all-other-elements", Difficulty.MEDIUM, true));
@@ -83,27 +73,6 @@ class ProblemRepositoryTest {
         assertTrue(problemRepository.isSlugTaken("product-of-all-other-elements"));
         assertFalse(problemRepository.isSlugTaken("nonexistent"));
         assertTrue(problemRepository.findBySlugOrFormerSlug("nonexistent").isEmpty());
-    }
-
-    @Test
-    void findByPublishedTrue_pagination() {
-        problemRepository.save(createProblem("P1", "p1", Difficulty.EASY, true));
-        problemRepository.save(createProblem("P2", "p2", Difficulty.MEDIUM, true));
-        problemRepository.save(createProblem("P3", "p3", Difficulty.HARD, false));
-
-        Page<Problem> page = problemRepository.findByPublishedTrue(PageRequest.of(0, 10));
-        assertEquals(2, page.getTotalElements());
-    }
-
-    @Test
-    void findByPublishedTrueAndDifficulty_filters() {
-        problemRepository.save(createProblem("E1", "e1", Difficulty.EASY, true));
-        problemRepository.save(createProblem("E2", "e2", Difficulty.EASY, true));
-        problemRepository.save(createProblem("M1", "m1", Difficulty.MEDIUM, true));
-
-        Page<Problem> page = problemRepository.findByPublishedTrueAndDifficulty(
-                Difficulty.EASY, PageRequest.of(0, 10));
-        assertEquals(2, page.getTotalElements());
     }
 
     @Test

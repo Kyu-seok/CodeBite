@@ -59,7 +59,6 @@ class StreakRecordingTest {
         user = new User();
         user.setUsername("streak-user");
         user.setEmail("streak@test.com");
-        user.setPasswordHash("hash");
         user = entityManager.persist(user);
 
         problem = new Problem();

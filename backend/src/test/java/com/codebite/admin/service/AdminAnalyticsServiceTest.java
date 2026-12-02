@@ -121,7 +121,6 @@ class AdminAnalyticsServiceTest {
         User u = new User();
         u.setUsername(name);
         u.setEmail(name + "@test.com");
-        u.setPasswordHash("hash");
         u.setRole(role);
         u = entityManager.persist(u);
         entityManager.flush();

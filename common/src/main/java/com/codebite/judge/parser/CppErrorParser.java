@@ -30,7 +30,7 @@ public class CppErrorParser implements JudgeErrorParser {
                     ? CodeError.Severity.WARNING
                     : CodeError.Severity.ERROR;
             if ("note".equalsIgnoreCase(kind)) continue;
-            errors.add(new CodeError(line, column, null, null, m.group(4).trim(), severity, true));
+            errors.add(new CodeError(line, column, m.group(4).trim(), severity, true));
         }
         return errors;
     }

@@ -381,7 +381,7 @@ Every endpoint is an `@*Mapping` in a backend controller (`backend/src/main/java
 |--------|---------------------|--------------------------------------------------------------------------|------|
 | GET    | /api/health         | `{status: "UP"}`                                                         | No   |
 | GET    | /api/sitemap.xml    | The XML sitemap nginx serves as `/sitemap.xml` (`/`, `/problems`, `/roadmap`, every published problem with `lastmod`) | No |
-| GET    | /actuator/**        | Health and Prometheus metrics                                            | No   |
+| GET    | /actuator/**        | Health and Prometheus metrics, on the management port only (9081; 401 on the API port) | No (management port) |
 
 **Request/Response examples:**
 
@@ -573,7 +573,7 @@ differ on `auto-offset-reset`: SSE and Solution Commits use `latest` (replaying 
 results nobody is waiting for, or commit old submissions the Import owns), stats and Streak Days use
 `earliest` (they own durable derived state and must backfill on first deployment). Which Verdicts a
 listener then acts on is its `ResultScope` (`ACCEPTED_USERS` for Streak Days, `ACCEPTED_ALL` for
-Solution Commits, `ALL` for SSE and stats). `ResultFanOutWiringTest` checks the groups, resets,
+Solution Commits, `USERS` for stats, `ALL` for SSE). `ResultFanOutWiringTest` checks the groups, resets,
 the Streak back-off and unknown-field tolerance against an embedded broker.
 
 **Stats idempotency.** Delivery is at-least-once, so the stats consumer *recomputes* the affected

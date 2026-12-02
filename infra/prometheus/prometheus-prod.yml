@@ -8,7 +8,7 @@ scrape_configs:
     dns_sd_configs:
       - names: ['backend']
         type: A
-        port: 8080
+        port: 9081  # the backend's management port (management.server.port), not the API's 8080
         refresh_interval: 30s
 
   - job_name: 'codebite-worker'

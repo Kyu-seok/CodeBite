@@ -16,8 +16,4 @@ public interface UserStatsRepository extends JpaRepository<UserStats, Long> {
     @Query("SELECT s FROM UserStats s WHERE s.solvedCount > 0 "
             + "ORDER BY s.solvedCount DESC, s.lastSolvedAt ASC")
     List<UserStats> findLeaderboard(Pageable pageable);
-
-    /** Rank is 1 + the number of users strictly ahead, so equal scores share a rank. */
-    @Query("SELECT COUNT(s) FROM UserStats s WHERE s.solvedCount > :solvedCount")
-    long countAhead(int solvedCount);
 }

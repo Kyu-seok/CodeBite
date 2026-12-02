@@ -37,17 +37,9 @@ class UserCodeLineMapper {
 
             int userLine = error.line() - userCodeStartLine + 1;
             if (userLine >= 1 && userLine <= userCodeLineCount) {
-                Integer userEndLine = null;
-                if (error.endLine() != null) {
-                    int candidate = error.endLine() - userCodeStartLine + 1;
-                    userEndLine = (candidate >= userLine && candidate <= userCodeLineCount)
-                            ? candidate : null;
-                }
                 mapped.add(new CodeError(
                         userLine,
                         error.column(),
-                        userEndLine,
-                        error.endColumn(),
                         error.message(),
                         error.severity(),
                         true
@@ -59,8 +51,6 @@ class UserCodeLineMapper {
                 // driver suffix is known-good. Pin to the last user line.
                 mapped.add(new CodeError(
                         userCodeLineCount,
-                        null,
-                        null,
                         null,
                         error.message(),
                         error.severity(),

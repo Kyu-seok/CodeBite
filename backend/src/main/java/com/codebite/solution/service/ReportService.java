@@ -1,5 +1,6 @@
 package com.codebite.solution.service;
 
+import com.codebite.common.exception.InvalidStateException;
 import com.codebite.common.exception.ResourceNotFoundException;
 import com.codebite.solution.dto.ReportListItem;
 import com.codebite.solution.dto.ReportRequest;
@@ -49,6 +50,9 @@ public class ReportService {
         }
         User reporter = userRepository.findById(reporterId)
                 .orElseThrow(() -> new ResourceNotFoundException("error.user.notFound", reporterId));
+        if (reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporterId, type, targetId)) {
+            throw new InvalidStateException("error.report.duplicate");
+        }
 
         ContentReport report = new ContentReport();
         report.setTargetType(type);

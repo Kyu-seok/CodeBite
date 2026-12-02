@@ -18,7 +18,6 @@ import com.codebite.review.entity.Confidence;
 import com.codebite.review.entity.ProblemReviewState;
 import com.codebite.review.repository.ProblemReviewStateRepository;
 import com.codebite.review.repository.ReviewRepository;
-import com.codebite.review.repository.TagConfidenceCount;
 import com.codebite.review.schedule.Review;
 import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.submission.entity.Submission;
@@ -33,7 +32,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,13 +57,7 @@ public class ReviewService {
     @Transactional
     public ReviewStateResponse setReview(Long submissionId, Long userId,
                                          Confidence confidence, String notes) {
-        Submission submission = submissionRepository.findById(submissionId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "error.submission.notFound", submissionId));
-        if (!submission.getUser().getId().equals(userId)) {
-            // Don't leak existence to non-owner.
-            throw new ResourceNotFoundException("error.submission.notFound", submissionId);
-        }
+        Submission submission = submissionRepository.getOwned(submissionId, userId);
         if (submission.getStatus() == SubmissionStatus.PENDING) {
             throw new UnsupportedValueException("error.review.pending");
         }
@@ -87,12 +79,7 @@ public class ReviewService {
 
     @Transactional
     public void clearReview(Long submissionId, Long userId) {
-        Submission submission = submissionRepository.findById(submissionId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "error.submission.notFound", submissionId));
-        if (!submission.getUser().getId().equals(userId)) {
-            throw new ResourceNotFoundException("error.submission.notFound", submissionId);
-        }
+        Submission submission = submissionRepository.getOwned(submissionId, userId);
         // No-op if already cleared.
         if (submission.getConfidence() == null) return;
 
@@ -184,27 +171,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public List<TagConfidenceItem> getTagConfidenceDistribution(Long userId) {
-        // Pivot one row per (tag, confidence) into one DTO per tag.
-        record TagKey(String slug, String name) {}
-        Map<TagKey, long[]> byTag = new LinkedHashMap<>();
-        for (TagConfidenceCount row : reviewRepository.countConfidenceByTag(userId)) {
-            long[] counts = byTag.computeIfAbsent(new TagKey(row.slug(), row.name()), k -> new long[4]);
-            int idx = switch (row.confidence()) {
-                case AGAIN -> 0;
-                case HARD -> 1;
-                case GOOD -> 2;
-                case EASY -> 3;
-            };
-            counts[idx] += row.count();
-        }
-        return byTag.entrySet().stream()
-                .map(e -> new TagConfidenceItem(
-                        e.getKey().slug(),
-                        e.getKey().name(),
-                        e.getValue()[0],
-                        e.getValue()[1],
-                        e.getValue()[2],
-                        e.getValue()[3]))
+        return TagConfidences.byTag(reviewRepository.countConfidenceByTag(userId)).stream()
                 .sorted((a, b) -> Long.compare(b.total(), a.total()))
                 .toList();
     }
