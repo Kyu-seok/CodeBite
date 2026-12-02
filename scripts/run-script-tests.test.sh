@@ -2,7 +2,8 @@
 # Checks scripts/run-script-tests.sh in a scratch directory holding a copy of it and two stub tests:
 # each test runs with CODEBITE_HOOK_*, CODEBITE_SKIP_TESTS and every GIT_* variable unset (a hook that
 # runs the script tests, as merge-ticket.sh --refresh does, set them for its own repository), other
-# variables kept; a failing test is named and fails the run after the others have run.
+# variables kept, near misses of those names (CODEBITE_SKIP_TESTS_X, CODEBITE_HOOKX, MY_GIT_DIR, GITHUB_X)
+# among them; a failing test is named and fails the run after the others have run.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -23,12 +24,16 @@ chmod +x "$dir/scripts/"*.sh
 fail=0
 status=0
 out=$(ENV_LOG="$dir/env" CODEBITE_HOOK_PATHS=scripts/x.sh CODEBITE_HOOK_NPM_CI=1 CODEBITE_SKIP_TESTS=1 \
-  GIT_DIR=/nowhere GIT_INDEX_FILE=/nowhere/index CODEBITE_KEEP=kept "$dir/scripts/run-script-tests.sh" 2>&1) || status=$?
+  GIT_DIR=/nowhere GIT_INDEX_FILE=/nowhere/index CODEBITE_KEEP=kept \
+  CODEBITE_SKIP_TESTS_X=kept CODEBITE_HOOKX=kept MY_GIT_DIR=kept GITHUB_X=kept "$dir/scripts/run-script-tests.sh" 2>&1) || status=$?
 [[ $status == 0 ]] || { echo "FAIL: the run failed with the hook's variables set: $out"; fail=1; }
 for var in CODEBITE_HOOK_PATHS CODEBITE_HOOK_NPM_CI CODEBITE_SKIP_TESTS GIT_DIR GIT_INDEX_FILE; do
   if /usr/bin/grep -q "^$var=" "$dir/env"; then echo "FAIL: a test saw $var"; fail=1; fi
 done
-/usr/bin/grep -qx 'CODEBITE_KEEP=kept' "$dir/env" || { echo "FAIL: a test lost CODEBITE_KEEP"; fail=1; }
+# Near misses of the unset patterns stay.
+for var in CODEBITE_KEEP CODEBITE_SKIP_TESTS_X CODEBITE_HOOKX MY_GIT_DIR GITHUB_X; do
+  /usr/bin/grep -qx "$var=kept" "$dir/env" || { echo "FAIL: a test lost $var"; fail=1; }
+done
 /usr/bin/grep -q '^PATH=' "$dir/env" || { echo "FAIL: a test lost PATH"; fail=1; }
 
 status=0

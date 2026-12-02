@@ -354,23 +354,37 @@ retry_ticket() {  # <name>: ticket/<name> cut from the tip, on origin
   (cd "$scratch/seed" && g fetch -q origin && g switch -q --detach origin/integration/x \
     && g switch -qc "ticket/$1" && echo "$1" > "$1.txt" && g add . && g commit -qm "$1" && g push -q origin "ticket/$1")
 }
+# push_fails <n> <push> <merge-ticket args>...: runs the merge with the next <n> (1 or 2) pushes
+# rejected and checks what every retried push shares: one retry line; failing once, the merge goes
+# on and the integration branch is pushed; failing twice, the merge fails. <push> names the push
+# in the messages; $out keeps the output for the caller's own checks. The rejections are reset after.
+push_fails() {
+  local n=$1 push=$2 times=once
+  shift 2
+  (( n == 2 )) && times=twice
+  fail_pushes "$n"
+  if out=$(run_merge "$@"); then
+    (( n == 1 )) || { echo "FAIL: a $push that fails twice must fail: $out"; fail=1; }
+  else
+    (( n == 2 )) || { echo "FAIL: a $push that fails once must be retried: $out"; fail=1; }
+  fi
+  fail_pushes 0
+  check "$push fails $times: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+  if (( n == 1 )); then
+    check "$push fails once: integration pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+  fi
+}
 
 retry_ticket retry-once
-fail_pushes 1
-if ! out=$(run_merge ticket/retry-once 'Retry once'); then echo "FAIL: a push that fails once must be retried: $out"; fail=1; fi
-check "push fails once: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
-check "push fails once: pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+push_fails 1 push ticket/retry-once 'Retry once'
 
 retry_ticket retry-twice
 before=$(remote_head)
-fail_pushes 2
-if out=$(run_merge ticket/retry-twice 'Retry twice'); then echo "FAIL: a push that fails twice must fail: $out"; fail=1; fi
-check "push fails twice: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+push_fails 2 push ticket/retry-twice 'Retry twice'
 grep -q 'merge-ticket: pushed' <<<"$out" && { echo "FAIL: push fails twice: must not say pushed: $out"; fail=1; }
 check "push fails twice: not pushed" "$(remote_head)" "$before"
 check "push fails twice: merge commit kept" "$(git -C "$scratch/work" log -1 --format=%s)" "Merge ticket/retry-twice: Retry twice"
 g -C "$scratch/work" reset -q --hard "$before"
-fail_pushes 0
 
 # --- --refresh: a ticket that reported one merge late is brought up to the tip first -------------
 
@@ -426,19 +440,14 @@ rm -f "$hook_log"
 late_ticket pushy
 (cd "$scratch/seed" && g switch -q --detach)
 before=$(remote_head); pushy_before=$(git -C "$scratch/origin.git" rev-parse ticket/pushy)
-fail_pushes 2
-if out=$(run_merge --refresh ticket/pushy 'Pushy'); then echo "FAIL: a ticket push that fails twice must fail: $out"; fail=1; fi
-check "ticket push fails twice: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
+push_fails 2 'ticket push' --refresh ticket/pushy 'Pushy'
 grep -q 'could not push the checked ticket/pushy' <<<"$out" || { echo "FAIL: ticket push fails twice: must refuse as before: $out"; fail=1; }
 check "ticket push fails twice: nothing merged" "$(git -C "$scratch/work" rev-parse HEAD)" "$before"
 check "ticket push fails twice: ticket branch unmoved" "$(git -C "$scratch/origin.git" rev-parse ticket/pushy)" "$pushy_before"
-fail_pushes 1
-if ! out=$(run_merge --refresh ticket/pushy 'Pushy'); then echo "FAIL: a ticket push that fails once must be retried: $out"; fail=1; fi
-check "ticket push fails once: one retry line" "$(grep -c 'retrying once' <<<"$out")" 1
-check "ticket push fails once: integration pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+push_fails 1 'ticket push' --refresh ticket/pushy 'Pushy'
 check "ticket push fails once: ticket branch pushed" "$(git -C "$scratch/origin.git" rev-parse ticket/pushy)" \
   "$(git -C "$scratch/work" rev-parse HEAD^2)"
-fail_pushes 0; rm -f "$hook_log"
+rm -f "$hook_log"
 
 # Without --refresh the same late ticket takes the full checks, and its branch is left alone.
 late_ticket plain
