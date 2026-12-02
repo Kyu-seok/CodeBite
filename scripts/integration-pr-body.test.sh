@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks scripts/integration-pr-body.sh on a scratch state directory and a scratch repository: the
-# body it writes from a merge log and notes, and, against a stub gh, that it edits the branch's PR
-# when there is one and only writes the file when there isn't.
+# body it writes from a merge log and notes (a `review` line is a review-fixes line that closes
+# nothing), and, against a stub gh, that it edits the branch's PR when there is one and only writes
+# the file when there isn't.
 # shellcheck disable=SC2016,SC2034 # check() evals its single-quoted conditions (which read $expected) later
 set -euo pipefail
 
@@ -104,6 +105,20 @@ run --print integration/batch "$dir/hashes" 12 14
 check "ticket numbers in the log may carry #" \
   '[[ $status == 0 && $out == *"- #12 #14 (\`ticket/review-fixes\`): Review fixes."* && $out == *"Closes #12"*"Closes #14"* ]]'
 
+# The code-review fix merge that ends a batch belongs to no ticket: `review` in the first field.
+mkdir -p "$dir/review/pr-notes"
+printf '7|ticket/7-a|Seven.|-\n review |ticket/review-fixes|Fixed what review found.|Recheck the page.\n' > "$dir/review/merge-log.md"
+printf 'Notes for eight.\n' > "$dir/review/pr-notes/8.md"
+run --print integration/batch "$dir/review" 7 8
+check "a review line is a review-fixes line under Merged" \
+  '[[ $status == 0 && $out == *"- #7 (\`ticket/7-a\`): Seven."$'"'"'\n'"'"'"- Review fixes (\`ticket/review-fixes\`): Fixed what review found. **Owed:** Recheck the page."$'"'"'\n\n'"'"'"## Not merged yet"* ]]'
+check "a review line closes no ticket and marks none merged" \
+  '[[ $(grep -c "^Closes #" <<<"$out") == 1 ]] && grep -qx "Closes #7" <<<"$out" && grep -qx "#8" <<<"$out" && [[ $out != *"Notes for eight."* ]]'
+printf ' review |ticket/review-fixes|Fixed.|-\n' > "$dir/review/merge-log.md"
+run --print integration/batch "$dir/review" 8
+check "a log of only a review line still lists the ticket as not merged" \
+  '[[ $status == 0 && $out == *"- Review fixes (\`ticket/review-fixes\`): Fixed."* && $out == *"## Not merged yet"*"#8"* && $out != *Closes* ]]'
+
 mkdir "$dir/empty"
 run --print integration/batch "$dir/empty" 5
 check "with no merge log yet nothing is merged and nothing closes" \
@@ -131,7 +146,7 @@ done
 
 mkdir "$dir/notnumbers"
 touch "$dir/repo/5zz"
-for numbers in a '' '5*' '12,14' '12 x'; do
+for numbers in a '' '5*' '12,14' '12 x' reviews Review 'review 12'; do
   printf '9|ticket/9|Fine.|-\n%s|ticket/b|What.|-\n' "$numbers" > "$dir/notnumbers/merge-log.md"
   run integration/batch "$dir/notnumbers" 9 5
   check "refuses a line whose first field is not ticket numbers: '$numbers'" \
