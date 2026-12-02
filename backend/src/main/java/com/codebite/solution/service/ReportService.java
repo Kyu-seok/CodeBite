@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReportService {
 
+    private static final String DELETED = "(deleted)";
+
     private final ContentReportRepository reportRepository;
     private final SolutionRepository solutionRepository;
     private final SolutionCommentRepository commentRepository;
@@ -65,16 +67,7 @@ public class ReportService {
         Page<ContentReport> reports = type != null
                 ? reportRepository.findByStatusAndTargetType(s, type, pageable)
                 : reportRepository.findByStatus(s, pageable);
-        return reports.map(r -> new ReportListItem(
-                r.getId(),
-                r.getTargetType(),
-                r.getTargetId(),
-                r.getReporter().getUsername(),
-                r.getReason(),
-                r.getStatus(),
-                previewFor(r.getTargetType(), r.getTargetId()),
-                r.getCreatedAt()
-        ));
+        return reports.map(this::toListItem);
     }
 
     @Transactional
@@ -85,6 +78,10 @@ public class ReportService {
         ResolveReportRequest.ResolveAction action = request.action();
         if (action == ResolveReportRequest.ResolveAction.DISMISS) {
             report.setStatus(ReportStatus.DISMISSED);
+            return;
+        }
+        if (action == ResolveReportRequest.ResolveAction.RESOLVE) {
+            report.setStatus(ReportStatus.RESOLVED);
             return;
         }
 
@@ -107,15 +104,31 @@ public class ReportService {
         report.setStatus(ReportStatus.RESOLVED);
     }
 
-    private String previewFor(ReportTargetType type, Long id) {
-        if (type == ReportTargetType.SOLUTION) {
-            return solutionRepository.findById(id)
-                    .map(s -> s.getTitle())
-                    .orElse("(deleted)");
+    private ReportListItem toListItem(ContentReport r) {
+        Solution solution;
+        String preview;
+        if (r.getTargetType() == ReportTargetType.SOLUTION) {
+            solution = solutionRepository.findById(r.getTargetId()).orElse(null);
+            preview = solution != null ? truncate(solution.getContent()) : DELETED;
+        } else {
+            SolutionComment comment = commentRepository.findById(r.getTargetId()).orElse(null);
+            solution = comment != null ? comment.getSolution() : null;
+            preview = comment != null ? truncate(comment.getContent()) : DELETED;
         }
-        return commentRepository.findById(id)
-                .map(c -> truncate(c.getContent()))
-                .orElse("(deleted)");
+        return new ReportListItem(
+                r.getId(),
+                r.getTargetType(),
+                r.getTargetId(),
+                r.getReporter().getUsername(),
+                r.getReason(),
+                r.getStatus(),
+                preview,
+                r.getCreatedAt(),
+                solution != null ? solution.getProblem().getSlug() : null,
+                solution != null ? solution.getId() : null,
+                solution != null ? solution.getTitle() : null,
+                solution != null && r.getTargetType() == ReportTargetType.SOLUTION ? solution.isPublished() : null
+        );
     }
 
     private static String truncate(String content) {
