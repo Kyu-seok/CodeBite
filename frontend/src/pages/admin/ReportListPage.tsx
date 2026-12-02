@@ -161,7 +161,7 @@ export default function ReportListPage() {
               const busy = busyId === r.id;
               return (
                 <tr key={r.id} className="border-b border-border/50 align-top last:border-0">
-                  <td className="max-w-md px-4 py-3">
+                  <td className="min-w-64 max-w-md px-4 py-3">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{t(`reports.type.${r.targetType}`)}</Badge>
                       {r.solutionPublished === false && <Badge variant="warning">{t('reports.hidden')}</Badge>}
@@ -177,8 +177,8 @@ export default function ReportListPage() {
                       {link ? r.preview : t('reports.deleted')}
                     </p>
                   </td>
-                  <td className="max-w-xs whitespace-pre-line break-words px-4 py-3 text-foreground">{r.reason}</td>
-                  <td className="px-4 py-3 text-foreground">{r.reporterUsername}</td>
+                  <td className="min-w-40 max-w-xs whitespace-pre-line break-words px-4 py-3 text-foreground">{r.reason}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-foreground">{r.reporterUsername}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                     {formatDate(r.createdAt, i18n.language)}
                   </td>
