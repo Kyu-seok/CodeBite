@@ -36,6 +36,15 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
+  {
+    labelKey: 'layout.reports',
+    path: '/admin/reports',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><path d="M4 22v-7" />
+      </svg>
+    ),
+  },
 ];
 
 export default function AdminLayout() {

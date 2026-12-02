@@ -15,6 +15,7 @@ import type {
   AdminUser,
   AdminSubmissionListItem,
 } from '../types/admin';
+import type { ReportListItem, ReportStatus, ReportTargetType, ResolveAction } from '../types/solution';
 
 // ── Problems ──
 
@@ -119,4 +120,25 @@ export function getUserSubmissions(userId: number, page = 0, size = 20) {
 
 export function deleteSubmission(id: number) {
   return client.delete(`/admin/submissions/${id}`);
+}
+
+// ── Reports ──
+
+export function listReports(params: { status: ReportStatus; type?: ReportTargetType; page: number; size: number }) {
+  return client.get<{ content: ReportListItem[]; totalPages: number; totalElements: number }>(
+    '/admin/reports',
+    { params },
+  );
+}
+
+export function resolveReport(id: number, action: ResolveAction) {
+  return client.post(`/admin/reports/${id}/resolve`, { action });
+}
+
+export function hideSolution(id: number) {
+  return client.post(`/admin/solutions/${id}/hide`);
+}
+
+export function unhideSolution(id: number) {
+  return client.post(`/admin/solutions/${id}/unhide`);
 }
