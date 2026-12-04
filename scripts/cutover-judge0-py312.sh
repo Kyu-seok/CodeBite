@@ -205,7 +205,10 @@ finish() {
 # users see no change. Done by hand at low traffic, not by a push: a normal deploy would restart
 # Judge0 at an unplanned moment, at the end of a backend roll.
 #
-# Run from the repo root on master, with the image swap committed:  scripts/cutover-judge0-py312.sh
+# Run from the repo root on a branch of your own, with the image swap committed on it:
+#   scripts/cutover-judge0-py312.sh
+# Stage 2 lands the swap on master through a squash-merged PR whose subject says [skip ci]
+# (land_swap), since master takes no direct pushes.
 # SSH_TARGET defaults to mini. Re-running is safe: each stage checks before it acts.
 
 SSH_TARGET=${SSH_TARGET:-mini}
@@ -268,7 +271,68 @@ services:
 EOF
 $COMPOSE -f ~/judge0-rollback.yml up -d --no-deps judge0 judge0-workers" \
     || warn "the rollback failed too; see: ssh $SSH_TARGET docker logs codebite-judge0"
-  SKIPPED+=("Judge0 is back on $OLD_IMAGE, but master still names $IMAGE: revert the swap on master with [skip ci] before the next deploy, which would put the new image back")
+  SKIPPED+=("Judge0 is back on $OLD_IMAGE, but master still names $IMAGE: revert the swap through a PR whose title says [skip ci] before the next deploy, which would put the new image back")
+}
+
+# The title of the PR that lands the swap. GitHub skips the push and pull_request runs of a commit
+# whose message contains [skip ci] (docs.github.com/en/actions/managing-workflow-runs-and-deployments/
+# managing-workflow-runs/skipping-workflow-runs), and the squash subject is this title plus
+# " (#<n>)" (scripts/squash-subject.sh), so the commit landing on master carries it in its first
+# line and deploy.yml doesn't run for it. 47 characters: within the 64 a PR title may have here and
+# the 72 of a subject.
+SWAP_TITLE="Deploy A: Judge0 onto the py312 image [skip ci]"
+
+# land_swap gets the swap onto origin/master through a PR, since master refuses direct pushes
+# (ruleset 28737330, "master: changes only through a PR"; it stays on throughout). From the
+# operator's branch with the swap committed, it pushes the branch, opens a PR titled $SWAP_TITLE
+# (or reuses the branch's open one) and squash-merges it under that title, then checks origin/master
+# names $IMAGE in a commit that says [skip ci]. It doesn't wait for the PR's CI: ci.yml only tests
+# (deploy.yml runs on pushes to master alone) and the ruleset requires no checks. Returns 1, saying
+# why, when it can't or the operator says no; returns 0 at once when origin/master already has the swap.
+land_swap() {
+  local branch url pr subject squash_subject
+  git fetch -q origin master || { warn "couldn't fetch origin master"; return 1; }
+  if names_image_twice <<< "$(git show origin/master:"$COMPOSE_FILE")"; then
+    note "origin/master already names $IMAGE"
+    if ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B "$(git log -1 --format=%H origin/master -- "$COMPOSE_FILE")")"; then
+      warn "the commit that put it there has no [skip ci], so a deploy may already have restarted Judge0 (see stage 1)"
+    fi
+    return 0
+  fi
+  branch=$(git rev-parse --abbrev-ref HEAD)
+  if [[ "$branch" == master || "$branch" == HEAD ]] || ! names_image_twice < "$COMPOSE_FILE" \
+      || ! git diff --quiet HEAD -- "$COMPOSE_FILE"; then
+    warn "commit the swap of $COMPOSE_FILE (both Judge0 services on $IMAGE, pull_policy: never)"
+    note "on a branch of your own: master takes changes only through a PR"
+    return 1
+  fi
+  squash_subject="$(dirname "${BASH_SOURCE[0]}")/squash-subject.sh"
+  say "These commits of $branch go to origin/master as one squash commit:"
+  git log --oneline origin/master..HEAD | while IFS= read -r line; do note "  $line"; done
+  note "its subject will be \"$SWAP_TITLE (#<n>)\": GitHub skips deploy.yml for a commit that says [skip ci]"
+  confirm "Push $branch, open a PR and squash-merge it now?" || return 1
+  git push -q origin "HEAD:refs/heads/$branch" || { warn "couldn't push $branch to origin"; return 1; }
+  pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number') \
+    || { warn "gh couldn't list $branch's PRs (gh auth status?)"; return 1; }
+  if [[ -z "$pr" ]]; then
+    url=$(gh pr create --base master --head "$branch" --title "$SWAP_TITLE" \
+      --body "The image swap of deploy A (docs/PYTHON_312_PLAN.md), landed by scripts/cutover-judge0-py312.sh. [skip ci] in the squash subject keeps deploy.yml from restarting Judge0; the wizard restarts it by hand.") \
+      || { warn "gh couldn't open the PR"; return 1; }
+    pr=${url##*/}
+  fi
+  [[ "$pr" =~ ^[0-9]+$ ]] || { warn "couldn't tell the PR's number from gh's answer: $pr"; return 1; }
+  subject=$("$squash_subject" "$SWAP_TITLE" "$pr") || return 1
+  note "squash-merging PR #$pr as: $subject"
+  gh pr merge "$pr" --squash --subject "$subject" --body "" \
+    || { warn "gh couldn't merge PR #$pr; nothing reached master. Re-run once it can"; return 1; }
+  git fetch -q origin master || { warn "couldn't fetch origin master after the merge"; return 1; }
+  if ! names_image_twice <<< "$(git show origin/master:"$COMPOSE_FILE")" \
+      || ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B origin/master)"; then
+    warn "origin/master's last commit isn't the swap with [skip ci]; check PR #$pr before going on"
+    return 1
+  fi
+  note "origin/master is at $(git log -1 --oneline origin/master)"
+  git push -q origin --delete "$branch" 2>/dev/null || note "left the remote branch $branch behind"
 }
 
 run_wizard() {
@@ -305,30 +369,8 @@ note "Judge0 containers run: $(tr '\n' ' ' <<< "$current")"
 pause
 
 # ── Stage 2 ───────────────────────────────────────────────────────────────
-stage "The image swap is on master, with [skip ci]"
-git fetch -q origin master
-if names_image_twice <<< "$(git show origin/master:"$COMPOSE_FILE")"; then
-  note "origin/master already names $IMAGE"
-  if ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B "$(git log -1 --format=%H origin/master -- "$COMPOSE_FILE")")"; then
-    warn "the commit that put it there has no [skip ci], so a deploy may already have restarted Judge0 (see stage 1)"
-  fi
-else
-  if [[ "$(git rev-parse --abbrev-ref HEAD)" != master ]] || ! names_image_twice < "$COMPOSE_FILE" \
-      || ! git diff --quiet HEAD -- "$COMPOSE_FILE"; then
-    warn "commit the swap of $COMPOSE_FILE (both Judge0 services on $IMAGE, pull_policy: never) on master first"
-    exit 1
-  fi
-  say "These commits go to origin/master:"
-  git log --oneline origin/master..HEAD | while IFS= read -r line; do note "  $line"; done
-  if ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B HEAD)"; then
-    warn "the last commit has no [skip ci], so pushing would run deploy.yml and restart Judge0 mid-roll"
-    note "amend its message, or add: git commit --allow-empty -m 'chore: deploy A [skip ci]'"
-    exit 1
-  fi
-  note "GitHub skips deploy.yml for a push whose last commit says [skip ci], so none of these deploy"
-  confirm "Push them to origin/master now?" || exit 1
-  git push origin HEAD:master
-fi
+stage "The image swap reaches master through a PR, with [skip ci]"
+land_swap || exit 1
 warn "until this cutover is finished, don't push or merge anything else to master:"
 note "  any deploy ends with 'docker compose up -d', which would restart Judge0 on the new image."
 pause
@@ -426,4 +468,6 @@ say "Next: the replay on id 100 (plan step 4), then deploy B switches CodeBite t
 printf '\n'
 }
 
+# Sourced (scripts/cutover-judge0-py312.test.sh), it only defines the functions above.
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 run_wizard "$@"; exit
