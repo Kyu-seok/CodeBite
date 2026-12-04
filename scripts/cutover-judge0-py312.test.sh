@@ -103,7 +103,7 @@ else fail "reuses the open PR: $(cat "$dir/out") / $(cat "$GH_STUB_LOG")"; fi
 
 # 3. origin/master already has the swap: nothing to do.
 setup
-land y >/dev/null
+if ! land y; then fail "lands the swap before the re-run: $(cat "$dir/out")"; fi
 : > "$GH_STUB_LOG"
 if land "" && [[ ! -s "$GH_STUB_LOG" ]] && grep -qF "already names" "$dir/out"; then
   pass "does nothing once master has the swap"
@@ -131,7 +131,7 @@ else fail "stops at a no: $(cat "$dir/out")"; fi
 
 # 7. A failed merge: refused, master untouched.
 setup
-if ! GH_STUB_MERGE_FAIL=1 land y && [[ "$(master_msg)" == init* ]] && grep -qF "couldn't merge" "$dir/out"; then
+if ! GH_STUB_MERGE_FAIL=1 land y && [[ "$(master_msg)" == init* ]] && grep -qF "couldn't merge PR #9" "$dir/out"; then
   pass "stops at a failed merge"
 else fail "stops at a failed merge: $(cat "$dir/out")"; fi
 

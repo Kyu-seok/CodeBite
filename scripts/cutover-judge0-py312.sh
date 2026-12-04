@@ -274,32 +274,40 @@ $COMPOSE -f ~/judge0-rollback.yml up -d --no-deps judge0 judge0-workers" \
   SKIPPED+=("Judge0 is back on $OLD_IMAGE, but master still names $IMAGE: revert the swap through a PR whose title says [skip ci] before the next deploy, which would put the new image back")
 }
 
-# The title of the PR that lands the swap. GitHub skips the push and pull_request runs of a commit
-# whose message contains [skip ci] (docs.github.com/en/actions/managing-workflow-runs-and-deployments/
-# managing-workflow-runs/skipping-workflow-runs), and the squash subject is this title plus
-# " (#<n>)" (scripts/squash-subject.sh). The merge pushes exactly one commit to master, the squash,
-# and that commit's message is the one GitHub reads for the push, so deploy.yml doesn't run for it.
-# 47 characters: within the 64 a PR title may have here and the 72 of a subject.
+# The title of the PR that lands the swap. GitHub skips the push runs of a commit whose message
+# contains [skip ci], and the pull_request runs of a PR whose head commit's message does
+# (docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/
+# skipping-workflow-runs). The squash subject is this title plus " (#<n>)" (scripts/squash-subject.sh,
+# which CI's pr-title workflow also runs), and the merge pushes exactly one commit to master, the
+# squash, so the push's message says [skip ci] and deploy.yml doesn't run for it. The title is not
+# a commit message, so the PR's own CI (ci.yml, pr-title.yml) still runs on the operator's commits:
+# harmless, since neither deploys. 47 characters: within the 64 a PR title may have here and the 72
+# of a subject.
 SWAP_TITLE="Deploy A: Judge0 onto the py312 image [skip ci]"
 
-# land_swap gets the swap onto origin/master through a PR, since master refuses direct pushes
-# (ruleset 28737330, "master: changes only through a PR"; it stays on throughout). From the
-# operator's branch with the swap committed, it pushes the branch, opens a PR titled $SWAP_TITLE
-# (or reuses the branch's open one) and squash-merges it under that title, then checks origin/master
-# names $IMAGE in a commit that says [skip ci]. It doesn't wait for the PR's CI: ci.yml only tests
-# (deploy.yml runs on pushes to master alone) and the ruleset requires no checks. Returns 1, saying
-# why, when it can't or the operator says no; returns 0 at once when origin/master already has the swap.
 # master_names_image: the fetched origin/master's compose file names $IMAGE for both services.
 master_names_image() {
   names_image_twice <<< "$(git show origin/master:"$COMPOSE_FILE")"
 }
 
+# says_skip_ci REV: the message of commit REV contains [skip ci].
+says_skip_ci() {
+  grep -qF '[skip ci]' <<< "$(git log -1 --format=%B "$1")"
+}
+
+# land_swap gets the swap onto origin/master through a PR, since master refuses direct pushes
+# (ruleset 28737330, "master: changes only through a PR"; it stays on throughout). From the
+# operator's branch with the swap committed, it pushes the branch, opens a PR titled $SWAP_TITLE
+# (or reuses the branch's open one) and squash-merges it under that title, then checks origin/master
+# names $IMAGE in a commit that says [skip ci]. It doesn't wait for the PR's CI, which runs (see
+# SWAP_TITLE) but only tests, and the ruleset requires no checks. Returns 1, saying why, when it
+# can't or the operator says no; returns 0 at once when origin/master already has the swap.
 land_swap() {
   local branch url pr subject squash_subject_sh
   git fetch -q origin master || { warn "couldn't fetch origin master"; return 1; }
   if master_names_image; then
     note "origin/master already names $IMAGE"
-    if ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B "$(git log -1 --format=%H origin/master -- "$COMPOSE_FILE")")"; then
+    if ! says_skip_ci "$(git log -1 --format=%H origin/master -- "$COMPOSE_FILE")"; then
       warn "the commit that put it there has no [skip ci], so a deploy may already have restarted Judge0 (see stage 1)"
     fi
     return 0
@@ -329,9 +337,9 @@ land_swap() {
   subject=$("$squash_subject_sh" "$SWAP_TITLE" "$pr") || return 1
   note "squash-merging PR #$pr as: $subject"
   gh pr merge "$pr" --squash --subject "$subject" --body "" \
-    || { warn "gh couldn't merge PR #$pr; nothing reached master. Re-run once it can"; return 1; }
+    || { warn "gh couldn't merge PR #$pr; check it on GitHub, then re-run (a merged swap is seen and skipped)"; return 1; }
   git fetch -q origin master || { warn "couldn't fetch origin master after the merge"; return 1; }
-  if ! master_names_image || ! grep -qF '[skip ci]' <<< "$(git log -1 --format=%B origin/master)"; then
+  if ! master_names_image || ! says_skip_ci origin/master; then
     warn "origin/master's last commit isn't the swap with [skip ci]; check PR #$pr before going on"
     return 1
   fi
