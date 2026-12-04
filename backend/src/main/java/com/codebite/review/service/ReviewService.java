@@ -28,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -43,15 +44,18 @@ public class ReviewService {
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
     private final ReviewRepository reviewRepository;
+    private final Clock clock;
 
     public ReviewService(ProblemReviewStateRepository stateRepository,
                          ProblemRepository problemRepository,
                          SubmissionRepository submissionRepository,
-                         ReviewRepository reviewRepository) {
+                         ReviewRepository reviewRepository,
+                         Clock clock) {
         this.stateRepository = stateRepository;
         this.problemRepository = problemRepository;
         this.submissionRepository = submissionRepository;
         this.reviewRepository = reviewRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -62,7 +66,7 @@ public class ReviewService {
             throw new UnsupportedValueException("error.review.pending");
         }
 
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         submission.setConfidence(confidence);
         submission.setReviewedAt(now);
         if (notes != null) {
@@ -97,7 +101,7 @@ public class ReviewService {
         Problem problem = problemRepository.findBySlugOrFormerSlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("error.problem.notFound", slug));
         return stateRepository.findByUserIdAndProblemId(userId, problem.getId())
-                .map(s -> toStateResponse(s, Instant.now()));
+                .map(s -> toStateResponse(s, clock.instant()));
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +154,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public Page<DueReviewItem> getDueReviews(Long userId, int page, int size) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         Page<ProblemReviewState> states = stateRepository.findDue(
                 userId, now, PageRequest.of(page, size));
         return states.map(s -> toDueItem(s, now));
@@ -158,12 +162,12 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public long getDueCount(Long userId) {
-        return stateRepository.countDue(userId, Instant.now());
+        return stateRepository.countDue(userId, clock.instant());
     }
 
     @Transactional(readOnly = true)
     public List<ActivityDay> getReviewActivity(Long userId, int months) {
-        Instant since = Instant.now().minus(months * 30L, ChronoUnit.DAYS);
+        Instant since = clock.instant().minus(months * 30L, ChronoUnit.DAYS);
         return reviewRepository.countDailyReviews(userId, since).stream()
                 .map(day -> new ActivityDay(day.day(), (int) day.count()))
                 .toList();
@@ -181,7 +185,8 @@ public class ReviewService {
         long totalReviews = reviewRepository.countRated(userId);
         long totalSolveTimeSeconds = reviewRepository.sumSolveTimeSecondsForRated(userId);
         List<LocalDate> reviewDates = reviewRepository.findDistinctReviewDates(userId);
-        int currentStreak = DayRuns.current(reviewDates, LocalDate.now(ZoneOffset.UTC));
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+        int currentStreak = DayRuns.current(reviewDates, today);
         int longestStreak = DayRuns.longest(reviewDates);
         return new ReviewStatsResponse(
                 totalReviews, totalSolveTimeSeconds, currentStreak, longestStreak);
@@ -223,7 +228,7 @@ public class ReviewService {
     public Map<Confidence, Integer> previewIntervals(Submission submission) {
         List<Review> others = reviewsExcept(
                 submission.getUser().getId(), submission.getProblem().getId(), submission.getId());
-        return ReviewSchedule.replay(others).preview(Instant.now());
+        return ReviewSchedule.replay(others).preview(clock.instant());
     }
 
     private ReviewStateResponse toStateResponse(ProblemReviewState s, Instant now) {

@@ -1,17 +1,22 @@
 package com.codebite.admin.service;
 
 import com.codebite.admin.dto.OnboardingSuccess;
+import com.codebite.admin.dto.OverviewStats;
+import com.codebite.config.ClockConfig;
 import com.codebite.judge.grader.CaseVerdict;
 import com.codebite.judge.grader.Verdict;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.TestCase;
 import com.codebite.progress.ProblemPopularity;
+import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.progress.UserProgress;
+import com.codebite.submission.repository.SubmissionRepository;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.user.entity.Role;
 import com.codebite.user.entity.User;
+import com.codebite.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,8 +27,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @DataJpaTest
 @ActiveProfiles("test")
-@Import({AdminAnalyticsService.class, ProblemPopularity.class, UserProgress.class})
+@Import({AdminAnalyticsService.class, ProblemPopularity.class, UserProgress.class, ClockConfig.class})
 @Sql(statements = {
         "DELETE FROM submission_results",
         "DELETE FROM submissions",
@@ -45,8 +52,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 }, executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class AdminAnalyticsServiceTest {
 
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
     @Autowired private AdminAnalyticsService analytics;
     @Autowired private TestEntityManager entityManager;
+    @Autowired private UserRepository userRepository;
+    @Autowired private ProblemRepository problemRepository;
+    @Autowired private SubmissionRepository submissionRepository;
+    @Autowired private ProblemPopularity problemPopularity;
+    @Autowired private UserProgress userProgress;
 
     private Problem problem;
     private final Instant now = Instant.now();
@@ -61,6 +75,30 @@ class AdminAnalyticsServiceTest {
         problem.setPublished(true);
         problem = entityManager.persist(problem);
         entityManager.flush();
+    }
+
+    @Nested
+    class SubmissionsToday {
+
+        /** 23:30 UTC on 1 January is 08:30 on 2 January in Seoul: today is still 2026-01-01. */
+        private final Instant lateOnNewYearsDayUtc = Instant.parse("2026-01-01T23:30:00Z");
+
+        @Test
+        void todayIsTheUtcDay_notTheSeoulDay() {
+            User user = userSignedUp("night-owl", Role.USER, Instant.parse("2025-12-01T00:00:00Z"));
+            // 1 January UTC (19:00 on the 1st in Seoul): counted only if today is 2026-01-01.
+            submitAt(user, SubmissionStatus.WRONG_ANSWER, Instant.parse("2026-01-01T10:00:00Z"));
+            // 31 December UTC (05:00 on 1 January in Seoul): yesterday.
+            submitAt(user, SubmissionStatus.WRONG_ANSWER, Instant.parse("2025-12-31T20:00:00Z"));
+
+            AdminAnalyticsService atLateNewYearsDay = new AdminAnalyticsService(
+                    userRepository, problemRepository, submissionRepository, problemPopularity,
+                    userProgress, Clock.fixed(lateOnNewYearsDayUtc, SEOUL));
+
+            OverviewStats stats = atLateNewYearsDay.getOverviewStats();
+
+            assertEquals(1, stats.submissionsToday(), "only the submission made on 2026-01-01 UTC");
+        }
     }
 
     @Nested

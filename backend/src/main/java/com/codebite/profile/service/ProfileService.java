@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -38,17 +39,20 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final StreakService streakService;
     private final UserProgress userProgress;
+    private final Clock clock;
 
     public ProfileService(SubmissionRepository submissionRepository,
                           ProblemRepository problemRepository,
                           UserRepository userRepository,
                           StreakService streakService,
-                          UserProgress userProgress) {
+                          UserProgress userProgress,
+                          Clock clock) {
         this.submissionRepository = submissionRepository;
         this.problemRepository = problemRepository;
         this.userRepository = userRepository;
         this.streakService = streakService;
         this.userProgress = userProgress;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +73,7 @@ public class ProfileService {
         int totalProblems = totalEasy + totalMedium + totalHard;
 
         // Active days for the past year
-        Instant oneYearAgo = Instant.now().minus(365, ChronoUnit.DAYS);
+        Instant oneYearAgo = clock.instant().minus(365, ChronoUnit.DAYS);
         int activeDays = userProgress.activity(userId, oneYearAgo).size();
 
         StreakSummary streak = streakService.getSummary(userId);
@@ -77,7 +81,7 @@ public class ProfileService {
         // Member since
         Instant memberSince = userRepository.findById(userId)
                 .map(User::getCreatedAt)
-                .orElse(Instant.now());
+                .orElse(clock.instant());
 
         return new ProfileStats(
                 totalSolved, totalProblems,
@@ -90,7 +94,7 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public List<ActivityDay> getActivity(Long userId, int months) {
-        Instant since = Instant.now().minus(months * 30L, ChronoUnit.DAYS);
+        Instant since = clock.instant().minus(months * 30L, ChronoUnit.DAYS);
         return userProgress.activity(userId, since).stream()
                 .map(day -> new ActivityDay(day.day(), day.submissions()))
                 .toList();

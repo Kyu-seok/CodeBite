@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -40,17 +41,25 @@ public class AdminAnalyticsService {
     private final SubmissionRepository submissionRepository;
     private final ProblemPopularity problemPopularity;
     private final UserProgress userProgress;
+    private final Clock clock;
 
     public AdminAnalyticsService(UserRepository userRepository,
                                   ProblemRepository problemRepository,
                                   SubmissionRepository submissionRepository,
                                   ProblemPopularity problemPopularity,
-                                  UserProgress userProgress) {
+                                  UserProgress userProgress,
+                                  Clock clock) {
         this.userRepository = userRepository;
         this.problemRepository = problemRepository;
         this.submissionRepository = submissionRepository;
         this.problemPopularity = problemPopularity;
         this.userProgress = userProgress;
+        this.clock = clock;
+    }
+
+    /** Today as a UTC day (docs/adr/0001), whatever zone the clock carries. */
+    private LocalDate today() {
+        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
     }
 
     @Transactional(readOnly = true)
@@ -59,7 +68,7 @@ public class AdminAnalyticsService {
         long totalProblems = problemRepository.count();
         long totalSubmissions = submissionRepository.count();
 
-        Instant startOfToday = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant startOfToday = today().atStartOfDay(ZoneOffset.UTC).toInstant();
         long submissionsToday = submissionRepository.countSince(startOfToday);
 
         return new OverviewStats(totalUsers, totalProblems, totalSubmissions, submissionsToday);
@@ -67,7 +76,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public List<DailySubmissionDto> getDailySubmissions(int days) {
-        Instant since = LocalDate.now(ZoneOffset.UTC).minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant since = today().minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
         return submissionRepository.countDailySubmissions(since).stream()
                 .map(day -> new DailySubmissionDto(day.day(), day.count()))
                 .toList();
@@ -75,7 +84,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public OnboardingSuccess getOnboardingSuccess(int days) {
-        Instant since = LocalDate.now(ZoneOffset.UTC).minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant since = today().minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
         List<SignUp> signUps = userProgress.signUpsSince(since);
         long accepted = signUps.stream()
                 .filter(s -> s.firstAcceptedAt() != null

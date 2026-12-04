@@ -32,7 +32,10 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -65,7 +68,8 @@ class ReviewServiceTest {
     @BeforeEach
     void setUp() {
         reviewService = new ReviewService(
-                stateRepository, problemRepository, submissionRepository, reviewRepository);
+                stateRepository, problemRepository, submissionRepository, reviewRepository,
+                Clock.systemUTC());
 
         user = new User();
         user.setId(1L);
@@ -367,5 +371,18 @@ class ReviewServiceTest {
         List<RatingHistoryItem> history = reviewService.getReviewHistory("two-sum", 1L);
 
         assertEquals(0, history.size());
+    }
+
+    @Test
+    void theReviewStreakCountsFromTheUtcDay() {
+        // 23:30 UTC on 1 January is 08:30 on 2 January in Seoul; the clock carries Seoul's zone.
+        ReviewService lateOnNewYearsDayUtc = new ReviewService(
+                stateRepository, problemRepository, submissionRepository, reviewRepository,
+                Clock.fixed(Instant.parse("2026-01-01T23:30:00Z"), ZoneId.of("Asia/Seoul")));
+        when(reviewRepository.findDistinctReviewDates(1L))
+                .thenReturn(List.of(LocalDate.of(2025, 12, 30), LocalDate.of(2025, 12, 31)));
+
+        // Today is 2026-01-01, not over yet, so the run through yesterday still stands.
+        assertEquals(2, lateOnNewYearsDayUtc.getStats(1L).currentStreak());
     }
 }

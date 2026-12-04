@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
@@ -41,13 +42,21 @@ public class StreakService {
     private final StreakDayRepository streakDayRepository;
     private final UserStreakRepository userStreakRepository;
     private final SubmissionRepository submissionRepository;
+    private final Clock clock;
 
     public StreakService(StreakDayRepository streakDayRepository,
                          UserStreakRepository userStreakRepository,
-                         SubmissionRepository submissionRepository) {
+                         SubmissionRepository submissionRepository,
+                         Clock clock) {
         this.streakDayRepository = streakDayRepository;
         this.userStreakRepository = userStreakRepository;
         this.submissionRepository = submissionRepository;
+        this.clock = clock;
+    }
+
+    /** Today as a UTC day (docs/adr/0001), whatever zone the clock carries. */
+    private LocalDate today() {
+        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
     }
 
     /**
@@ -78,7 +87,7 @@ public class StreakService {
 
     @Transactional(readOnly = true)
     public StreakSummary getSummary(Long userId) {
-        return getSummary(userId, LocalDate.now(ZoneOffset.UTC));
+        return getSummary(userId, today());
     }
 
     @Transactional(readOnly = true)
@@ -104,14 +113,14 @@ public class StreakService {
                 .toList();
         return new StreakCalendar(
                 month.toString(),
-                LocalDate.now(ZoneOffset.UTC),
+                today(),
                 streakDayRepository.findFirstStreakDate(userId).orElse(null),
                 days);
     }
 
     @Transactional
     public StreakSummary repair(Long userId, LocalDate date) {
-        return repair(userId, date, LocalDate.now(ZoneOffset.UTC));
+        return repair(userId, date, today());
     }
 
     /**
