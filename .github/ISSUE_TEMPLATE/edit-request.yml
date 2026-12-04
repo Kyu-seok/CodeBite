@@ -1,0 +1,60 @@
+# An Edit Request (GLOSSARY.md, docs/adr/0015). The admin's Edit Request button on the problem page
+# fills these fields by id through the URL and adds the kind label there; keep the ids in step with
+# that module. The form's own labels never include a kind label: only an admin's kind label approves
+# a request. No field id may be a URL parameter GitHub reserves (title, body, labels, template, ...),
+# hence `problem-title`.
+name: Edit request
+description: An admin's instruction to change one problem in one named way (admins only).
+title: "[Edit request] "
+labels: ["edit-request", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Everything written here can be read by anyone. Never paste editor code, a hidden Test Case or anything private.
+
+        Only a kind label (`edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough`) added by someone with write access starts the Edit Request runner.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      description: The one change to make, each carried out by its repo skill.
+      options:
+        - Restatement
+        - Test Case Correction
+        - Diagram
+        - Walkthrough
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What to change, in a sentence or two.
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: Example
+      description: The example number, for a Diagram or a Walkthrough (optional).
+  - type: input
+    id: problem
+    attributes:
+      label: Problem
+      description: The problem's slug, from its URL.
+    validations:
+      required: true
+  - type: input
+    id: problem-title
+    attributes:
+      label: Title
+      description: The problem's current title.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+  - type: input
+    id: language
+    attributes:
+      label: Language
