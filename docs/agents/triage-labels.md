@@ -34,3 +34,16 @@ A Problem Report's claim about a statement or a Test Case is checked against the
 ### Verifying a Judge0 claim
 
 A claim that Judge0 accepts, rejects or treats some code differently is confirmed on a real Judge0 before the issue leaves `needs-triage`: `JUDGE0_URL=<url> scripts/judge-probe.sh <language> <file>` sends one whole program the way CodeBite does and prints Judge0's status and compile output (its header has the exit codes). `scripts/judge-local.sh` and local compilers are evidence about the local judge only. `JUDGE0_URL` is the dev Judge0, the address the dev profile and the branch servers use; where it doesn't answer, `--production` reaches the judge through the server and needs the maintainer's go-ahead each time. #337 reproduced the local half of such a claim, and a branch was built before one production Run showed Judge0 accepts the code with a warning.
+
+## Edit Requests
+
+An Edit Request filed directly comes in through the `edit-request` issue form (`.github/ISSUE_TEMPLATE/edit-request.yml`), whose own labels are only `edit-request` and `needs-triage`, never a kind label: `gh issue list -l edit-request`. The admin's button on the problem page adds the kind label through the form's URL, and the runner acts on it only when the issue's author, or whoever added the label, has write access. Its labels:
+
+| Label | Meaning |
+| --- | --- |
+| `edit-request` | An Edit Request |
+| `edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough` | Its kind, exactly one: the skill the runner follows |
+| `agent-working` | The runner has claimed it; one at a time |
+| `edit-request:ready` | Its PR is up and waits on the admin's review |
+
+A request that doesn't fit its kind loses the kind label and gets `needs-info`; a run that fails gets `ready-for-human`.
