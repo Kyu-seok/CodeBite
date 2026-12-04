@@ -17,7 +17,9 @@
 # merged into the integration branch; a failed hook fails again on a rerun with nothing fixed and
 # passes once the fix is committed in the ticket's worktree, on origin or not; a failed worktree add
 # or remove is named. A push GitHub rejects (the integration branch's, or a refreshed ticket's) is
-# retried once and goes on, and one rejected twice stops as before. Last, the real hook's tools for
+# retried once and goes on, and one rejected twice stops as before. --log appends the merge-log line
+# and rebuilds the PR body (integration-pr-body.sh stubbed) only after the push, a review-fix branch
+# as `review`, and writes nothing on a red tip, a refused field or branch, or a failed check. Last, the real hook's tools for
 # a given CODEBITE_HOOK_PATHS, and that it and repo_checks shellcheck a tracked shell file outside
 # scripts/ through the real scripts/check-shell.sh.
 set -euo pipefail
@@ -328,6 +330,66 @@ check "unprefixed: warning first" "$(head -1 <<<"$out")" \
 [[ "$out" == *backend-ran*frontend-ran* ]] || { echo "FAIL: unprefixed: checks not run: $out"; fail=1; }
 check "unprefixed: pushed" "$(git -C "$scratch/origin.git" rev-parse audit-2026-11)" "$(git -C "$scratch/work" rev-parse HEAD)"
 g -C "$scratch/work" switch -q integration/x
+
+# --- --log: the merge log line and the PR body, only once the merge's own push landed -----------
+
+# scripts/integration-pr-body.sh is stubbed: it logs its arguments. The state directory has the batch's tickets.
+state=$scratch/state
+mkdir -p "$state/tickets"
+: > "$state/tickets/70.json"; : > "$state/tickets/71.json"
+run_pr_body() { echo "pr-body $*" >> "$scratch/pr-body.log"; }
+log_ticket() {  # <branch> [<base>]: <branch> cut from <base> (default the tip), one commit, on origin
+  (cd "$scratch/seed" && g fetch -q origin && g switch -q --detach "${2:-origin/integration/x}" \
+    && g switch -qc "$1" && echo "$1" > "${1//\//-}.txt" && g add . && g commit -qm "$1" && g push -q origin "$1")
+}
+# Logged on success: the line in integration-pr-body.sh's format, then the body for the branch.
+log_ticket ticket/71-logged
+if ! out=$(run_merge --log "$state" 'Did the thing.' - ticket/71-logged 'Logged'); then echo "FAIL: --log merge failed: $out"; fail=1; fi
+check "log: pushed" "$(remote_head)" "$(git -C "$scratch/work" rev-parse HEAD)"
+check "log: the merge-log line" "$(cat "$state/merge-log.md")" "71|ticket/71-logged|Did the thing.|-"
+check "log: the PR body rebuilt for the branch" "$(cat "$scratch/pr-body.log")" "pr-body integration/x $state 70 71"
+# A review-fix branch is logged as review, after the earlier line, with --fixes-red too.
+log_ticket ticket/review-batch-fixes
+ci_runs() { echo "failure https://ci/runs/9"; }
+if ! out=$(run_merge --fixes-red --log "$state" 'Review fixes.' 'check it live' ticket/review-batch-fixes 'Review'); then
+  echo "FAIL: --fixes-red --log merge failed: $out"; fail=1
+fi
+ci_runs() { :; }
+check "log: review line appended" "$(cat "$state/merge-log.md")" "71|ticket/71-logged|Did the thing.|-
+review|ticket/review-batch-fixes|Review fixes.|check it live"
+rm -f "$scratch/pr-body.log"
+logged=$(cat "$state/merge-log.md")
+
+# Nothing on a refusal: a red tip, a field holding |, a branch with no ticket number, two branches.
+log_ticket ticket/70-later
+before=$(remote_head)
+ci_runs() { echo "failure https://ci/runs/10"; }
+if out=$(run_merge --log "$state" 'Later.' - ticket/70-later 'Later'); then echo "FAIL: --log onto a red tip must fail"; fail=1; fi
+ci_runs() { :; }
+status=0
+out=$(run_merge --log "$state" 'a|b' - ticket/70-later 'Later') || status=$?
+check "log: a | in a field is refused" "$status:$(grep -c 'cannot contain |' <<<"$out")" "2:1"
+status=0
+out=$(run_merge --log "$state" 'Audit.' - ticket/audit 'Audit') || status=$?
+check "log: a branch with no ticket number is refused" "$status:$(grep -c 'ticket/<n>-' <<<"$out")" "2:1"
+status=0
+out=$(run_merge --log "$state" 'Two.' - ticket/70-later 'Later' ticket/71-logged 'Logged') || status=$?
+check "log: two branches are refused" "$status:$(grep -c 'one branch' <<<"$out")" "2:1"
+check "log, refused: nothing merged" "$(git -C "$scratch/work" rev-parse HEAD)" "$before"
+check "log, refused: merge log unchanged" "$(cat "$state/merge-log.md")" "$logged"
+[[ -e "$scratch/pr-body.log" ]] && { echo "FAIL: the PR body was rebuilt after a refusal"; fail=1; }
+
+# Nothing on a failed check: ticket/70-later lacks the tip once the tip moves, so the checks run.
+log_ticket ticket/70-mover
+run_merge ticket/70-mover 'Mover' >/dev/null || { echo "FAIL: setup merge failed"; fail=1; }
+before=$(remote_head)
+frontend_checks() { echo frontend-ran; return 1; }
+if out=$(run_merge --log "$state" 'Later.' - ticket/70-later 'Later'); then echo "FAIL: a failing check must fail with --log"; fail=1; fi
+frontend_checks() { echo frontend-ran; }
+check "log, failed check: not pushed" "$(remote_head)" "$before"
+check "log, failed check: merge log unchanged" "$(cat "$state/merge-log.md")" "$logged"
+[[ -e "$scratch/pr-body.log" ]] && { echo "FAIL: the PR body was rebuilt after a failed check"; fail=1; }
+g -C "$scratch/work" reset -q --hard "$before"
 
 # --- a push GitHub rejects once is retried once, after a pause ----------------------------------
 
