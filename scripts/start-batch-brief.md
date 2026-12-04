@@ -13,6 +13,9 @@ Tickets: {{TICKETS}}. Each ticket as fetched is `$S/tickets/<n>.json`; its "Agen
 
 ## Batch lines
 
+- Shared files: which ticket owns each file several tickets change.
+- Shared tests: which ticket writes each test that spans several tickets' files.
+
 ## How to build
 
 - Call the Skill tool with `tdd`. Choose test seams yourself and name them in your report.
@@ -24,6 +27,6 @@ Tickets: {{TICKETS}}. Each ticket as fetched is `$S/tickets/<n>.json`; its "Agen
 2. Leave the branch committed and clean. Don't push and don't open a PR; the orchestrator merges.
 3. Don't close or edit the issue. Anything the ticket asks to be recorded on the PR goes in `$S/pr-notes/<n>.md`.
 
-## Report (short)
+## Report (under 300 words)
 
-Branch and tip SHA; test seams; what you ran and its result; each acceptance criterion as met / not met with one line of evidence; files touched outside Key interfaces; one line for the merge log's "what changed" field (no `|` in it).
+Branch and tip SHA; test seams; what you ran and its result; each acceptance criterion as met / not met with one line of evidence; files touched outside Key interfaces. End with the merge-log line verbatim, `<n>|<branch>|<what changed>|<owed after merge, or ->`, with no `|` inside a field.

@@ -11,8 +11,8 @@
 # <state>/integration on that branch and <state>/wt-<n> on a new ticket/<n>-<slug> from it, the slug
 # being the first five words of the issue title. Last it writes <state>/BRIEF.md from
 # scripts/start-batch-brief.md with the name, state directory, branch, tickets and main checkout filled
-# in; its `## Batch lines` heading is left empty for the orchestrator (branch servers, shared-file
-# owners, Flyway versions).
+# in; its `## Batch lines` section holds the shared-file and shared-test owner slots for the orchestrator
+# to fill, beside its own lines (branch servers, Flyway versions).
 #
 # It refuses (exit 2, nothing changed or fetched) a bad name or ticket number, a ticket given twice, and
 # a name whose state directory or integration branch (here or on origin) already exists; it stops

@@ -73,9 +73,9 @@ check "BRIEF.md names the batch, its state directory, branch and tickets" \
 check "BRIEF.md lists each ticket with its branch, worktree and title" \
   '[[ $brief == *"- #2 \`ticket/2-start-batch-sh-set-up\`, worktree \`\$S/wt-2\`: start-batch.sh: set up an implementer batch & its brief"* ]]'
 check "BRIEF.md keeps the stable sections, with the branch filled in" \
-  '[[ $brief == *"## Your worktree"*"git merge-base --is-ancestor integration/demo HEAD"*"## Before you report"*"git merge integration/demo"*"## Report (short)"* ]]'
-check "BRIEF.md has an empty Batch lines section for the orchestrator" \
-  '[[ $brief == *$'"'"'\n## Batch lines\n\n## '"'"'* ]]'
+  '[[ $brief == *"## Your worktree"*"git merge-base --is-ancestor integration/demo HEAD"*"## Before you report"*"git merge integration/demo"*"## Report (under 300 words)"*"merge-log line verbatim"* ]]'
+check "BRIEF.md has Batch lines slots for shared-file and shared-test owners" \
+  '[[ $brief == *$'"'"'\n## Batch lines\n\n- Shared files: '"'"'*$'"'"'\n- Shared tests: which ticket writes each test that spans several tickets'"'"'* ]]'
 check "BRIEF.md says how to build: tdd, and stay inside the Key interfaces" \
   '[[ $brief == *"## How to build"*"Call the Skill tool with \`tdd\`"*"Key interfaces"*"## Before you report"* ]]'
 check "BRIEF.md has no placeholder left" '[[ $brief != *"{{"* ]]'
