@@ -24,12 +24,15 @@ import {
 import Spinner from '@/components/ui/Spinner';
 import { useTheme } from '@/context/ThemeContext';
 import { useEditorSettings } from '@/context/EditorSettingsContext';
+import { useAuth } from '@/context/AuthContext';
 import { SettingsDialog } from './SettingsDialog';
 import { ProblemReportDialog } from './ProblemReportDialog';
+import { EditRequestDialog } from './EditRequestDialog';
 import { MONACO_LANGUAGE, languageLabel } from './submissionDisplay';
 import { registerMemberCompletion } from './memberCompletion/registerMemberCompletion';
 import {
   Bug,
+  FilePen,
   RotateCcw,
   Columns2,
   PanelBottomOpen,
@@ -67,6 +70,8 @@ function ToolbarDivider() {
 
 interface EditorPanelProps {
   problemSlug: string;
+  /** The problem's current title, which an Edit Request names. */
+  problemTitle: string;
   languages: string[];
   activeLanguage: string;
   code: string;
@@ -87,6 +92,7 @@ interface EditorPanelProps {
 
 export function EditorPanel({
   problemSlug,
+  problemTitle,
   languages,
   activeLanguage,
   code,
@@ -116,6 +122,9 @@ export function EditorPanel({
   onSubmitRef.current = onSubmit;
   const [editorMounted, setEditorMounted] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [editRequestOpen, setEditRequestOpen] = useState(false);
+  // Edit Requests are admin instructions; a user never sees the menu item.
+  const isAdmin = useAuth().user?.role === 'ADMIN';
   const moreActionsRef = useRef<HTMLButtonElement | null>(null);
 
   const handleMount = (editor: monacoEditor.IStandaloneCodeEditor) => {
@@ -317,6 +326,12 @@ export function EditorPanel({
                 <Bug className="h-3.5 w-3.5 text-muted-foreground" />
                 {t('editor.reportProblem')}
               </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem onSelect={() => setEditRequestOpen(true)}>
+                  <FilePen className="h-3.5 w-3.5 text-muted-foreground" />
+                  {t('editor.editRequest')}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -358,6 +373,16 @@ export function EditorPanel({
         language={activeLanguage}
         returnFocusRef={moreActionsRef}
       />
+      {isAdmin && (
+        <EditRequestDialog
+          open={editRequestOpen}
+          onClose={() => setEditRequestOpen(false)}
+          problemSlug={problemSlug}
+          problemTitle={problemTitle}
+          language={activeLanguage}
+          returnFocusRef={moreActionsRef}
+        />
+      )}
     </div>
   );
 }

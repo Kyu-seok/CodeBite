@@ -513,6 +513,7 @@ export default function ProblemDetailPage() {
           <div data-tour="editor" className="h-full">
             <EditorPanel
               problemSlug={slug!}
+              problemTitle={problem.title}
               languages={languages}
               activeLanguage={activeLang}
               code={code}
