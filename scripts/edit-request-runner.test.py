@@ -163,6 +163,26 @@ class Decide(unittest.TestCase):
     def test_every_kind_has_a_turn_limit(self):
         self.assertEqual(set(runner.CONFIG.turn_limits), set(runner.KIND_LABELS))
 
+    def test_the_walkthrough_kind_has_a_brief_in_the_repo(self):
+        self.assertIn("edit:walkthrough", runner.briefed_kinds())
+
+    def test_each_brief_points_at_its_kinds_skill_which_exists(self):
+        # One skill per kind (spec #481), followed exactly; a brief naming another, or a skill
+        # that was moved, would send the run nowhere.
+        skills = {"edit:restatement": "restate-problem", "edit:test-case-correction": "correct-test-cases",
+                  "edit:diagram": "add-diagram", "edit:walkthrough": "add-walkthrough"}
+        repo = SCRIPT.parent.parent
+        for kind in runner.briefed_kinds():
+            with self.subTest(kind=kind):
+                skill = f".claude/skills/{skills[kind]}/SKILL.md"
+                self.assertIn(skill, runner.brief_path(kind).read_text())
+                self.assertTrue((repo / skill).is_file(), skill)
+
+    def test_walkthroughs_have_the_largest_turn_limit(self):
+        limits = dict(runner.CONFIG.turn_limits)
+        walkthrough = limits.pop("edit:walkthrough")
+        self.assertGreater(walkthrough, max(limits.values()))
+
 
 # The repo skill each kind follows (spec #481): a brief that names another, or a skill that moved,
 # would send the agent off with nothing to follow.
