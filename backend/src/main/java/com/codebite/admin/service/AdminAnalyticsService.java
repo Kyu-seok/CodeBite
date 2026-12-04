@@ -6,6 +6,7 @@ import com.codebite.admin.dto.DailySubmissionDto;
 import com.codebite.admin.dto.OnboardingSuccess;
 import com.codebite.admin.dto.OverviewStats;
 import com.codebite.admin.dto.ProblemAnalyticsDto;
+import com.codebite.common.time.UtcDay;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.repository.ProblemRepository;
@@ -25,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -57,18 +57,13 @@ public class AdminAnalyticsService {
         this.clock = clock;
     }
 
-    /** Today as a UTC day (docs/adr/0001), whatever zone the clock carries. */
-    private LocalDate today() {
-        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
-    }
-
     @Transactional(readOnly = true)
     public OverviewStats getOverviewStats() {
         long totalUsers = userRepository.count();
         long totalProblems = problemRepository.count();
         long totalSubmissions = submissionRepository.count();
 
-        Instant startOfToday = today().atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant startOfToday = UtcDay.today(clock).atStartOfDay(ZoneOffset.UTC).toInstant();
         long submissionsToday = submissionRepository.countSince(startOfToday);
 
         return new OverviewStats(totalUsers, totalProblems, totalSubmissions, submissionsToday);
@@ -76,7 +71,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public List<DailySubmissionDto> getDailySubmissions(int days) {
-        Instant since = today().minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant since = UtcDay.today(clock).minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
         return submissionRepository.countDailySubmissions(since).stream()
                 .map(day -> new DailySubmissionDto(day.day(), day.count()))
                 .toList();
@@ -84,7 +79,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public OnboardingSuccess getOnboardingSuccess(int days) {
-        Instant since = today().minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant since = UtcDay.today(clock).minusDays(days).atStartOfDay(ZoneOffset.UTC).toInstant();
         List<SignUp> signUps = userProgress.signUpsSince(since);
         long accepted = signUps.stream()
                 .filter(s -> s.firstAcceptedAt() != null

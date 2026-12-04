@@ -3,6 +3,7 @@ package com.codebite.streak.service;
 import com.codebite.common.exception.InvalidStateException;
 import com.codebite.common.exception.UnsupportedValueException;
 import com.codebite.common.time.DayRuns;
+import com.codebite.common.time.UtcDay;
 import com.codebite.streak.dto.StreakCalendar;
 import com.codebite.streak.dto.StreakSummary;
 import com.codebite.streak.entity.StreakDay;
@@ -54,11 +55,6 @@ public class StreakService {
         this.clock = clock;
     }
 
-    /** Today as a UTC day (docs/adr/0001), whatever zone the clock carries. */
-    private LocalDate today() {
-        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
-    }
-
     /**
      * Records the Streak Day earned by an Accepted submission. The day is the UTC date the
      * submission was made, not when its result arrived, so a submission judged after midnight
@@ -87,7 +83,7 @@ public class StreakService {
 
     @Transactional(readOnly = true)
     public StreakSummary getSummary(Long userId) {
-        return getSummary(userId, today());
+        return getSummary(userId, UtcDay.today(clock));
     }
 
     @Transactional(readOnly = true)
@@ -113,14 +109,14 @@ public class StreakService {
                 .toList();
         return new StreakCalendar(
                 month.toString(),
-                today(),
+                UtcDay.today(clock),
                 streakDayRepository.findFirstStreakDate(userId).orElse(null),
                 days);
     }
 
     @Transactional
     public StreakSummary repair(Long userId, LocalDate date) {
-        return repair(userId, date, today());
+        return repair(userId, date, UtcDay.today(clock));
     }
 
     /**

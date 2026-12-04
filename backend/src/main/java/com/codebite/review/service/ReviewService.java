@@ -3,6 +3,7 @@ package com.codebite.review.service;
 import com.codebite.common.exception.ResourceNotFoundException;
 import com.codebite.common.exception.UnsupportedValueException;
 import com.codebite.common.time.DayRuns;
+import com.codebite.common.time.UtcDay;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.Tag;
@@ -31,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -185,8 +185,7 @@ public class ReviewService {
         long totalReviews = reviewRepository.countRated(userId);
         long totalSolveTimeSeconds = reviewRepository.sumSolveTimeSecondsForRated(userId);
         List<LocalDate> reviewDates = reviewRepository.findDistinctReviewDates(userId);
-        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
-        int currentStreak = DayRuns.current(reviewDates, today);
+        int currentStreak = DayRuns.current(reviewDates, UtcDay.today(clock));
         int longestStreak = DayRuns.longest(reviewDates);
         return new ReviewStatsResponse(
                 totalReviews, totalSolveTimeSeconds, currentStreak, longestStreak);

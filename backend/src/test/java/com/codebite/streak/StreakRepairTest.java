@@ -194,7 +194,9 @@ class StreakRepairTest {
         holdRepairs(1);
 
         // TODAY is not over in UTC, though the next day has begun in Seoul.
-        assertThrows(UnsupportedValueException.class, () -> streakService.repair(userId, TODAY));
+        UnsupportedValueException refused = assertThrows(UnsupportedValueException.class,
+                () -> streakService.repair(userId, TODAY));
+        assertEquals("error.streak.repair.notPast", refused.getMessageCode());
     }
 
     @Test

@@ -6,8 +6,9 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 
 /**
- * The one {@link Clock} the backend reads the time through, in UTC since a day is a UTC day
- * (docs/adr/0001). A test that pins a day around midnight hands a service {@link Clock#fixed}.
+ * The {@link Clock} the services that decide a UTC day (docs/adr/0001) read today and now
+ * through: AdminAnalyticsService, StreakService, ReviewService and ProfileService. A test that
+ * pins a day around midnight supplies a {@link Clock#fixed} instead.
  */
 @Configuration
 public class ClockConfig {
