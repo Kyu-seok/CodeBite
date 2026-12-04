@@ -3,6 +3,7 @@ package com.codebite.streak.service;
 import com.codebite.common.exception.InvalidStateException;
 import com.codebite.common.exception.UnsupportedValueException;
 import com.codebite.common.time.DayRuns;
+import com.codebite.common.time.UtcDay;
 import com.codebite.streak.dto.StreakCalendar;
 import com.codebite.streak.dto.StreakSummary;
 import com.codebite.streak.entity.StreakDay;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
@@ -41,13 +43,16 @@ public class StreakService {
     private final StreakDayRepository streakDayRepository;
     private final UserStreakRepository userStreakRepository;
     private final SubmissionRepository submissionRepository;
+    private final Clock clock;
 
     public StreakService(StreakDayRepository streakDayRepository,
                          UserStreakRepository userStreakRepository,
-                         SubmissionRepository submissionRepository) {
+                         SubmissionRepository submissionRepository,
+                         Clock clock) {
         this.streakDayRepository = streakDayRepository;
         this.userStreakRepository = userStreakRepository;
         this.submissionRepository = submissionRepository;
+        this.clock = clock;
     }
 
     /**
@@ -78,7 +83,7 @@ public class StreakService {
 
     @Transactional(readOnly = true)
     public StreakSummary getSummary(Long userId) {
-        return getSummary(userId, LocalDate.now(ZoneOffset.UTC));
+        return getSummary(userId, UtcDay.today(clock));
     }
 
     @Transactional(readOnly = true)
@@ -104,14 +109,14 @@ public class StreakService {
                 .toList();
         return new StreakCalendar(
                 month.toString(),
-                LocalDate.now(ZoneOffset.UTC),
+                UtcDay.today(clock),
                 streakDayRepository.findFirstStreakDate(userId).orElse(null),
                 days);
     }
 
     @Transactional
     public StreakSummary repair(Long userId, LocalDate date) {
-        return repair(userId, date, LocalDate.now(ZoneOffset.UTC));
+        return repair(userId, date, UtcDay.today(clock));
     }
 
     /**

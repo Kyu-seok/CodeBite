@@ -6,7 +6,7 @@ Which package of `backend/` holds what. Open it to find where a class lives or w
 
 Each feature package holds `controller/`, `service/` and `dto/` (the `*Request` body records and the response records a controller returns).
 
-- `config/` — SecurityConfig (which requests need a JWT), WebConfig, OAuthProperties, GitHubAppProperties (`app.github.*`, optional), SiteProperties (`app.site.*`: the origin absolute links such as the sitemap's are built under), RedisConfig, KafkaTopicConfig, KafkaConsumerConfig, SchedulingConfig (`@EnableScheduling` for the re-drive sweep, off when `app.scheduling.enabled` is false)
+- `config/` — SecurityConfig (which requests need a JWT), WebConfig, OAuthProperties, GitHubAppProperties (`app.github.*`, optional), SiteProperties (`app.site.*`: the origin absolute links such as the sitemap's are built under), RedisConfig, KafkaTopicConfig, KafkaConsumerConfig, SchedulingConfig (`@EnableScheduling` for the re-drive sweep, off when `app.scheduling.enabled` is false), ClockConfig (the `Clock` bean, `Clock.systemUTC()`, that AdminAnalyticsService, StreakService, ReviewService and ProfileService read today and now through; a test pins a day with `Clock.fixed`)
 - `common/controller/` — HealthController; `common/exception/` — GlobalExceptionHandler; `common/service/` — RateLimiterService (the Redis `SET NX EX` cooldown behind Run, Submit, Solution posts, comments and reports, and the re-drive sweep's lock; absent unless `app.cache.enabled`)
 - `auth/` — JWT auth + OAuth (controller, service, DTOs, filter, token provider, oauth clients); `TestTokenController` (dev profile)
 - `user/` — UserService, DTOs, settings endpoint

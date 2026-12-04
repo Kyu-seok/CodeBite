@@ -1,6 +1,7 @@
 package com.codebite.admin.service;
 
 import com.codebite.admin.dto.OnboardingSuccess;
+import com.codebite.admin.dto.OverviewStats;
 import com.codebite.judge.grader.CaseVerdict;
 import com.codebite.judge.grader.Verdict;
 import com.codebite.problem.entity.Difficulty;
@@ -18,12 +19,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,10 +35,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * The admin analytics figures against a real database: they are aggregate JPQL, which compiles
  * and then fails at runtime, so nothing here is mocked.
+ *
+ * <p>The clock stands at {@link #NOW}, 23:30 UTC on 1 January 2026: already 08:30 on 2 January in
+ * Seoul, whose zone the clock carries, so a figure that reads the day must still see 2026-01-01.
  */
 @DataJpaTest
 @ActiveProfiles("test")
-@Import({AdminAnalyticsService.class, ProblemPopularity.class, UserProgress.class})
+@Import({AdminAnalyticsService.class, ProblemPopularity.class, UserProgress.class,
+        AdminAnalyticsServiceTest.LateOnNewYearsDayUtc.class})
 @Sql(statements = {
         "DELETE FROM submission_results",
         "DELETE FROM submissions",
@@ -45,11 +53,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 }, executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class AdminAnalyticsServiceTest {
 
+    private static final Instant NOW = Instant.parse("2026-01-01T23:30:00Z");
+
+    // Imported as a plain class: as a nested @TestConfiguration, the @Nested tests ran outside
+    // @DataJpaTest's transaction ("no transaction is in progress").
+    static class LateOnNewYearsDayUtc {
+        @Bean
+        Clock clock() {
+            return Clock.fixed(NOW, ZoneId.of("Asia/Seoul"));
+        }
+    }
+
     @Autowired private AdminAnalyticsService analytics;
     @Autowired private TestEntityManager entityManager;
 
     private Problem problem;
-    private final Instant now = Instant.now();
 
     @BeforeEach
     void setUp() {
@@ -64,48 +82,65 @@ class AdminAnalyticsServiceTest {
     }
 
     @Nested
+    class SubmissionsToday {
+
+        @Test
+        void todayIsTheUtcDay_notTheSeoulDay() {
+            User user = userSignedUp("night-owl", Role.USER, Instant.parse("2025-12-01T00:00:00Z"));
+            // 1 January UTC (19:00 on the 1st in Seoul): counted only if today is 2026-01-01.
+            submitAt(user, SubmissionStatus.WRONG_ANSWER, Instant.parse("2026-01-01T10:00:00Z"));
+            // 31 December UTC (05:00 on 1 January in Seoul): yesterday.
+            submitAt(user, SubmissionStatus.WRONG_ANSWER, Instant.parse("2025-12-31T20:00:00Z"));
+
+            OverviewStats stats = analytics.getOverviewStats();
+
+            assertEquals(1, stats.submissionsToday(), "only the submission made on 2026-01-01 UTC");
+        }
+    }
+
+    @Nested
     class OnboardingSuccessFigure {
 
         @Test
         void countsUsersWhoseFirstAcceptedCameWithin24HoursOfSigningUp() {
-            User quick = userSignedUp("quick", Role.USER, now.minus(Duration.ofDays(5)));
-            submitAt(quick, SubmissionStatus.WRONG_ANSWER, now.minus(Duration.ofDays(5)).plus(Duration.ofHours(1)));
-            submitAt(quick, SubmissionStatus.ACCEPTED, now.minus(Duration.ofDays(5)).plus(Duration.ofHours(23)));
+            User quick = userSignedUp("quick", Role.USER, NOW.minus(Duration.ofDays(5)));
+            submitAt(quick, SubmissionStatus.WRONG_ANSWER, NOW.minus(Duration.ofDays(5)).plus(Duration.ofHours(1)));
+            submitAt(quick, SubmissionStatus.ACCEPTED, NOW.minus(Duration.ofDays(5)).plus(Duration.ofHours(23)));
 
-            User slow = userSignedUp("slow", Role.USER, now.minus(Duration.ofDays(5)));
-            submitAt(slow, SubmissionStatus.ACCEPTED, now.minus(Duration.ofDays(5)).plus(Duration.ofHours(25)));
+            User slow = userSignedUp("slow", Role.USER, NOW.minus(Duration.ofDays(5)));
+            submitAt(slow, SubmissionStatus.ACCEPTED, NOW.minus(Duration.ofDays(5)).plus(Duration.ofHours(25)));
 
-            User failing = userSignedUp("failing", Role.USER, now.minus(Duration.ofDays(3)));
-            submitAt(failing, SubmissionStatus.WRONG_ANSWER, now.minus(Duration.ofDays(3)).plus(Duration.ofHours(1)));
+            User failing = userSignedUp("failing", Role.USER, NOW.minus(Duration.ofDays(3)));
+            submitAt(failing, SubmissionStatus.WRONG_ANSWER, NOW.minus(Duration.ofDays(3)).plus(Duration.ofHours(1)));
 
-            userSignedUp("idle", Role.USER, now.minus(Duration.ofDays(2)));
+            userSignedUp("idle", Role.USER, NOW.minus(Duration.ofDays(2)));
 
             assertEquals(new OnboardingSuccess(30, 4, 1, 25.0), analytics.getOnboardingSuccess(30));
         }
 
         @Test
         void leavesOutUsersWhoSignedUpBeforeThePeriod() {
-            User old = userSignedUp("old", Role.USER, now.minus(Duration.ofDays(40)));
-            submitAt(old, SubmissionStatus.ACCEPTED, now.minus(Duration.ofDays(40)).plus(Duration.ofHours(1)));
+            User old = userSignedUp("old", Role.USER, NOW.minus(Duration.ofDays(40)));
+            submitAt(old, SubmissionStatus.ACCEPTED, NOW.minus(Duration.ofDays(40)).plus(Duration.ofHours(1)));
 
-            User recent = userSignedUp("recent", Role.USER, now.minus(Duration.ofDays(1)));
-            submitAt(recent, SubmissionStatus.ACCEPTED, now.minus(Duration.ofDays(1)).plus(Duration.ofHours(2)));
+            User recent = userSignedUp("recent", Role.USER, NOW.minus(Duration.ofDays(1)));
+            submitAt(recent, SubmissionStatus.ACCEPTED, NOW.minus(Duration.ofDays(1)).plus(Duration.ofHours(2)));
 
-            userSignedUp("recent-idle", Role.USER, now.minus(Duration.ofDays(6)));
-            userSignedUp("recent-idle-2", Role.USER, now.minus(Duration.ofDays(6)));
+            userSignedUp("recent-idle", Role.USER, NOW.minus(Duration.ofDays(6)));
+            userSignedUp("recent-idle-2", Role.USER, NOW.minus(Duration.ofDays(6)));
 
             assertEquals(new OnboardingSuccess(7, 3, 1, 33.3), analytics.getOnboardingSuccess(7));
         }
 
         @Test
         void anAdminsSubmissionsDoNotCount_andAdminsAreNotNewUsers() {
-            User admin = userSignedUp("admin", Role.ADMIN, now.minus(Duration.ofDays(2)));
-            submitAt(admin, SubmissionStatus.ACCEPTED, now.minus(Duration.ofDays(2)).plus(Duration.ofHours(1)));
+            User admin = userSignedUp("admin", Role.ADMIN, NOW.minus(Duration.ofDays(2)));
+            submitAt(admin, SubmissionStatus.ACCEPTED, NOW.minus(Duration.ofDays(2)).plus(Duration.ofHours(1)));
 
             // A user later promoted to admin: their submissions as admin are validation runs.
-            User promoted = userSignedUp("promoted", Role.USER, now.minus(Duration.ofDays(2)));
+            User promoted = userSignedUp("promoted", Role.USER, NOW.minus(Duration.ofDays(2)));
             Submission run = submitAt(promoted, SubmissionStatus.ACCEPTED,
-                    now.minus(Duration.ofDays(2)).plus(Duration.ofHours(1)));
+                    NOW.minus(Duration.ofDays(2)).plus(Duration.ofHours(1)));
             markAdminSubmission(run);
 
             assertEquals(new OnboardingSuccess(30, 1, 0, 0.0), analytics.getOnboardingSuccess(30));

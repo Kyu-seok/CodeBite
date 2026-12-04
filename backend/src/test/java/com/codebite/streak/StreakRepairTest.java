@@ -2,6 +2,7 @@ package com.codebite.streak;
 
 import com.codebite.common.exception.InvalidStateException;
 import com.codebite.common.exception.UnsupportedValueException;
+import com.codebite.streak.dto.StreakCalendar;
 import com.codebite.streak.dto.StreakSummary;
 import com.codebite.streak.entity.StreakDay;
 import com.codebite.streak.entity.UserStreak;
@@ -14,11 +15,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
 @ActiveProfiles("test")
-@Import(StreakService.class)
+@Import({StreakService.class, StreakRepairTest.LateOnTodayUtc.class})
 @Sql(statements = {
         "DELETE FROM streak_days",
         "DELETE FROM user_streaks",
@@ -36,6 +43,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StreakRepairTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 23);
+
+    /**
+     * The clock stands at 23:30 UTC on TODAY, already 08:30 the next day in Seoul, and carries the
+     * Seoul zone: the overloads that read it must still see TODAY, the UTC day.
+     */
+    @TestConfiguration
+    static class LateOnTodayUtc {
+        @Bean
+        Clock clock() {
+            return Clock.fixed(Instant.parse("2026-10-23T23:30:00Z"), ZoneId.of("Asia/Seoul"));
+        }
+    }
 
     @Autowired private StreakService streakService;
     @Autowired private StreakDayRepository streakDayRepository;
@@ -157,5 +176,33 @@ class StreakRepairTest {
         assertEquals(0, summary.bestStreak());
         assertFalse(summary.solvedToday());
         assertEquals(0, summary.repairs());
+    }
+
+    @Test
+    void theSummaryWithoutADateCountsTheUtcDayAsToday() {
+        solvedDaysAgo(0, 1);
+
+        StreakSummary summary = streakService.getSummary(userId);
+
+        assertTrue(summary.solvedToday(), "TODAY, the UTC day, is solved");
+        assertEquals(2, summary.currentStreak());
+    }
+
+    @Test
+    void aRepairWithoutADateTakesTheUtcDayAsToday() {
+        solvedDaysAgo(2);
+        holdRepairs(1);
+
+        // TODAY is not over in UTC, though the next day has begun in Seoul.
+        UnsupportedValueException refused = assertThrows(UnsupportedValueException.class,
+                () -> streakService.repair(userId, TODAY));
+        assertEquals("error.streak.repair.notPast", refused.getMessageCode());
+    }
+
+    @Test
+    void theCalendarsTodayIsTheUtcDay() {
+        StreakCalendar calendar = streakService.getCalendar(userId, YearMonth.of(2026, 10));
+
+        assertEquals(TODAY, calendar.today());
     }
 }

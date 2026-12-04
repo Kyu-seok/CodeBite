@@ -1,5 +1,6 @@
 package com.codebite.streak;
 
+import com.codebite.config.ClockConfig;
 import com.codebite.judge.grader.Verdict;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
@@ -33,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @DataJpaTest
 @ActiveProfiles("test")
-@Import(StreakService.class)
+@Import({StreakService.class, ClockConfig.class})
 @Sql(statements = {
         "DELETE FROM streak_days",
         "DELETE FROM user_streaks",
