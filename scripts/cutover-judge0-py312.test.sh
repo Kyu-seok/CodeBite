@@ -3,7 +3,7 @@
 # origin whose hook refuses every push to master but the stub's merge, as ruleset 28737330 does:
 # the swap lands as one squash commit whose subject is "<title with [skip ci]> (#<n>)", through a
 # new PR or the branch's open one; it refuses master and an uncommitted swap, does nothing once
-# origin/master has the swap, and stops at a "no". No server is reached and no cutover runs.
+# origin/master has the swap, and stops at a "no" or a failed merge. No server is reached and no cutover runs.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/cutover-judge0-py312.sh"
@@ -15,8 +15,9 @@ pass() { echo "ok: $1"; }
 fail() { echo "FAIL: $1" >&2; fails=$((fails + 1)); }
 
 # The stub logs each call on one line. `pr list` answers GH_STUB_PR (a number, or nothing); `pr
-# create` answers a URL ending in 9; `pr merge <n> --squash --subject <s> ...` squashes the PR's
-# branch onto origin's master under <s> from a clone of its own, as GitHub's server-side squash does.
+# create` answers a URL ending in 9; `pr merge <n> ... --subject <s> ...` fails when
+# GH_STUB_MERGE_FAIL is set, else squashes the PR's branch onto origin's master under <s> from a
+# clone of its own, as GitHub's server-side squash does.
 cat > "$dir/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GH_STUB_LOG"
@@ -24,7 +25,9 @@ case "$1 $2" in
   "pr list") [[ -n "${GH_STUB_PR:-}" ]] && echo "$GH_STUB_PR"; exit 0 ;;
   "pr create") echo "https://github.com/Kyu-seok/CodeBite/pull/9"; exit 0 ;;
   "pr merge")
-    subject=$6
+    [[ -n "${GH_STUB_MERGE_FAIL:-}" ]] && exit 1
+    while (( $# )) && [[ $1 != --subject ]]; do shift; done
+    subject=$2
     branch=$(cat "$GH_STUB_BRANCH")
     rm -rf "$GH_STUB_UPSTREAM"
     git clone -q "$GH_STUB_ORIGIN" "$GH_STUB_UPSTREAM" 2>/dev/null
@@ -53,7 +56,7 @@ setup() {
   git init -q --bare "$dir/origin.git"
   git -C "$dir/origin.git" symbolic-ref HEAD refs/heads/master
   git clone -q "$dir/origin.git" "$dir/repo" 2>/dev/null
-  (cd "$dir/repo" && git checkout -q -b master && compose judge0/judge0:1.13.1 && git add infra \
+  (cd "$dir/repo" && git symbolic-ref HEAD refs/heads/master && compose judge0/judge0:1.13.1 && git add infra \
     && git -c user.name=t -c user.email=t@t commit -q -m init && git push -q origin master 2>/dev/null)
   cat > "$dir/origin.git/hooks/pre-receive" <<'HOOK'
 #!/usr/bin/env bash
@@ -125,6 +128,12 @@ if ! land n && [[ ! -s "$GH_STUB_LOG" ]] \
     && ! git -C "$dir/origin.git" rev-parse -q --verify refs/heads/swap >/dev/null; then
   pass "stops at a no"
 else fail "stops at a no: $(cat "$dir/out")"; fi
+
+# 7. A failed merge: refused, master untouched.
+setup
+if ! GH_STUB_MERGE_FAIL=1 land y && [[ "$(master_msg)" == init* ]] && grep -qF "couldn't merge" "$dir/out"; then
+  pass "stops at a failed merge"
+else fail "stops at a failed merge: $(cat "$dir/out")"; fi
 
 (( fails == 0 )) || { echo "$fails failed" >&2; exit 1; }
 echo "cutover-judge0-py312: all passed"
