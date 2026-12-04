@@ -68,8 +68,8 @@ CONFIG = Config(
     daily_cap=10,
     stale_lock=timedelta(hours=3),
     turn_limits={
-        "edit:restatement": 150,
-        "edit:test-case-correction": 150,
+        "edit:restatement": 200,  # 4 reference solutions, branch servers, Judge0 Runs
+        "edit:test-case-correction": 150,  # a Guarantee, two test runs and a local judge
         "edit:diagram": 150,
         "edit:walkthrough": 250,
     },

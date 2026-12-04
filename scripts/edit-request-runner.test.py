@@ -7,6 +7,7 @@ Run: python3 -I scripts/edit-request-runner.test.py
 import importlib.util
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -161,6 +162,38 @@ class Decide(unittest.TestCase):
 
     def test_every_kind_has_a_turn_limit(self):
         self.assertEqual(set(runner.CONFIG.turn_limits), set(runner.KIND_LABELS))
+
+
+# The repo skill each kind follows (spec #481): a brief that names another, or a skill that moved,
+# would send the agent off with nothing to follow.
+KIND_SKILLS = {
+    "edit:restatement": ".claude/skills/restate-problem/SKILL.md",
+    "edit:test-case-correction": ".claude/skills/correct-test-cases/SKILL.md",
+    "edit:diagram": ".claude/skills/add-diagram/SKILL.md",
+    "edit:walkthrough": ".claude/skills/add-walkthrough/SKILL.md",
+}
+REPO_ROOT = SCRIPT.parent.parent
+
+
+class BriefsTest(unittest.TestCase):
+
+    def test_restatement_and_test_case_correction_are_briefed(self):
+        self.assertLessEqual({"edit:restatement", "edit:test-case-correction"}, runner.briefed_kinds())
+
+    def test_each_brief_names_its_kinds_skill_and_the_skill_exists(self):
+        for kind in sorted(runner.briefed_kinds()):
+            with self.subTest(kind=kind):
+                skill = KIND_SKILLS[kind]
+                self.assertIn(skill, runner.brief_path(kind).read_text())
+                self.assertTrue((REPO_ROOT / skill).is_file(), skill)
+
+    def test_each_brief_names_only_values_the_runner_fills(self):
+        filled = {"issue", "kind", "slug", "branch", "worktree"}
+        for kind in sorted(runner.briefed_kinds()):
+            with self.subTest(kind=kind):
+                names = {m.group(1) or m.group(2) for m in
+                         re.finditer(r"\$(?:\$|(\w+)|\{(\w+)\})", runner.brief_path(kind).read_text())}
+                self.assertLessEqual(names - {None}, filled)
 
 
 # Recorded shapes of the `gh` answers the adapter reads (trimmed to the fields it uses).
