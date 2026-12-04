@@ -42,6 +42,7 @@
   "editor": {
     "languages": "Languages",
     "reportProblem": "Report Bug",
+    "editRequest": "Edit Request",
     "resetCode": "Reset Code",
     "resetLayout": "Reset Layout",
     "moreActions": "More actions",
@@ -69,6 +70,32 @@
     "openManually": "Tab didn't open? Open the issue on GitHub",
     "attachedHidden": "Attached: case {{n}} of {{total}} (hidden, so only its number and your output are shared) and your submission.",
     "attachedSample": "Attached: case {{n}} of {{total}} (a sample: its input, expected output and your output) and your submission."
+  },
+  "editRequest": {
+    "title": "Edit Request",
+    "description": "Asks for one change to this problem, as an issue on CodeBite's public GitHub repository. Admins only.",
+    "kind": "Kind",
+    "kinds": {
+      "restatement": "Restatement",
+      "testCaseCorrection": "Test Case Correction",
+      "diagram": "Diagram",
+      "walkthrough": "Walkthrough"
+    },
+    "hints": {
+      "restatement": "Reword the title, description, constraints or Starter Code names; the Test Cases stay.",
+      "testCaseCorrection": "Fix, add or remove Test Cases.",
+      "diagram": "Draw an example's input under it.",
+      "walkthrough": "Add or regenerate the step-by-step Walkthrough."
+    },
+    "descriptionLabel": "Description",
+    "placeholder": "What should change, in a sentence or two...",
+    "exampleLabel": "Example (optional)",
+    "examplePlaceholder": "e.g. 2",
+    "githubNote": "A prefilled GitHub issue opens in a new tab with the kind's label. The issue is public: never include editor code or a hidden Test Case.",
+    "submit": "Open issue on GitHub",
+    "opened": "Issue draft opened in a new tab",
+    "openedHint": "Nothing has been filed yet. Submit the issue on GitHub to file the request.",
+    "openManually": "Tab didn't open? Open the issue on GitHub"
   },
   "test": {
     "testCases": "Test Cases",

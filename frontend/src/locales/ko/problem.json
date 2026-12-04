@@ -42,6 +42,7 @@
   "editor": {
     "languages": "언어",
     "reportProblem": "버그 신고",
+    "editRequest": "수정 요청",
     "resetCode": "코드 초기화",
     "resetLayout": "레이아웃 초기화",
     "moreActions": "더보기",
@@ -69,6 +70,32 @@
     "openManually": "새 탭이 열리지 않았나요? GitHub에서 이슈 열기",
     "attachedHidden": "첨부: 케이스 {{n}}/{{total}}(숨김 케이스라 번호와 내 출력만 공유됩니다)와 내 제출.",
     "attachedSample": "첨부: 케이스 {{n}}/{{total}}(예제: 입력, 예상 출력, 내 출력)와 내 제출."
+  },
+  "editRequest": {
+    "title": "수정 요청",
+    "description": "이 문제의 한 가지 수정을 CodeBite 공개 GitHub 저장소의 이슈로 요청합니다. 관리자 전용입니다.",
+    "kind": "종류",
+    "kinds": {
+      "restatement": "문제 재서술",
+      "testCaseCorrection": "테스트 케이스 수정",
+      "diagram": "다이어그램",
+      "walkthrough": "풀이 과정"
+    },
+    "hints": {
+      "restatement": "제목, 설명, 제약 조건, 스타터 코드 이름을 고칩니다. 테스트 케이스는 그대로입니다.",
+      "testCaseCorrection": "테스트 케이스를 고치거나 추가하거나 삭제합니다.",
+      "diagram": "예제 입력을 그 아래에 그림으로 보여 줍니다.",
+      "walkthrough": "단계별 풀이 과정을 추가하거나 다시 만듭니다."
+    },
+    "descriptionLabel": "설명",
+    "placeholder": "무엇을 바꿔야 하는지 한두 문장으로 적어 주세요...",
+    "exampleLabel": "예제 (선택)",
+    "examplePlaceholder": "예: 2",
+    "githubNote": "종류 라벨이 붙은, 내용이 미리 채워진 GitHub 이슈 작성 화면이 새 탭에서 열립니다. 이슈는 공개되므로 에디터 코드나 숨김 테스트 케이스는 넣지 마세요.",
+    "submit": "GitHub에서 이슈 열기",
+    "opened": "새 탭에서 이슈 작성 화면을 열었습니다",
+    "openedHint": "아직 등록되지 않았습니다. GitHub에서 이슈를 등록해야 요청이 접수됩니다.",
+    "openManually": "새 탭이 열리지 않았나요? GitHub에서 이슈 열기"
   },
   "test": {
     "testCases": "테스트 케이스",
