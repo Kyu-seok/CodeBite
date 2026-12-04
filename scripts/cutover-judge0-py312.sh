@@ -324,7 +324,11 @@ land_swap() {
   git log --oneline origin/master..HEAD | while IFS= read -r line; do note "  $line"; done
   note "its subject will be \"$SWAP_TITLE (#<n>)\": GitHub skips deploy.yml for a commit that says [skip ci]"
   confirm "Push $branch, open a PR and squash-merge it now?" || return 1
-  git push -q origin "HEAD:refs/heads/$branch" || { warn "couldn't push $branch to origin"; return 1; }
+  if ! git push -q origin "HEAD:refs/heads/$branch"; then
+    warn "couldn't push $branch to origin"
+    note "if you amended it after an earlier run pushed it: git push --force-with-lease origin $branch, then re-run"
+    return 1
+  fi
   pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty') \
     || { warn "gh couldn't list $branch's PRs (gh auth status?)"; return 1; }
   if [[ -z "$pr" ]]; then

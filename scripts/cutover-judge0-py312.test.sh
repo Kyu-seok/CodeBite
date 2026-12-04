@@ -3,7 +3,8 @@
 # origin whose hook refuses every push to master but the stub's merge, as ruleset 28737330 does:
 # the swap lands as one squash commit whose subject is "<title with [skip ci]> (#<n>)", through a
 # new PR or the branch's open one; it refuses master and an uncommitted swap, does nothing once
-# origin/master has the swap, and stops at a "no" or a failed merge. No server is reached and no cutover runs.
+# origin/master has the swap, stops at a "no" or a failed merge, and hints a force push when the
+# branch was amended after an earlier push. No server is reached and no cutover runs.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/cutover-judge0-py312.sh"
@@ -134,6 +135,14 @@ setup
 if ! GH_STUB_MERGE_FAIL=1 land y && [[ "$(master_msg)" == init* ]] && grep -qF "couldn't merge PR #9" "$dir/out"; then
   pass "stops at a failed merge"
 else fail "stops at a failed merge: $(cat "$dir/out")"; fi
+
+# 8. The branch amended after an earlier run pushed it: refused with the force-push hint.
+setup
+(cd "$dir/repo" && git push -q origin swap 2>/dev/null \
+  && git -c user.name=t -c user.email=t@t commit -q --amend -m "Swap Judge0 image, amended")
+if ! land y && [[ ! -s "$GH_STUB_LOG" ]] && grep -qF "git push --force-with-lease origin swap" "$dir/out"; then
+  pass "hints a force push for an amended branch"
+else fail "amended branch: $(cat "$dir/out")"; fi
 
 (( fails == 0 )) || { echo "$fails failed" >&2; exit 1; }
 echo "cutover-judge0-py312: all passed"
