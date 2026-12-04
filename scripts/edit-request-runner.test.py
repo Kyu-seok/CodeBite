@@ -781,7 +781,10 @@ class Notify(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             topic = Path(d, "ntfy-topic")
             topic.write_text("secret-topic\n")
-            runner.Ntfy(topic, post=lambda *a: posts.append(a))("Ready", "msg", "https://x/pull/1")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                runner.Ntfy(topic, post=lambda *a: posts.append(a))("Ready", "msg", "https://x/pull/1")
+        self.assertIn("push sent", out.getvalue())
         [(url, data, headers)] = posts
         self.assertEqual(url, "https://ntfy.sh/secret-topic")
         self.assertEqual(headers["Click"], "https://x/pull/1")
