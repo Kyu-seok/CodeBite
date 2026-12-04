@@ -41,6 +41,10 @@ _Avoid_: Void method, mutating function
 A user's report that something in a problem is wrong (a Test Case, the description, the Starter Code), made from the problem page or from a Failing Case. CodeBite doesn't receive it: the user posts it publicly themselves, so it never carries a hidden case's input or expected output.
 _Avoid_: Bug report, feedback, ticket
 
+**Edit Request**:
+An admin's instruction to change one problem in one named way (a Restatement, a Test Case Correction, a Diagram or a Walkthrough), carried out by an agent and reviewed by the admin before it reaches users. Only an admin makes one, either directly or by accepting a Problem Report after reading it. A Problem Report is a claim that something is wrong, while an Edit Request is a decision about what to change.
+_Avoid_: Admin report, task, job
+
 **Diagram**:
 A picture of an example's input (and, when the problem transforms it, the output), or of its output alone when the output is the structure and the input only describes it (a size, a tree's traversals), drawn from a short text block in the problem's description and the same in every language. A Restatement keeps it.
 _Avoid_: Visual aid, image, illustration

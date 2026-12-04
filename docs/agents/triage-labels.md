@@ -22,8 +22,10 @@ Problem Reports (GLOSSARY.md) come in through the `problem-bug` issue form, labe
 | --- | --- |
 | `wrongTestCase` | `.claude/skills/correct-test-cases/SKILL.md`, given the issue number |
 | `descriptionUnclear` | `.claude/skills/restate-problem/SKILL.md` |
-| `starterCodeIssue` | by hand: the Starter Code and Driver in `common/src/main/resources/{starters,drivers}/<slug>/` |
+| `starterCodeIssue` | a name in it: `.claude/skills/restate-problem/SKILL.md`; a type, signature or Driver bug: by hand in `common/src/main/resources/{starters,drivers}/<slug>/` |
 | `other` | read it and pick a role above |
+
+The admin promotes a report into an Edit Request (GLOSSARY.md) by adding a kind label after reading it: `edit:restatement`, `edit:test-case-correction`, `edit:diagram` or `edit:walkthrough`. The Edit Request runner then carries out the skill above (docs/adr/0015). Only a label added by someone with write access counts. A report no admin has labelled is never picked up, and nobody besides an admin adds a kind label.
 
 ### Verifying a statement claim
 
