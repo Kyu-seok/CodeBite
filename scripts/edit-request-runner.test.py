@@ -881,6 +881,9 @@ class Guard(unittest.TestCase):
                         "cd /Users/me/Work/CodeBite && git commit -m x"]:
             self.assertIsNotNone(refusal(command), command)
 
+    # CI's shallow checkout has no `origin/master`: the repo's own scripts count as shipped here, and
+    # the script-file test below checks that rule in a repository of its own.
+    @unittest.mock.patch.object(runner, "script_runs_as_shipped", lambda path: True)
     def test_what_a_run_does_is_allowed(self):
         for command in ["git push -u origin edit/7-island-count",
                         "git push -u origin edit/7-master-theorem",
@@ -958,6 +961,7 @@ class Guard(unittest.TestCase):
                 self.assertIsNone(refusal(f"node {built} --page x"))
             self.assertIsNotNone(refusal(f"node {built} --page x"))
 
+    @unittest.mock.patch.object(runner, "script_runs_as_shipped", lambda path: True)
     def test_the_commands_the_briefs_name_are_allowed(self):
         # Every backticked command the request brief and the kind briefs give the run, but the
         # ones they name to forbid.

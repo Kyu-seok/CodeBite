@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/edit-request-runner-install.sh and -uninstall.sh in a scratch clone with HOME in a
 # temporary directory, stand-in tools on PATH and a stand-in launchctl that only records its
-# arguments, so nothing reaches this machine's launchd. The plist each install writes is linted.
+# arguments, so nothing reaches this machine's launchd. The plist each install writes is linted:
+# by plutil on macOS, by Python's plistlib where there is none (CI's Linux runner).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(cd "$(mktemp -d)" && pwd -P)  # resolved: the install script resolves its own path
@@ -32,6 +33,23 @@ tool brew gh; tool brew python3.12 'echo 3.12'; tool anthropic claude; tool nvm 
 # shellcheck disable=SC2016 # expanded by the stand-in, not here
 tool launchd launchctl 'echo "$@" >> "$LAUNCHCTL_LOG"'
 tools="$tmp/brew:$tmp/anthropic:$tmp/nvm:$tmp/launchd:/usr/bin:/bin:/usr/sbin:/sbin"
+# Reads a plist with Python's plistlib: `plist_py <file> lint` or `plist_py <file> <Key:Key:0>`.
+plist_py() {
+  python3 -c '
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    value = plistlib.load(f)
+if sys.argv[2] != "lint":
+    for key in sys.argv[2].split(":"):
+        value = value[int(key)] if isinstance(value, list) else value[key]
+    print(value if not isinstance(value, list) else "\n".join(map(str, value)))
+' "$@"
+}
+if ! command -v plutil >/dev/null; then
+  # shellcheck disable=SC2016 # expanded by the stand-in, not here
+  tool plutil plutil 'exec python3 -c "import plistlib, sys; plistlib.load(open(sys.argv[1], \"rb\"))" "$2"'
+  tools="$tmp/plutil:$tools"
+fi
 export LAUNCHCTL_LOG="$tmp/launchctl.log"
 : > "$LAUNCHCTL_LOG"
 
@@ -45,12 +63,16 @@ run() {
 }
 
 plist="$home/Library/LaunchAgents/$LABEL.plist"
-value() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+value() { plist_py "$plist" "$1"; }
 
 run "$repo/scripts/edit-request-runner-install.sh"
 [[ "$code" == 0 ]] || fail "install should succeed, exit $code: $err"
 [[ -f "$plist" ]] || fail "install should write $plist"
-plutil -lint "$plist" >/dev/null || fail "the installed plist should lint"
+if command -v plutil >/dev/null; then
+  plutil -lint "$plist" >/dev/null || fail "the installed plist should lint"
+else
+  plist_py "$plist" lint || fail "the installed plist should load"
+fi
 [[ "$(value Label)" == "$LABEL" ]] || fail "the label should be $LABEL"
 [[ "$(value ProgramArguments:0)" == "$tmp/brew/python3.12" ]] \
   || fail "the runner should run on the 3.12 found at install, got $(value ProgramArguments:0)"
@@ -63,7 +85,7 @@ for dir in "$tmp/brew" "$tmp/anthropic" "$tmp/nvm" /usr/bin /bin; do
 done
 [[ ":$path:" != *":$tmp/launchd:"* ]] || fail "PATH should hold only the tools' directories, got $path"
 for minute in 0 15 30 45; do
-  /usr/libexec/PlistBuddy -c "Print :StartCalendarInterval" "$plist" | /usr/bin/grep -q "Minute = $minute" \
+  plist_py "$plist" StartCalendarInterval | /usr/bin/grep -q "'Minute': $minute}" \
     || fail "it should start at minute $minute of every hour (a calendar interval, caught up on wake)"
 done
 log="$home/.cache/edit-requests/logs/runner.log"
