@@ -570,6 +570,7 @@ for tool in python3 npm shellcheck; do
   printf '#!/usr/bin/env bash\necho "%s $*" >> "$TOOL_LOG"\n' "$tool" > "$hk/bin/$tool"
 done
 printf '#!/usr/bin/env bash\necho "script-tests" >> "$TOOL_LOG"\n' > "$hk/scripts/run-script-tests.sh"
+printf '#!/usr/bin/env bash\necho "portability" >> "$TOOL_LOG"\n' > "$hk/scripts/check-script-portability.sh"
 printf '#!/usr/bin/env bash\necho "gradle $*" >> "$TOOL_LOG"\n' > "$hk/scripts/gradle-test.sh"
 cp "$(dirname "$script")/check-shell.sh" "$(dirname "$script")/frontend-deps.sh" "$hk/scripts/"
 echo 'echo publish' > "$hk/frontend/publish.sh"
@@ -586,13 +587,13 @@ hook_tools() {  # <paths>: the tools the real hook calls for them, Gradle tests 
 }
 check "hook: docs only" "$(hook_tools docs/a.md)" "python3 "
 check "hook: scripts" "$(hook_tools 'scripts/a.sh
-backend/src/A.java')" "python3 script-tests shellcheck "
+backend/src/A.java')" "portability python3 script-tests shellcheck "
 check "hook: frontend" "$(hook_tools frontend/src/a.ts)" "npm python3 "
 # frontend/publish.sh is a script the deploy runs, tested by scripts/frontend-publish.test.sh.
-check "hook: frontend/publish.sh" "$(hook_tools frontend/publish.sh)" "npm python3 script-tests shellcheck "
+check "hook: frontend/publish.sh" "$(hook_tools frontend/publish.sh)" "npm portability python3 script-tests shellcheck "
 grep -q 'frontend/publish\.sh' <<<"$(shellcheck_args "$hk/log")" || { echo "FAIL: the hook's shellcheck must cover frontend/publish.sh"; fail=1; }
 # A shell file outside scripts/ that no list names: shellcheck and the script tests run, over it too.
-check "hook: tools/new.sh" "$(hook_tools tools/new.sh)" "python3 script-tests shellcheck "
+check "hook: tools/new.sh" "$(hook_tools tools/new.sh)" "portability python3 script-tests shellcheck "
 grep -q 'tools/new\.sh' <<<"$(shellcheck_args "$hk/log")" || { echo "FAIL: the hook's shellcheck must cover tools/new.sh"; fail=1; }
 # The full checks' shellcheck covers them too.
 chk=$hk/checks
