@@ -67,3 +67,9 @@ _Example:_ `restore_front` in `scripts/deploy-prod.sh`, called as `restore_front
 A line in `CLAUDE.md`, a skill, `docs/agents/` or a script header that says what a command, flag or script does is checked in review by running it or by reading the code that makes it true, and the review names which. A line copied from another document or an earlier brief is checked like a new one: being written down elsewhere is no evidence, and a plausible sentence reads as true. `scripts/check-doc-references.py` checks only that a named path exists (and that the route and metric tables match the code); whether the sentence about it is true is the reviewer's.
 
 _Example:_ #448 added to `docs/agents/parallel-sessions.md` that an implementer's own containers are kept apart by `docker compose -p ticket<n>`, though both compose files fix each `container_name`, so a second project fails on the name. Copied from an earlier brief, it passed the implementer and the first review; reading the compose files would have caught it. The same part called `scripts/dev-branch-servers.sh migrate` free for any implementer, though it runs Gradle outside `scripts/gradle-test.sh`'s wait.
+
+## A rule change updates the document that states the rule
+
+A change that alters a rule an ADR in `docs/adr/` or `GLOSSARY.md` states updates that document in the same change. The ADR then still says what the code does, and the next reader of either trusts the right one. The review names, for each changed rule, the ADR or glossary entry that states it and the line that now says the new rule.
+
+_Example:_ the #481 review fixes made an Edit Request edited after approval rejected, and made the master ruleset, not the runner's guard, the thing that stops a push to `master`. ADR 0015 states both rules, and the fixes landed without it.
