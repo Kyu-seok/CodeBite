@@ -1,29 +1,46 @@
 #!/usr/bin/env python3
 """The Edit Request runner (GLOSSARY.md, docs/adr/0015): looks at the open Edit Requests, decides
-the one thing to do next, and does it.
+the one thing to do next, and does it. Each invocation handles at most one request and exits.
 
     scripts/edit-request-runner.py [--dry-run] [--repo OWNER/NAME]
 
-Three parts, kept apart so later work extends one without reshaping the others:
+Parts, kept apart so later work extends one without reshaping the others:
 - `decide` is pure: every rule (approval, one at a time, oldest first, stale lock, daily cap,
-  exactly one kind label) lives there, reading the limits from `CONFIG`.
-- `GitHub` is the thin `gh` adapter: it builds the `Snapshot` and makes label changes and comments.
-- `apply` is the one place an action is carried out. Today only `reject_unapproved` acts; every
-  other action is printed. `--dry-run` prints the action and changes nothing.
+  exactly one kind label, a kind only once its brief exists) lives there, reading `CONFIG`.
+- `GitHub` is the thin `gh` adapter: it builds the `Snapshot`, makes label changes and comments,
+  and finds a run's PR.
+- `Work` is the run adapter: the worktree `~/.cache/edit-requests/<issue>-<slug>` on the branch
+  `edit/<issue>-<slug>` from `origin/master`, and headless `claude -p` in it with the runner's own
+  settings (`scripts/edit-requests/settings.json`, loaded by nothing else), the kind's turn limit
+  and a prompt made of `scripts/edit-requests/request.md` around the kind's brief
+  `scripts/edit-requests/briefs/<kind>.md` (`edit:<kind>`). A kind with no brief file stays queued.
+  Each run's JSON result and stderr go to `~/.cache/edit-requests/logs/`.
+- `Ntfy` pushes to the topic in `~/.config/codebite/ntfy-topic` (outside the repo); with no such
+  file it says so and the run still succeeds.
+- `guard` is the run's PreToolUse hook (`--guard`), refusing what the run may never do.
+- `apply` is the one place an action is carried out; `finish` reports a claim's outcome (success,
+  wrong kind, failure) on its issue. `--dry-run` prints the action and changes nothing.
 
 The snapshot covers open issues carrying `edit-request` or any kind label: a public Problem Report
 becomes an Edit Request by an admin adding a kind label alone (docs/agents/triage-labels.md).
 Days are UTC days, as everywhere in CodeBite (docs/adr/0001).
+Environment, for tests and a second setup: CODEBITE_EDIT_REQUEST_HOME (worktrees and logs),
+CODEBITE_NTFY_TOPIC_FILE.
 Runs on the local python3 (3.9). Exit 0 after acting or printing, 2 when `gh` fails.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
+import string
 import subprocess
 import sys
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Callable, Dict, FrozenSet, Optional, Sequence, Tuple, Union
 
 REPO = "Kyu-seok/CodeBite"
@@ -33,6 +50,7 @@ KIND_LABELS = ("edit:restatement", "edit:test-case-correction", "edit:diagram", 
 LOCK = "agent-working"
 READY = "edit-request:ready"
 FOR_HUMAN = "ready-for-human"
+NEEDS_INFO = "needs-info"
 # An issue in either state is done as far as the runner goes until the admin takes the label off.
 NOT_CLAIMABLE = frozenset({READY, FOR_HUMAN})
 
@@ -139,10 +157,12 @@ def unapproved_kinds(issue: Issue) -> Tuple[str, ...]:
     return tuple(k.name for k in issue.kind_labels if not k.added_by_can_write)
 
 
-def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG) -> Action:
+def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG,
+           briefed: FrozenSet[str] = frozenset(KIND_LABELS)) -> Action:
     """The one action to take next, in this order: a lock (stale fails it, live waits), an
     unapproved kind label, then the oldest approved request with exactly one kind label, unless
-    the day's cap is reached."""
+    the day's cap is reached. A request of a kind not in `briefed` (no brief file yet) stays
+    queued: it is neither claimed nor counted against the cap."""
     by_age = sorted(snapshot.issues, key=lambda i: (i.created_at, i.number))
 
     locked = [i for i in by_age if LOCK in i.labels]
@@ -158,7 +178,8 @@ def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG) -> Action
             return RejectUnapproved(issue.number, rejected)
 
     claimable = [i for i in by_age
-                 if len(i.kind_labels) == 1 and not (i.labels & NOT_CLAIMABLE)]
+                 if len(i.kind_labels) == 1 and i.kind_labels[0].name in briefed
+                 and not (i.labels & NOT_CLAIMABLE)]
     if not claimable:
         return Idle()
     if snapshot.handled_today >= config.daily_cap:
@@ -275,8 +296,295 @@ class GitHub:
     def remove_label(self, number: int, name: str) -> None:
         self.gh(["issue", "edit", str(number), "--repo", self.repo, "--remove-label", name])
 
+    def add_label(self, number: int, name: str) -> None:
+        self.gh(["issue", "edit", str(number), "--repo", self.repo, "--add-label", name])
+
+    def request(self, number: int) -> Tuple[str, str]:
+        """The issue's title and body."""
+        raw = self._json(["issue", "view", str(number), "--repo", self.repo, "--json", "title,body"])
+        return raw.get("title") or "", raw.get("body") or ""
+
+    def open_pr(self, branch: str) -> Optional[dict]:
+        """The open PR whose head is `branch` ({url, body}), or None."""
+        prs = self._json(["pr", "list", "--repo", self.repo, "--head", branch, "--state", "open",
+                          "--json", "url,body"])
+        return prs[0] if prs else None
+
     def comment(self, number: int, body: str) -> None:
         self.gh(["issue", "comment", str(number), "--repo", self.repo, "--body", body])
+
+
+# ---- Run: briefs, worktree and headless `claude -p` ------------------------------------------
+
+HERE = Path(__file__).resolve().parent
+RUNNER_DIR = HERE / "edit-requests"
+BRIEFS = RUNNER_DIR / "briefs"  # one `<kind>.md` per kind label `edit:<kind>`
+REQUEST_BRIEF = RUNNER_DIR / "request.md"  # what every run is told, whatever its kind
+SETTINGS = RUNNER_DIR / "settings.json"  # loaded by the runner's `claude -p` and nothing else
+# Outside the repo: a worktree kept after a failure must outlive the run and the checkout.
+WORKTREES = Path(os.environ.get("CODEBITE_EDIT_REQUEST_HOME",
+                                str(Path.home() / ".cache" / "edit-requests")))
+NTFY_TOPIC_FILE = Path(os.environ.get("CODEBITE_NTFY_TOPIC_FILE",
+                                      str(Path.home() / ".config" / "codebite" / "ntfy-topic")))
+COMMENT_LIMIT = 6000  # characters of failing-test output quoted in a comment
+
+
+def kind_name(kind: str) -> str:
+    return kind.split(":", 1)[1]
+
+
+def brief_path(kind: str, briefs: Path = BRIEFS) -> Path:
+    return briefs / f"{kind_name(kind)}.md"
+
+
+def briefed_kinds(briefs: Path = BRIEFS) -> FrozenSet[str]:
+    """The kinds the runner can carry out: those whose brief file exists."""
+    return frozenset(k for k in KIND_LABELS if brief_path(k, briefs).is_file())
+
+
+def form_field(body: str, label: str) -> Optional[str]:
+    """A rendered issue-form field's value (`### <label>` then the value), or None."""
+    match = re.search(rf"^###\s+{re.escape(label)}\s*\n+(.+?)\s*(?:\n###\s|\Z)", body,
+                      re.MULTILINE | re.DOTALL)
+    value = match.group(1).strip() if match else ""
+    return None if not value or value == "_No response_" else value
+
+
+def slug_of(title: str, body: str) -> Optional[str]:
+    """The problem's slug: the form's Problem field (both the Edit Request and the Problem Report
+    form have it), else the `[Edit request] <slug>: <kind>` title."""
+    text = form_field(body, "Problem")
+    if text is None:
+        match = re.match(r"\[Edit request\]\s*([^\s:]+)\s*:", title)
+        text = match.group(1) if match else None
+    if text is None:
+        return None
+    slug = text.strip().strip("`").lower()
+    if "/" in slug:  # a problem page's URL
+        match = re.search(r"/problems/([^/?#\s]+)/?(?:[?#].*)?$", slug)
+        slug = match.group(1) if match else ""
+    return slug if re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) else None
+
+
+def branch_of(issue: int, slug: str) -> str:
+    return f"edit/{issue}-{slug}"
+
+
+# The run's last answer, as `claude -p --json-schema` enforces it.
+OUTCOME_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "outcome": {"type": "string", "enum": ["success", "wrong_kind", "failure"]},
+        "reason": {"type": "string", "description": "one or two sentences, for the issue comment"},
+        "fits": {"type": "string", "enum": [*KIND_LABELS, "none"],
+                 "description": "wrong_kind only: the kind label that would fit"},
+        "failures": {"type": "string",
+                     "description": "failure only: failing tests' names and messages, no traces"},
+    },
+    "required": ["outcome", "reason"],
+}
+
+
+@dataclass(frozen=True)
+class Success:
+    pr_url: str
+
+
+@dataclass(frozen=True)
+class WrongKind:
+    fits: str  # a kind label, or "none"
+    reason: str
+
+
+@dataclass(frozen=True)
+class Failure:
+    reason: str
+    failures: str = ""
+
+
+Outcome = Union[Success, WrongKind, Failure]
+
+
+def outcome_of(result: Optional[dict], exit_code: int, turn_limit: int) -> Outcome:
+    """What a finished `claude -p --output-format json` run came to. A run that ended without its
+    structured answer (a turn limit, an API error, a crash) is a failure. A success here still
+    needs its PR checked (`check_pr`)."""
+    if result is None:
+        return Failure(f"the agent crashed (exit {exit_code}) without a result")
+    subtype = result.get("subtype")
+    if subtype == "error_max_turns":
+        return Failure(f"the agent reached its turn limit ({turn_limit}) before finishing")
+    answer = result.get("structured_output")
+    if result.get("is_error") or not isinstance(answer, dict):
+        return Failure(f"the agent stopped without an answer ({subtype or f'exit {exit_code}'})")
+    reason = (answer.get("reason") or "").strip()
+    if answer.get("outcome") == "success":
+        return Success("")
+    if answer.get("outcome") == "wrong_kind":
+        return WrongKind(answer.get("fits") or "none", reason)
+    return Failure(reason or "the agent gave up", (answer.get("failures") or "").strip())
+
+
+def check_pr(pr: Optional[dict], issue: int, branch: str) -> Outcome:
+    """A reported success counts only with an open PR from the branch that closes the issue."""
+    if pr is None:
+        return Failure(f"the agent reported success, but no open PR has the head `{branch}`")
+    if not re.search(rf"\b(?:Closes|Fixes|Resolves)\s+#{issue}\b", pr.get("body") or "", re.I):
+        return Failure(f"the PR {pr['url']} doesn't say `Closes #{issue}`")
+    return Success(pr["url"])
+
+
+def prompt_for(issue: int, kind: str, slug: str, branch: str, worktree: Path, title: str,
+               body: str, brief: str, request_brief: str) -> str:
+    """The run's prompt: the request brief with the kind's brief inside it, each `$name` filled.
+    The issue's own text goes in last, so nothing in it is substituted."""
+    values = dict(issue=issue, kind=kind, slug=slug, branch=branch, worktree=str(worktree))
+    return string.Template(request_brief).safe_substitute(
+        values, brief=string.Template(brief).safe_substitute(values), title=title, body=body)
+
+
+Run = Callable[..., subprocess.CompletedProcess]
+
+
+class Work:
+    """The worktree and the headless `claude -p` run: the only part that touches git or Claude."""
+
+    def __init__(self, repo_dir: Path = HERE.parent, home: Path = WORKTREES,
+                 settings: Path = SETTINGS, run: Run = subprocess.run):
+        self.repo_dir = repo_dir
+        self.home = home
+        self.settings = settings
+        self.run = run
+
+    def _git(self, *args: str) -> None:
+        result = self.run(["git", "-C", str(self.repo_dir), *args], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError(f"git {' '.join(args)}: {result.stderr.strip()}")
+
+    def worktree(self, issue: int, slug: str) -> Path:
+        """`edit/<issue>-<slug>` from `origin/master` in a worktree of its own
+        (docs/agents/parallel-sessions.md). A worktree kept by an earlier run is reused, so a
+        request sent again carries on where it stopped."""
+        path = self.home / f"{issue}-{slug}"
+        if path.exists():
+            return path
+        branch = branch_of(issue, slug)
+        self.home.mkdir(parents=True, exist_ok=True)
+        self._git("fetch", "--quiet", "origin", "master")
+        exists = self.run(["git", "-C", str(self.repo_dir), "rev-parse", "--verify", "--quiet",
+                           f"refs/heads/{branch}"], capture_output=True, text=True).returncode == 0
+        if exists:
+            self._git("worktree", "add", str(path), branch)
+        else:
+            self._git("worktree", "add", str(path), "-b", branch, "origin/master")
+        return path
+
+    def agent(self, worktree: Path, issue: int, branch: str, prompt: str, turn_limit: int,
+              timeout: timedelta) -> Tuple[Optional[dict], int]:
+        """Runs headless Claude in the worktree; returns its JSON result (None when there is
+        none) and exit code. The whole output goes to a log beside the worktrees."""
+        env = dict(os.environ,
+                   CODEBITE_EDIT_REQUEST_ISSUE=str(issue),
+                   CODEBITE_EDIT_REQUEST_BRANCH=branch,
+                   CODEBITE_EDIT_REQUEST_RUNNER=str(Path(__file__).resolve()),
+                   CODEBITE_MAIN_CHECKOUT=str(self.repo_dir))
+        command = ["claude", "-p", prompt, "--settings", str(self.settings),
+                   "--max-turns", str(turn_limit), "--output-format", "json",
+                   "--json-schema", json.dumps(OUTCOME_SCHEMA),
+                   "--permission-mode", "auto", "--permission-prompts", "none", "--no-chrome",
+                   "--name", f"edit-request #{issue}"]
+        logs = self.home / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        try:
+            result = self.run(command, cwd=str(worktree), env=env, capture_output=True, text=True,
+                              timeout=timeout.total_seconds())
+        except subprocess.TimeoutExpired:
+            return None, -1
+        (logs / f"{issue}-{stamp}.json").write_text(result.stdout or "")
+        (logs / f"{issue}-{stamp}.stderr").write_text(result.stderr or "")
+        try:
+            return json.loads(result.stdout), result.returncode
+        except ValueError:
+            return None, result.returncode
+
+
+class Ntfy:
+    """Push notifications to the admin's phone. The topic lives outside the repo (as CI keeps its
+    own in a secret); with no topic file there is no push, and the run still succeeds."""
+
+    def __init__(self, topic_file: Path = NTFY_TOPIC_FILE, post: Optional[Callable] = None):
+        self.topic_file = topic_file
+        self.post = post or self._post
+
+    @staticmethod
+    def _post(url: str, data: bytes, headers: Dict[str, str]) -> None:
+        request = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        urllib.request.urlopen(request, timeout=30).close()
+
+    def __call__(self, title: str, message: str, click: str) -> None:
+        topic = self.topic_file.read_text().strip() if self.topic_file.is_file() else ""
+        if not topic:
+            print(f"ntfy: no topic in {self.topic_file}; no push sent")
+            return
+        try:
+            self.post(f"https://ntfy.sh/{topic}", message.encode(),
+                      {"Title": title, "Click": click, "Tags": "pencil2"})
+        except Exception as error:  # a push that fails never fails the run
+            print(f"ntfy: push failed: {error}")
+
+
+Notify = Callable[[str, str, str], None]
+
+
+# ---- Guard: the run's PreToolUse hook -------------------------------------------------------
+
+# What the run may never do, whatever auto mode would allow (docs/adr/0015). The settings file's
+# deny rules say the same; this hook also sees through `cd … &&`, `env …` and the like.
+NEVER = (
+    (r"\bgh\s+pr\s+merge\b|\bgh\s+api\b.*/merge\b|\bgh\s+pr\s+review\b.*--approve",
+     "merging is the admin's"),
+    (r"deploy-prod\.sh|setup-github-app-prod\.sh|cutover-judge0", "production is the admin's"),
+    (r"--production\b", "production Judge0 is never probed from a run"),
+    (r"(^|[\s;&|(`$])(ssh|scp|sftp|mosh)(\s|$)|rsync\b.*\s-e\s*['\"]?ssh", "no SSH from a run"),
+    (r"\bgit\b[^;&|]*\bpush\b[^;&|]*((^|[\s:+])(refs/heads/)?master(\s|$)|--all\b|--mirror\b)",
+     "nothing is pushed to master"),
+    (r"\bgh\s+issue\s+(close|reopen|delete|transfer|lock|unlock|pin|create)\b",
+     "the run only comments on its own issue"),
+    (r"\bgh\s+(repo|secret|variable|release|workflow|ruleset)\b",
+     "the run changes no repository settings"),
+)
+
+
+def refusal(tool: str, tool_input: dict, issue: str, main_checkout: str) -> Optional[str]:
+    """Why the run may not make this tool call, or None. `issue` is the run's own issue number;
+    `main_checkout` the shared checkout it must leave alone."""
+    main = main_checkout.rstrip("/")
+    if tool in ("Edit", "Write", "NotebookEdit", "MultiEdit"):
+        path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+        if main and (path == main or path.startswith(main + "/")):
+            return f"{path} is in the shared main checkout; work in your worktree"
+        return None
+    if tool != "Bash":
+        return None
+    command = str(tool_input.get("command") or "")
+    for pattern, why in NEVER:
+        if re.search(pattern, command):
+            return why
+    for match in re.finditer(r"\bgh\s+issue\s+(?:comment|edit)\s+#?(\S+)", command):
+        if match.group(1) != issue:
+            return f"the run comments on and edits only its own issue, #{issue}"
+    if main and re.search(re.escape(main) + r"(?=[/\s'\";&|)]|$)", command):
+        return f"{main} is the shared main checkout; work in your worktree"
+    return None
+
+
+def guard(stdin: str, env: Dict[str, str]) -> Tuple[int, str]:
+    """The hook's exit code and message: 2 refuses the call and tells the agent why."""
+    call = json.loads(stdin or "{}")
+    why = refusal(call.get("tool_name", ""), call.get("tool_input") or {},
+                  env.get("CODEBITE_EDIT_REQUEST_ISSUE", ""), env.get("CODEBITE_MAIN_CHECKOUT", ""))
+    return (2, f"Refused by the Edit Request runner: {why}.") if why else (0, "")
 
 
 # ---- Acting on a decision --------------------------------------------------------------------
@@ -288,27 +596,125 @@ def rejection_comment(labels: Sequence[str]) -> str:
             "(docs/adr/0015). An admin can add the kind label after reading the issue.")
 
 
-def apply(action: Action, github: GitHub, dry_run: bool) -> None:
-    """Carry out `action`. Only a rejection acts; the rest are printed until their tickets land."""
+def success_comment(pr_url: str) -> str:
+    return (f"The Edit Request runner opened {pr_url} for this request. It waits on your review; "
+            "merging it closes this issue.")
+
+
+def wrong_kind_comment(kind: str, outcome: WrongKind) -> str:
+    fits = ("No kind fits it." if outcome.fits not in KIND_LABELS
+            else f"`{outcome.fits}` would fit.")
+    return (f"Stopped without a PR: this request doesn't fit `{kind}`. {outcome.reason} {fits}\n\n"
+            f"Removed `{kind}` and added `needs-info`. Add the kind label that fits to send it "
+            "again.")
+
+
+def failure_comment(outcome: Failure, worktree: str) -> str:
+    text = f"The Edit Request runner stopped without a PR: {outcome.reason.rstrip('.')}."
+    if outcome.failures:
+        failures = outcome.failures
+        if len(failures) > COMMENT_LIMIT:
+            failures = failures[:COMMENT_LIMIT] + "\n…"
+        text += f"\n\n```\n{failures}\n```"
+    return (text + f"\n\nIts worktree is kept ({worktree}). Taking `ready-for-human` off queues "
+            "the request again, and the next run carries on in that worktree.")
+
+
+def finish(issue: int, kind: str, outcome: Outcome, github: GitHub, notify: Notify,
+           worktree: str) -> None:
+    """Report a finished claim on its issue: always lifts the lock."""
+    if isinstance(outcome, Success):
+        github.comment(issue, success_comment(outcome.pr_url))
+        github.remove_label(issue, LOCK)
+        github.add_label(issue, READY)
+        notify(f"Edit Request #{issue} is ready", f"#{issue} ({kind_name(kind)}): its PR waits "
+               "on your review.", outcome.pr_url)
+    elif isinstance(outcome, WrongKind):
+        github.comment(issue, wrong_kind_comment(kind, outcome))
+        github.remove_label(issue, kind)
+        github.add_label(issue, NEEDS_INFO)
+        github.remove_label(issue, LOCK)
+    else:
+        github.comment(issue, failure_comment(outcome, worktree))
+        github.add_label(issue, FOR_HUMAN)
+        github.remove_label(issue, LOCK)
+    print(f"#{issue}: {type(outcome).__name__}")
+
+
+def carry_out(claim: Claim, github: GitHub, work: Work, config: Config = CONFIG,
+              briefs: Path = BRIEFS, request_brief: Path = REQUEST_BRIEF) -> Tuple[Outcome, str]:
+    """Do the claimed request; returns its outcome and where its worktree is."""
+    title, body = github.request(claim.issue)
+    slug = slug_of(title, body)
+    if slug is None:
+        return Failure("the issue names no problem slug (its Problem field or its title)"), "none"
+    branch = branch_of(claim.issue, slug)
+    path = work.worktree(claim.issue, slug)
+    turn_limit = config.turn_limits[claim.kind]
+    prompt = prompt_for(claim.issue, claim.kind, slug, branch, path, title, body,
+                        brief_path(claim.kind, briefs).read_text(), request_brief.read_text())
+    timeout = config.stale_lock - timedelta(minutes=10)
+    result, exit_code = work.agent(path, claim.issue, branch, prompt, turn_limit, timeout)
+    if result is None and exit_code == -1:
+        return Failure(f"the agent ran past {timeout} and was stopped"), str(path)
+    if result is not None:
+        print(f"#{claim.issue}: {result.get('num_turns')} of {turn_limit} turns, "
+              f"${result.get('total_cost_usd', 0):.2f}")
+    outcome = outcome_of(result, exit_code, turn_limit)
+    if isinstance(outcome, Success):
+        outcome = check_pr(github.open_pr(branch), claim.issue, branch)
+    return outcome, str(path)
+
+
+def stale_lock_failure(config: Config = CONFIG) -> Failure:
+    hours = config.stale_lock.total_seconds() / 3600
+    return Failure(f"its `{LOCK}` lock is older than {hours:g} hours, so the run that held it "
+                   "crashed or never finished")
+
+
+def apply(action: Action, github: GitHub, dry_run: bool, work: Optional[Work] = None,
+          notify: Optional[Notify] = None, config: Config = CONFIG, briefs: Path = BRIEFS,
+          request_brief: Path = REQUEST_BRIEF) -> None:
+    """Carry out `action`. A claim locks the issue, runs the agent and reports how it went; a
+    stale lock is reported as a failed run. `cap_reached` is only printed."""
     print(("dry run: " if dry_run else "") + action.describe())
     if dry_run:
         return
+    work = work or Work()
+    notify = notify or Ntfy()
     if isinstance(action, RejectUnapproved):
         for name in action.labels:
             github.remove_label(action.issue, name)
         github.comment(action.issue, rejection_comment(action.labels))
+    elif isinstance(action, FailStaleLock):
+        finish(action.issue, "", stale_lock_failure(config), github, notify,
+               f"under `{WORKTREES}`, if the run made one")
+    elif isinstance(action, Claim):
+        github.add_label(action.issue, LOCK)
+        try:
+            outcome, worktree = carry_out(action, github, work, config, briefs, request_brief)
+        except Exception as error:  # the lock never outlives the run that took it
+            outcome, worktree = Failure(f"the runner crashed: {error}"), "if one was made"
+        finish(action.issue, action.kind, outcome, github, notify, worktree)
 
 
 def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the action, change nothing")
     parser.add_argument("--repo", default=REPO)
+    parser.add_argument("--guard", action="store_true",
+                        help="act as the run's PreToolUse hook: read the call on stdin")
     args = parser.parse_args(argv)
+    if args.guard:
+        code, message = guard(sys.stdin.read(), dict(os.environ))
+        if message:
+            print(message, file=sys.stderr)
+        return code
     github = GitHub(run_gh, args.repo)
     now = datetime.now(timezone.utc)
     try:
         snapshot = github.snapshot(now)
-        apply(decide(snapshot, now), github, args.dry_run)
+        apply(decide(snapshot, now, briefed=briefed_kinds()), github, args.dry_run)
     except GhError as error:
         print(f"edit-request-runner: {error}", file=sys.stderr)
         return 2

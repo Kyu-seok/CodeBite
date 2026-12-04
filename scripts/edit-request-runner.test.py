@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
@@ -140,6 +141,24 @@ class Decide(unittest.TestCase):
             (issue(2, "edit-request", "edit:diagram", "agent-working", locked_hours_ago=1),), 0)
         self.assertEqual(runner.decide(locked, NOW, config), runner.FailStaleLock(2))
 
+    def test_a_kind_without_a_brief_is_not_claimed_and_stays_queued(self):
+        snapshot = runner.Snapshot((issue(1, "edit-request", "edit:walkthrough", hours_old=9),
+                                    issue(2, "edit-request", "edit:diagram", hours_old=1)), 0)
+        briefed = frozenset({"edit:diagram"})
+        self.assertEqual(runner.decide(snapshot, NOW, briefed=briefed), runner.Claim(2, "edit:diagram"))
+        only_unbriefed = runner.Snapshot(snapshot.issues[:1], 0)
+        self.assertEqual(runner.decide(only_unbriefed, NOW, briefed=briefed), runner.Idle())
+        capped = runner.Snapshot(snapshot.issues, 10)
+        self.assertEqual(runner.decide(capped, NOW, briefed=briefed), runner.CapReached((2,)))
+
+    def test_a_kind_is_briefed_when_its_brief_file_exists(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "diagram.md").write_text("brief")
+            self.assertEqual(runner.briefed_kinds(Path(d)), frozenset({"edit:diagram"}))
+
+    def test_the_diagram_kind_has_a_brief_in_the_repo(self):
+        self.assertIn("edit:diagram", runner.briefed_kinds())
+
     def test_every_kind_has_a_turn_limit(self):
         self.assertEqual(set(runner.CONFIG.turn_limits), set(runner.KIND_LABELS))
 
@@ -186,11 +205,35 @@ TIMELINES = {
 PERMISSIONS = {ADMIN: "admin", STRANGER: "read"}
 
 
+FORM_BODY = """### Kind
+
+Diagram
+
+### Description
+
+Draw example 1's grid.
+
+### Example
+
+1
+
+### Problem
+
+island-count
+
+### Title
+
+Island Count
+"""
+
+
 class FakeGh:
     """Answers `gh` calls from the recorded JSON above and logs every call."""
 
-    def __init__(self):
+    def __init__(self, request=None, prs=()):
         self.calls = []
+        self.request = request or {"title": "[Edit request] two-sum: Diagram", "body": FORM_BODY}
+        self.prs = list(prs)
 
     def __call__(self, args):
         self.calls.append(list(args))
@@ -205,6 +248,10 @@ class FakeGh:
             return json.dumps({"permission": PERMISSIONS[login]})
         if args[:2] in (["issue", "edit"], ["issue", "comment"]):
             return ""
+        if args[:2] == ["issue", "view"]:
+            return json.dumps(self.request)
+        if args[:2] == ["pr", "list"]:
+            return json.dumps(self.prs)
         raise AssertionError(f"unexpected gh call: {args}")
 
 
@@ -243,37 +290,283 @@ class Adapter(unittest.TestCase):
         self.assertEqual(runner.decide(self.snapshot, NOW), runner.Idle())
 
 
+class FakeWork:
+    """Stands in for the worktree and the headless run: returns a canned `claude -p` result."""
+
+    def __init__(self, result=None, exit_code=0, crash=None):
+        self.result, self.exit_code, self.crash = result, exit_code, crash
+        self.runs = []
+
+    def worktree(self, issue, slug):
+        if self.crash:
+            raise self.crash
+        return Path(f"/wt/{issue}-{slug}")
+
+    def agent(self, worktree, issue, branch, prompt, turn_limit, timeout):
+        self.runs.append({"worktree": worktree, "branch": branch, "prompt": prompt,
+                          "turn_limit": turn_limit})
+        return self.result, self.exit_code
+
+
+def answer(**structured):
+    return {"type": "result", "subtype": "success", "is_error": False, "num_turns": 40,
+            "total_cost_usd": 3.5, "structured_output": structured}
+
+
+BRANCH = "edit/7-island-count"
+PR = {"url": "https://github.com/Kyu-seok/CodeBite/pull/900", "body": "Closes #7\n\n## Evidence"}
+
+
+def labels_changed(calls, number):
+    """Each label added (+) or removed (-) on the issue, in order."""
+    changes = []
+    for call in calls:
+        if call[:3] == ["issue", "edit", str(number)]:
+            flag, name = call[-2], call[-1]
+            changes.append(("+" if flag == "--add-label" else "-") + name)
+    return changes
+
+
+def comments(calls, number):
+    return [c[c.index("--body") + 1] for c in calls if c[:3] == ["issue", "comment", str(number)]]
+
+
 class Apply(unittest.TestCase):
-    def run_action(self, action, dry_run):
-        gh = FakeGh()
+    def run_action(self, action, dry_run=False, gh=None, work=None):
+        gh = gh or FakeGh()
+        self.work = work or FakeWork()
+        self.pushes = []
         out = io.StringIO()
         with redirect_stdout(out):
-            runner.apply(action, runner.GitHub(gh, "Kyu-seok/CodeBite"), dry_run=dry_run)
+            runner.apply(action, runner.GitHub(gh, "Kyu-seok/CodeBite"), dry_run=dry_run,
+                         work=self.work, notify=lambda *push: self.pushes.append(push))
         return gh.calls, out.getvalue()
 
     def test_a_rejection_removes_the_kind_label_and_says_why(self):
-        calls, out = self.run_action(runner.RejectUnapproved(61, ("edit:diagram",)), dry_run=False)
+        calls, out = self.run_action(runner.RejectUnapproved(61, ("edit:diagram",)))
         self.assertIn(["issue", "edit", "61", "--repo", "Kyu-seok/CodeBite",
                        "--remove-label", "edit:diagram"], calls)
-        comment = next(c for c in calls if c[:2] == ["issue", "comment"])
-        body = comment[comment.index("--body") + 1]
+        [body] = comments(calls, 61)
         self.assertIn("write access", body)
         self.assertIn("edit:diagram", body)
         self.assertIn("reject_unapproved #61", out)
 
     def test_a_dry_run_changes_nothing(self):
-        calls, out = self.run_action(runner.RejectUnapproved(61, ("edit:diagram",)), dry_run=True)
-        self.assertEqual(calls, [])
-        self.assertIn("reject_unapproved #61", out)
+        for action in (runner.RejectUnapproved(61, ("edit:diagram",)), runner.Claim(7, "edit:diagram"),
+                       runner.FailStaleLock(3)):
+            calls, out = self.run_action(action, dry_run=True)
+            self.assertEqual(calls, [])
+            self.assertEqual(self.work.runs, [])
+            self.assertIn("dry run: " + action.describe(), out)
 
-    def test_every_other_action_is_only_printed(self):
-        for action, text in [(runner.Idle(), "idle"),
-                             (runner.Claim(7, "edit:diagram"), "claim #7 edit:diagram"),
-                             (runner.FailStaleLock(3), "fail_stale_lock #3"),
-                             (runner.CapReached((1, 2)), "cap_reached #1 #2")]:
-            calls, out = self.run_action(action, dry_run=False)
+    def test_idle_and_the_cap_are_only_printed(self):
+        for action, text in [(runner.Idle(), "idle"), (runner.CapReached((1, 2)), "cap_reached #1 #2")]:
+            calls, out = self.run_action(action)
             self.assertEqual(calls, [], action)
             self.assertIn(text, out)
+
+    def test_a_claim_locks_the_issue_then_runs_in_its_own_branch_with_the_kinds_limit_and_brief(self):
+        gh = FakeGh(prs=[PR])
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=gh,
+                                   work=FakeWork(answer(outcome="success", reason="drawn")))
+        self.assertEqual(labels_changed(calls, 7)[0], "+agent-working")
+        [run] = self.work.runs
+        self.assertEqual(run["branch"], BRANCH)
+        self.assertEqual(run["worktree"], Path("/wt/7-island-count"))
+        self.assertEqual(run["turn_limit"], runner.CONFIG.turn_limits["edit:diagram"])
+        self.assertIn(".claude/skills/add-diagram/SKILL.md", run["prompt"])
+        self.assertIn("Draw example 1's grid.", run["prompt"])
+        self.assertIn("Closes #7", run["prompt"])
+        self.assertNotIn("$slug", run["prompt"])
+
+    def test_success_links_the_pr_marks_the_issue_ready_and_pushes_the_link(self):
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=FakeGh(prs=[PR]),
+                                   work=FakeWork(answer(outcome="success", reason="drawn")))
+        self.assertEqual(labels_changed(calls, 7),
+                         ["+agent-working", "-agent-working", "+edit-request:ready"])
+        [body] = comments(calls, 7)
+        self.assertIn(PR["url"], body)
+        [(title, message, click)] = self.pushes
+        self.assertEqual(click, PR["url"])
+        self.assertIn("#7", title)
+
+    def test_a_success_without_an_open_pr_is_a_failure(self):
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=FakeGh(prs=[]),
+                                   work=FakeWork(answer(outcome="success", reason="drawn")))
+        self.assertEqual(labels_changed(calls, 7),
+                         ["+agent-working", "+ready-for-human", "-agent-working"])
+        self.assertIn(BRANCH, comments(calls, 7)[0])
+        self.assertEqual(self.pushes, [])
+
+    def test_a_pr_that_doesnt_close_the_issue_is_a_failure(self):
+        pr = dict(PR, body="Adds a Diagram.")
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=FakeGh(prs=[pr]),
+                                   work=FakeWork(answer(outcome="success", reason="drawn")))
+        self.assertIn("+ready-for-human", labels_changed(calls, 7))
+        self.assertIn("Closes #7", comments(calls, 7)[0])
+
+    def test_wrong_kind_swaps_the_kind_label_for_needs_info_and_names_the_fitting_kind(self):
+        result = answer(outcome="wrong_kind", fits="edit:restatement",
+                        reason="The input is a 1D array, which the skill never draws.")
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=FakeGh(prs=[PR]),
+                                   work=FakeWork(result))
+        self.assertEqual(labels_changed(calls, 7),
+                         ["+agent-working", "-edit:diagram", "+needs-info", "-agent-working"])
+        [body] = comments(calls, 7)
+        self.assertIn("`edit:restatement` would fit", body)
+        self.assertIn("1D array", body)
+        self.assertNotIn("pull/", body)
+        self.assertEqual(self.pushes, [])
+
+    def test_a_failure_quotes_the_failing_tests_hands_over_and_keeps_the_worktree(self):
+        failures = "DiagramsMatchExamplesTest > island-count Example 1\n  expected [[1,0]] but was [[0,1]]"
+        result = answer(outcome="failure", reason="DiagramsMatchExamplesTest stays red.",
+                        failures=failures)
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), work=FakeWork(result))
+        self.assertEqual(labels_changed(calls, 7),
+                         ["+agent-working", "+ready-for-human", "-agent-working"])
+        [body] = comments(calls, 7)
+        self.assertIn(failures, body)
+        self.assertIn("/wt/7-island-count", body)
+        self.assertEqual(self.pushes, [])
+
+    def test_a_turn_limit_is_a_failure(self):
+        result = {"type": "result", "subtype": "error_max_turns", "is_error": True, "num_turns": 151}
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), work=FakeWork(result))
+        self.assertIn("+ready-for-human", labels_changed(calls, 7))
+        self.assertIn("turn limit (", comments(calls, 7)[0])
+
+    def test_a_crash_is_a_failure_and_lifts_the_lock(self):
+        for work in (FakeWork(None, exit_code=1),
+                     FakeWork(crash=RuntimeError("git worktree add: already exists"))):
+            calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), work=work)
+            self.assertEqual(labels_changed(calls, 7),
+                             ["+agent-working", "+ready-for-human", "-agent-working"])
+            self.assertIn("crashed", comments(calls, 7)[0])
+
+    def test_an_issue_naming_no_problem_is_a_failure_without_a_run(self):
+        gh = FakeGh(request={"title": "Fix something", "body": "### Description\n\nIt's wrong."})
+        calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=gh)
+        self.assertEqual(self.work.runs, [])
+        self.assertIn("+ready-for-human", labels_changed(calls, 7))
+
+    def test_a_stale_lock_is_reported_as_a_failed_run(self):
+        calls, _ = self.run_action(runner.FailStaleLock(3))
+        self.assertEqual(labels_changed(calls, 3), ["+ready-for-human", "-agent-working"])
+        [body] = comments(calls, 3)
+        self.assertIn("3 hours", body)
+        self.assertEqual(self.work.runs, [])
+        self.assertEqual(self.pushes, [])
+
+
+class Request(unittest.TestCase):
+    def test_the_slug_comes_from_the_forms_problem_field(self):
+        self.assertEqual(runner.slug_of("[Edit request] x: Diagram", FORM_BODY), "island-count")
+
+    def test_a_problem_page_url_gives_its_slug(self):
+        body = "### Problem\n\nhttps://code-bite.com/problems/two-sum/\n"
+        self.assertEqual(runner.slug_of("", body), "two-sum")
+
+    def test_without_the_field_the_title_gives_it(self):
+        self.assertEqual(runner.slug_of("[Edit request] two-sum: Restatement", "free text"), "two-sum")
+
+    def test_no_slug_or_an_odd_one_is_none(self):
+        self.assertIsNone(runner.slug_of("Something", "### Problem\n\n_No response_\n"))
+        self.assertIsNone(runner.slug_of("Something", "### Problem\n\n../../etc\n"))
+
+
+class Notify(unittest.TestCase):
+    def test_with_no_topic_file_there_is_no_push_and_it_says_so(self):
+        posts = []
+        out = io.StringIO()
+        with redirect_stdout(out):
+            runner.Ntfy(Path("/nonexistent/ntfy-topic"), post=lambda *a: posts.append(a))("t", "m", "u")
+        self.assertEqual(posts, [])
+        self.assertIn("no push", out.getvalue())
+
+    def test_the_push_goes_to_the_topic_with_the_link_to_tap(self):
+        posts = []
+        with tempfile.TemporaryDirectory() as d:
+            topic = Path(d, "ntfy-topic")
+            topic.write_text("secret-topic\n")
+            runner.Ntfy(topic, post=lambda *a: posts.append(a))("Ready", "msg", "https://x/pull/1")
+        [(url, data, headers)] = posts
+        self.assertEqual(url, "https://ntfy.sh/secret-topic")
+        self.assertEqual(headers["Click"], "https://x/pull/1")
+
+    def test_a_failed_push_doesnt_fail_the_run(self):
+        def post(*_):
+            raise OSError("offline")
+        with tempfile.TemporaryDirectory() as d:
+            topic = Path(d, "t")
+            topic.write_text("x")
+            with redirect_stdout(io.StringIO()):
+                runner.Ntfy(topic, post=post)("t", "m", "u")
+
+
+def refusal(command=None, tool="Bash", **tool_input):
+    if command is not None:
+        tool_input["command"] = command
+    return runner.refusal(tool, tool_input, "7", "/Users/me/Work/CodeBite")
+
+
+class Guard(unittest.TestCase):
+    def test_what_a_run_may_never_do_is_refused(self):
+        for command in ["gh pr merge 900 --squash",
+                        "cd x && gh pr merge 900",
+                        "gh api -X PUT repos/Kyu-seok/CodeBite/pulls/900/merge",
+                        "scripts/deploy-prod.sh abc push",
+                        "JUDGE0_URL=x scripts/judge-probe.sh java A.java --production",
+                        "ssh codebite 'docker ps'",
+                        "env FOO=1 scp a host:b",
+                        "git push origin master",
+                        "git push origin HEAD:master",
+                        "git push --force origin +master",
+                        "git push origin HEAD:refs/heads/master",
+                        "git push --all origin",
+                        "gh issue close 7",
+                        "gh issue comment 12 --body hi",
+                        "gh issue edit 12 --add-label x",
+                        "git -C /Users/me/Work/CodeBite switch -c x",
+                        "cd /Users/me/Work/CodeBite && git commit -m x"]:
+            self.assertIsNotNone(refusal(command), command)
+
+    def test_what_a_run_does_is_allowed(self):
+        for command in ["git push -u origin edit/7-island-count",
+                        "git push -u origin edit/7-master-theorem",
+                        "git push origin HEAD:pr-assets",
+                        "git fetch origin master && git rebase origin/master",
+                        "gh pr create --title 'Diagram for island-count' --body-file b.md",
+                        "gh issue comment 7 --body 'working on it'",
+                        "scripts/dev-branch-servers.sh start --wait --detach",
+                        "scripts/gradle-test.sh :backend:test --tests '*DiagramsMatchExamplesTest'",
+                        "ls /Users/me/Work/CodeBite-other",
+                        "git worktree add ~/.cache/edit-requests/pr-assets-7 origin/pr-assets --detach"]:
+            self.assertIsNone(refusal(command), command)
+
+    def test_files_in_the_main_checkout_are_never_written(self):
+        self.assertIsNotNone(refusal(tool="Edit", file_path="/Users/me/Work/CodeBite/GLOSSARY.md"))
+        self.assertIsNone(refusal(tool="Write", file_path="/Users/me/.cache/edit-requests/7-x/a.java"))
+        self.assertIsNone(refusal(tool="Read", file_path="/Users/me/Work/CodeBite/GLOSSARY.md"))
+
+    def test_the_hook_exits_2_with_the_reason(self):
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": "gh pr merge 1"}})
+        code, message = runner.guard(call, {"CODEBITE_EDIT_REQUEST_ISSUE": "7"})
+        self.assertEqual(code, 2)
+        self.assertIn("merging", message)
+        self.assertEqual(runner.guard(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}),
+                                      {}), (0, ""))
+
+
+class Settings(unittest.TestCase):
+    def test_the_runner_settings_deny_what_the_guard_refuses_and_run_the_guard(self):
+        settings = json.loads(runner.SETTINGS.read_text())
+        deny = settings["permissions"]["deny"]
+        for rule in ("Bash(gh pr merge:*)", "Bash(*deploy-prod.sh*)", "Bash(*--production*)",
+                     "Bash(ssh:*)", "Bash(git push* master*)"):
+            self.assertIn(rule, deny)
+        [entry] = settings["hooks"]["PreToolUse"]
+        self.assertIn("--guard", entry["hooks"][0]["command"])
 
 
 if __name__ == "__main__":
