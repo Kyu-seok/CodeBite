@@ -77,6 +77,9 @@ if touches_scripts; then
   else
     echo "pre-commit: shellcheck not installed, skipping (CI still runs it)"
   fi
+  # A script test calling a macOS-only tool (plutil, launchctl ...) that CI's ubuntu-latest lacks.
+  echo "pre-commit: script portability"
+  scripts/check-script-portability.sh
   # A helper copied from one Walkthrough tracer into another instead of moved into codebite.py.
   echo "pre-commit: tracer helpers"
   python3 -I scripts/check-tracer-helpers.py

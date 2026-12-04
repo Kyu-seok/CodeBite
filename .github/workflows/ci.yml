@@ -64,6 +64,7 @@ jobs:
         with:
           fetch-depth: 0  # the commit-subject step reads every commit since master
       - run: scripts/check-shell.sh
+      - run: scripts/check-script-portability.sh
       # The commit-msg hook's 72-character subject limit over the commits a PR or an integration push
       # adds, since --no-verify skips the hook. Not on master: its commits are squash-merged PR titles.
       - name: Commit subjects

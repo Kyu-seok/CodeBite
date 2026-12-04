@@ -4,6 +4,7 @@
 #   scripts/merge-ticket.sh [--refresh] <branch> <title> [<branch> <title> ...]
 #   scripts/merge-ticket.sh --fixes-red <branch> <title>
 #   scripts/merge-ticket.sh --checks-and-push <integration branch>
+#   scripts/merge-ticket.sh [--refresh | --fixes-red] --log <state dir> <what changed> <owed or -> <branch> <title>
 #
 # For each branch in order, it takes origin/<branch> when that exists, else the local branch, and
 # merges it with --no-ff and the attribution trailer (MERGE_TICKET_TRAILER overrides it). It refuses
@@ -63,6 +64,16 @@
 # always runs the checks (never the skip above: the fix shows it works before it lands) and pushes
 # only when they pass. On a tip that isn't red (green, pending or no run) it is a usage error and
 # merges nothing.
+#
+# --log records a single-branch merge (plain, --refresh or --fixes-red) once it has landed: after the
+# merge's own push succeeds (or the merged copy's, below), it appends
+# `<tickets>|<branch>|<what changed>|<owed>` to <state dir>/merge-log.md, scripts/integration-pr-body.sh's
+# format, then runs that script for the integration branch with the batch's tickets (the numbers of
+# <state dir>/tickets/<n>.json, else the log's). The ticket number comes from the branch name
+# (`ticket/<n>-...`), `review` for a review-fix branch (`ticket/review...`). It refuses (exit 2, nothing
+# merged) a second branch, a field holding `|` or a newline, a branch named neither way and a missing
+# state directory. A refusal, a conflict or a failed check writes nothing; a failed PR-body run after
+# the push is named with its rerun.
 #
 # The --checks-and-push form merges nothing: it runs the checks below on HEAD and pushes it to
 # <integration branch> when they pass. It is the rerun after a failed check that turned out flaky:
@@ -386,15 +397,99 @@ merge_one() {
   fi
 }
 
+# The merge log's first field for branch $1: its ticket number, `review`, or nothing.
+log_tickets() {
+  if [[ "$1" =~ ^ticket/([0-9]+)(-|$) ]]; then
+    echo "${BASH_REMATCH[1]}"
+  elif [[ "$1" =~ ^ticket/review([-_/]|$) ]]; then
+    echo review
+  fi
+}
+
+# Why --log can't record a merge of branch $1 into state directory $2 with fields $3 and $4, or
+# nothing. $5 is how many branches the call merges.
+log_refusal() {
+  local branch=$1 state=$2 what=$3 owed=$4 branches=$5
+  if (( branches != 1 )); then
+    echo "--log records one branch's merge; merge one branch per call"
+  elif [[ ! -d "$state" ]]; then
+    echo "--log: no state directory $state"
+  elif [[ "$what$owed" == *'|'* || "$what$owed" == *$'\n'* ]]; then
+    echo "--log: a merge-log field cannot contain | or a newline"
+  elif [[ -z "$what" || -z "$owed" ]]; then
+    echo "--log: <what changed> and <owed or -> must not be empty"
+  elif [[ -z "$(log_tickets "$branch")" ]]; then
+    echo "--log: $branch names no ticket: expected ticket/<n>-... or ticket/review..."
+  fi
+}
+
+# The batch's ticket numbers for state directory $1, one per line: its tickets/<n>.json files, else
+# the numbers its merge log names.
+batch_tickets() {
+  local nums
+  nums=$(find "$1/tickets" -maxdepth 1 -name '*.json' 2>/dev/null | sed 's|.*/||; s|\.json$||' | grep -E '^[0-9]+$' | sort -n) || true
+  if [[ -z "$nums" && -f "$1/merge-log.md" ]]; then
+    nums=$(cut -d'|' -f1 "$1/merge-log.md" | tr ' ' '\n' | tr -d '#\r' | grep -E '^[0-9]+$' | sort -nu) || true
+  fi
+  [[ -z "$nums" ]] || echo "$nums"
+}
+
+# Runs scripts/integration-pr-body.sh with arguments $@.
+run_pr_body() {
+  "$merge_ticket_dir/integration-pr-body.sh" "$@"
+}
+
+# Rewrites integration branch $1's PR body from state directory $2 and the batch's tickets.
+rebuild_pr_body() {
+  local tickets=() t
+  while IFS= read -r t; do tickets+=("$t"); done < <(batch_tickets "$2")
+  (( ${#tickets[@]} )) || { echo "merge-ticket: no tickets in $2 to rebuild the PR body with" >&2; return 1; }
+  run_pr_body "$1" "$2" "${tickets[@]}"
+}
+
+# Records the landed merge of branch $2 into integration branch $1: the merge-log line in state
+# directory $3 with fields $4 and $5, then the PR body.
+log_merge() {
+  local current=$1 branch=$2 state=$3 what=$4 owed=$5
+  printf '%s|%s|%s|%s\n' "$(log_tickets "$branch")" "$branch" "$what" "$owed" >> "$state/merge-log.md" || {
+    echo "merge-ticket: pushed, but could not append to $state/merge-log.md" >&2
+    return 1
+  }
+  echo "merge-ticket: logged $branch in $state/merge-log.md"
+  rebuild_pr_body "$current" "$state" || {
+    echo "merge-ticket: pushed and logged, but the PR body was not rebuilt; rerun scripts/integration-pr-body.sh $current $state <ticket>..." >&2
+    return 1
+  }
+}
+
 # Merges each <branch> <title> pair in order, then checks and pushes once. A leading --refresh
 # first brings each branch that lacks HEAD up to it; a leading --fixes-red merges its one branch only
-# onto a red tip, and never skips the checks.
+# onto a red tip, and never skips the checks; --log records the one merge once its push has landed.
 merge_ticket() {
   local current start all_contain_head=yes ref contains_head red refresh=no fixes_red=no note=
-  case "${1:-}" in
-    --refresh) refresh=yes; shift ;;
-    --fixes-red) fixes_red=yes; shift ;;
-  esac
+  local log=no log_state='' log_what='' log_owed='' log_branch refusal
+  while :; do
+    case "${1:-}" in
+      --refresh) refresh=yes; shift ;;
+      --fixes-red) fixes_red=yes; shift ;;
+      --log)
+        if (( $# < 4 )); then
+          echo "usage: scripts/merge-ticket.sh [--refresh | --fixes-red] --log <state dir> <what changed> <owed or -> <branch> <title>" >&2
+          return 2
+        fi
+        log=yes log_state=$2 log_what=$3 log_owed=$4
+        shift 4 ;;
+      *) break ;;
+    esac
+  done
+  log_branch=${1:-}
+  if [[ "$log" == yes ]]; then
+    refusal=$(log_refusal "$log_branch" "$log_state" "$log_what" "$log_owed" $(( $# / 2 )))
+    if [[ -n "$refusal" ]]; then
+      echo "merge-ticket: $refusal; nothing merged" >&2
+      return 2
+    fi
+  fi
   current=$(git branch --show-current)
   start=$(git rev-parse HEAD)
   [[ -z "$current" || "$current" == master ]] || integration_branch_warning "$current" >&2
@@ -422,13 +517,14 @@ merge_ticket() {
   done
 
   if [[ "$all_contain_head" == yes && "$fixes_red" == no ]] && ci_checks_pushes "$current"; then
-    push_checked_by_ci "$current" "$ref"
+    push_checked_by_ci "$current" "$ref" || return
   elif git diff --name-only "$start" HEAD | grep -qx scripts/merge-ticket.sh; then
     echo "merge-ticket: the merge changes merge-ticket.sh; its merged copy runs the checks"
-    run_merged_copy "$current"
+    run_merged_copy "$current" || return
   else
-    check_and_push "$current"
+    check_and_push "$current" || return
   fi
+  [[ "$log" == no ]] || log_merge "$current" "$log_branch" "$log_state" "$log_what" "$log_owed"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
@@ -437,12 +533,23 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     check_and_push "$2"
     exit
   fi
-  if [[ "${1:-}" == --fixes-red && $# -ne 3 ]]; then
+  pairs=$# fixes_red=no log_usage=no
+  for (( i = 1; i <= $#; i++ )); do
+    case "${!i}" in
+      --refresh) pairs=$(( pairs - 1 )) ;;
+      --fixes-red) pairs=$(( pairs - 1 )) fixes_red=yes ;;
+      --log) pairs=$(( pairs - 4 )) log_usage=yes; i=$(( i + 3 )) ;;
+      *) break ;;
+    esac
+  done
+  if [[ "$log_usage" == yes ]] && (( pairs != 2 )); then
+    echo "usage: scripts/merge-ticket.sh [--refresh | --fixes-red] --log <state dir> <what changed> <owed or -> <branch> <title>" >&2
+    exit 2
+  fi
+  if [[ "$fixes_red" == yes ]] && (( pairs != 2 )); then
     echo "usage: scripts/merge-ticket.sh --fixes-red <branch> <title>" >&2
     exit 2
   fi
-  pairs=$#
-  [[ "${1:-}" == --refresh || "${1:-}" == --fixes-red ]] && pairs=$(( $# - 1 ))
   if (( pairs < 2 || pairs % 2 != 0 )); then
     echo "usage: scripts/merge-ticket.sh [--refresh] <branch> <title> [<branch> <title> ...]" >&2
     echo "       scripts/merge-ticket.sh --checks-and-push <integration branch>" >&2
