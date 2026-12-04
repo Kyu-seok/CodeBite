@@ -109,6 +109,8 @@ class DiagramsMatchExamplesTest {
             // Weighted links; the picture leaves out the weights.
             Map.entry("cheapest-courier-route", derivedEdges(true, DiagramsMatchExamplesTest::edges)),
             Map.entry("guild-chat-relay", derivedEdges(true, DiagramsMatchExamplesTest::edges)),
+            // A parent array: an edge from each task's parent to it.
+            Map.entry("count-task-orderings", derivedEdges(true, DiagramsMatchExamplesTest::parentEdges)),
             // Points, any two of which a hose can join.
             Map.entry("connect-water-bowls", derivedEdges(false, points -> everyPair(points.size()))),
             // Emails shortened to fit the node circles; the second Maya stands alone.
@@ -193,6 +195,8 @@ class DiagramsMatchExamplesTest {
             "n-queens | 1 | Input: n = 2\\nOutput: [[\"Q.\",\".Q\"],[\".Q\",\"Q.\"]] | cells: [[\"Q\",\".\"],[\"Q\",\".\"]]",
             // A derived graph drawn directed.
             "snapshot-town-map | 1 | Input: adjList = [[2],[1]] | edges: [[1,2]]\\ndirected: true",
+            // A parent array's edges drawn child to parent.
+            "count-task-orderings | 1 | Input: parent = [-1,0] | edges: [[1,0]]\\ndirected: true",
     })
     void aWrongDiagramIsCaught(String slug, int number, String codeBlock, String body) throws Exception {
         assertNotNull(mismatchOf(slug, number, codeBlock.replace("\\n", "\n"), body.replace("\\n", "\n")));
@@ -432,6 +436,16 @@ class DiagramsMatchExamplesTest {
     private static Set<Edge> edges(JsonNode pairs) {
         Set<Edge> edges = new HashSet<>();
         for (JsonNode pair : pairs) edges.add(new Edge(pair.get(0).asText(), pair.get(1).asText()));
+        return edges;
+    }
+
+    /** One edge from each entry's parent to its index; the root's -1 has none. */
+    private static Set<Edge> parentEdges(JsonNode parents) {
+        Set<Edge> edges = new HashSet<>();
+        for (int child = 0; child < parents.size(); child++) {
+            int parent = parents.get(child).asInt();
+            if (parent >= 0) edges.add(new Edge(String.valueOf(parent), String.valueOf(child)));
+        }
         return edges;
     }
 
