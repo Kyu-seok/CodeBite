@@ -7,9 +7,12 @@ Run: python3 -I scripts/edit-request-runner.test.py
 import importlib.util
 import io
 import json
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -230,10 +233,11 @@ Island Count
 class FakeGh:
     """Answers `gh` calls from the recorded JSON above and logs every call."""
 
-    def __init__(self, request=None, prs=()):
+    def __init__(self, request=None, prs=(), comments=None):
         self.calls = []
         self.request = request or {"title": "[Edit request] two-sum: Diagram", "body": FORM_BODY}
         self.prs = list(prs)
+        self.comments = comments or {}  # issue -> [(created_at, body)]
 
     def __call__(self, args):
         self.calls.append(list(args))
@@ -243,6 +247,14 @@ class FakeGh:
         if args[0] == "api" and "/timeline" in args[-1]:
             number = int(args[-1].split("/issues/")[1].split("/")[0])
             return json.dumps([TIMELINES[number]])  # --paginate --slurp: a list of pages
+        if args[0] == "api" and "/comments" in args[-1]:
+            path, _, query = args[-1].partition("?since=")
+            number = int(path.split("/issues/")[1].split("/")[0])
+            since = runner.parse_time(query) if query else None
+            page = [{"created_at": at, "updated_at": at, "body": body}
+                    for at, body in self.comments.get(number, [])
+                    if since is None or runner.parse_time(at) >= since]
+            return json.dumps([page])  # --paginate --slurp
         if args[0] == "api" and "/permission" in args[-1]:
             login = args[-1].split("/collaborators/")[1].split("/")[0]
             return json.dumps({"permission": PERMISSIONS[login]})
@@ -332,14 +344,14 @@ def comments(calls, number):
 
 
 class Apply(unittest.TestCase):
-    def run_action(self, action, dry_run=False, gh=None, work=None):
+    def run_action(self, action, dry_run=False, gh=None, work=None, now=NOW):
         gh = gh or FakeGh()
         self.work = work or FakeWork()
         self.pushes = []
         out = io.StringIO()
         with redirect_stdout(out):
             runner.apply(action, runner.GitHub(gh, "Kyu-seok/CodeBite"), dry_run=dry_run,
-                         work=self.work, notify=lambda *push: self.pushes.append(push))
+                         work=self.work, notify=lambda *push: self.pushes.append(push), now=now)
         return gh.calls, out.getvalue()
 
     def test_a_rejection_removes_the_kind_label_and_says_why(self):
@@ -353,17 +365,58 @@ class Apply(unittest.TestCase):
 
     def test_a_dry_run_changes_nothing(self):
         for action in (runner.RejectUnapproved(61, ("edit:diagram",)), runner.Claim(7, "edit:diagram"),
-                       runner.FailStaleLock(3)):
+                       runner.FailStaleLock(3), runner.CapReached((1, 2))):
             calls, out = self.run_action(action, dry_run=True)
             self.assertEqual(calls, [])
             self.assertEqual(self.work.runs, [])
             self.assertIn("dry run: " + action.describe(), out)
 
-    def test_idle_and_the_cap_are_only_printed(self):
-        for action, text in [(runner.Idle(), "idle"), (runner.CapReached((1, 2)), "cap_reached #1 #2")]:
-            calls, out = self.run_action(action)
-            self.assertEqual(calls, [], action)
-            self.assertIn(text, out)
+    def test_idle_is_only_printed(self):
+        calls, out = self.run_action(runner.Idle())
+        self.assertEqual(calls, [])
+        self.assertIn("idle", out)
+
+    def test_the_cap_tells_each_waiting_request_it_waits_until_tomorrow(self):
+        calls, out = self.run_action(runner.CapReached((1, 2)))
+        self.assertIn("cap_reached #1 #2", out)
+        for number in (1, 2):
+            [body] = comments(calls, number)
+            self.assertIn("tomorrow", body)
+            self.assertIn(str(runner.CONFIG.daily_cap), body)
+            self.assertIn("UTC", body)
+            self.assertEqual(labels_changed(calls, number), [])
+        self.assertEqual(self.work.runs, [])
+
+    def test_the_cap_comments_once_a_utc_day_whoever_ran_the_runner(self):
+        # The first run of the day leaves its comment on the issue; the next one reads it there.
+        gh = FakeGh()
+        self.run_action(runner.CapReached((1,)), gh=gh)
+        [body] = comments(gh.calls, 1)
+        gh.comments[1] = [("2026-12-04T11:45:00Z", body)]
+        gh.calls.clear()
+        calls, _ = self.run_action(runner.CapReached((1,)), gh=gh)
+        self.assertEqual(comments(calls, 1), [])
+
+    def test_yesterdays_cap_comment_doesnt_count_today(self):
+        gh = FakeGh()
+        self.run_action(runner.CapReached((1,)), gh=gh, now=NOW - timedelta(days=1))
+        [yesterdays] = comments(gh.calls, 1)
+        gh.calls.clear()
+        # Edited today, it is still yesterday's comment: the day is the one written in its marker.
+        gh.comments[1] = [("2026-12-04T00:30:00Z", yesterdays),
+                          ("2026-12-04T09:00:00Z", "Any news? The cap reached message was yesterday.")]
+        calls, _ = self.run_action(runner.CapReached((1,)), gh=gh)
+        self.assertEqual(len(comments(calls, 1)), 1)
+
+    def test_a_queued_request_of_the_new_day_is_told_again_after_midnight_utc(self):
+        gh = FakeGh()
+        late = datetime(2026, 12, 4, 23, 59, tzinfo=timezone.utc)
+        self.run_action(runner.CapReached((1,)), gh=gh, now=late)
+        [body] = comments(gh.calls, 1)
+        gh.comments[1] = [("2026-12-04T23:59:00Z", body)]
+        gh.calls.clear()
+        calls, _ = self.run_action(runner.CapReached((1,)), gh=gh, now=late + timedelta(minutes=2))
+        self.assertEqual(len(comments(calls, 1)), 1)
 
     def test_a_claim_locks_the_issue_then_runs_in_its_own_branch_with_the_kinds_limit_and_brief(self):
         gh = FakeGh(prs=[PR])
@@ -457,6 +510,78 @@ class Apply(unittest.TestCase):
         self.assertIn("3 hours", body)
         self.assertEqual(self.work.runs, [])
         self.assertEqual(self.pushes, [])
+
+
+# Another runner process: takes the lock the way the runner does, says so, then waits to be killed.
+HOLDER = """
+import fcntl, sys, time
+handle = open(sys.argv[1], "a")
+fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+print("held", flush=True)
+time.sleep(60)
+"""
+
+
+class ProcessLock(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.lock_file = Path(self.dir.name, "home", "runner.lock")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def hold(self):
+        self.lock_file.parent.mkdir(parents=True, exist_ok=True)
+        holder = subprocess.Popen([sys.executable, "-c", HOLDER, str(self.lock_file)],
+                                  stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)
+        self.assertEqual(holder.stdout.readline().strip(), "held")
+        holder.stdout.close()
+        return holder
+
+    def main(self, *argv):
+        gh = FakeGh()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = runner.main(list(argv), gh=gh, lock_file=self.lock_file)
+        return code, gh.calls, out.getvalue()
+
+    def test_a_run_while_another_is_running_exits_at_once(self):
+        self.hold()
+        code, calls, out = self.main()
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+        self.assertIn("another run", out)
+        self.assertIn(str(self.lock_file), out)
+
+    def test_a_dry_run_waits_its_turn_too(self):
+        self.hold()
+        self.assertEqual(self.main("--dry-run")[1], [])
+
+    def test_a_crashed_run_leaves_no_lock_behind(self):
+        holder = self.hold()
+        holder.send_signal(signal.SIGKILL)
+        holder.wait()
+        self.assertTrue(self.lock_file.exists())
+        code, calls, out = self.main("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertNotEqual(calls, [])
+        self.assertIn("dry run: ", out)
+
+    def test_a_finished_run_lets_the_next_one_in(self):
+        self.assertNotEqual(self.main("--dry-run")[1], [])
+        self.assertNotEqual(self.main("--dry-run")[1], [])
+
+    def test_the_guard_takes_no_lock(self):
+        # The guard runs inside a claimed run, while that run holds the lock.
+        self.hold()
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}})
+        with unittest.mock.patch("sys.stdin", io.StringIO(call)):
+            self.assertEqual(runner.main(["--guard"], gh=FakeGh(), lock_file=self.lock_file), 0)
+
+    def test_the_lock_lives_beside_the_worktrees_outside_the_repo(self):
+        self.assertEqual(runner.LOCK_FILE.parent, runner.WORKTREES)
 
 
 class Request(unittest.TestCase):
