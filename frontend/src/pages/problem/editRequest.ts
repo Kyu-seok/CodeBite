@@ -12,12 +12,15 @@ export const EDIT_REQUEST_TEMPLATE = 'edit-request.yml';
 export const EDIT_REQUEST_KINDS = ['restatement', 'testCaseCorrection', 'diagram', 'walkthrough'] as const;
 export type EditRequestKind = (typeof EDIT_REQUEST_KINDS)[number];
 
-/** Each kind's dropdown option text (prefilled by exact text) and its label. */
-const KINDS: Record<EditRequestKind, { option: string; label: string }> = {
-  restatement: { option: 'Restatement', label: 'edit:restatement' },
-  testCaseCorrection: { option: 'Test Case Correction', label: 'edit:test-case-correction' },
-  diagram: { option: 'Diagram', label: 'edit:diagram' },
-  walkthrough: { option: 'Walkthrough', label: 'edit:walkthrough' },
+/**
+ * Each kind's dropdown option text (prefilled by exact text), its label, and whether it names an
+ * example: a Diagram or a Walkthrough is drawn under one.
+ */
+const KINDS: Record<EditRequestKind, { option: string; label: string; takesExample: boolean }> = {
+  restatement: { option: 'Restatement', label: 'edit:restatement', takesExample: false },
+  testCaseCorrection: { option: 'Test Case Correction', label: 'edit:test-case-correction', takesExample: false },
+  diagram: { option: 'Diagram', label: 'edit:diagram', takesExample: true },
+  walkthrough: { option: 'Walkthrough', label: 'edit:walkthrough', takesExample: true },
 };
 
 /**
@@ -26,9 +29,8 @@ const KINDS: Record<EditRequestKind, { option: string; label: string }> = {
  */
 const FORM_LABELS = ['edit-request', 'needs-triage'];
 
-/** The kinds that name an example: a Diagram or a Walkthrough is drawn under one. */
 export function takesExample(kind: EditRequestKind): boolean {
-  return kind === 'diagram' || kind === 'walkthrough';
+  return KINDS[kind].takesExample;
 }
 
 /** The longest description and example the dialog allows; longer text is cut. */
