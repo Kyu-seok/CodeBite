@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "allow": [
+      "Bash(git worktree:*)",
+      "Bash(git push -u origin edit/:*)",
+      "Bash(git push origin HEAD:pr-assets)",
+      "Bash(scripts/dev-branch-servers.sh:*)",
+      "Bash(scripts/gradle-test.sh:*)",
+      "Bash(scripts/run-script-tests.sh:*)",
+      "Bash(scripts/test-failures.sh:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh issue comment:*)",
+      "Bash(gh issue edit:*)"
+    ],
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(*gh pr merge*)",
+      "Bash(*deploy-prod.sh*)",
+      "Bash(*--production*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)",
+      "Bash(git push* master*)",
+      "Bash(git push*:master*)",
+      "Bash(git push*:refs/heads/master*)",
+      "Bash(git push --all*)",
+      "Bash(git push --mirror*)",
+      "mcp__claude-in-chrome"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CODEBITE_EDIT_REQUEST_RUNNER\" --guard"
+          }
+        ]
+      }
+    ]
+  }
+}
