@@ -2,6 +2,15 @@
 
 The runner, `scripts/edit-request-runner.py`, handles at most one Edit Request (GLOSSARY.md) per invocation and exits (labels and rules: `docs/agents/triage-labels.md`, Edit Requests; why: docs/adr/0015). A launchd agent on the admin's Mac starts it at minutes 0, 15, 30 and 45 of every hour while the admin is logged in. launchd runs a start missed while the Mac slept once on wake; nothing runs while it sleeps, and nothing runs anywhere else.
 
+## What keeps master safe
+
+A run's agent works under the admin's own `gh` and git logins, so GitHub is what stops it:
+
+- The repository ruleset "master: changes only through a PR" (id 28737330) blocks a deletion, a force push and any push that isn't a merged PR on master, with no bypass actors. A direct push to master fails on GitHub's side for every client, the agent included.
+- What the ruleset allows the admin's login, and only the runner's guard stops: merging a PR (`gh pr merge`, `gh api …/merge`, GraphQL `mergePullRequest`) and dispatching the deploy workflow (`gh workflow run`, `gh api …/dispatches`). The guard is `scripts/edit-request-runner.py --guard`, the run's PreToolUse hook, with the deny rules in `scripts/edit-requests/settings.json`.
+
+The guard is a pattern match over each command, not a sandbox. It sees through quotes, `cd … &&`, `env …` and `bash -c '…'`; refuses any `gh api` that writes (a method other than GET, a field or `--input` without `-X GET`, a GraphQL mutation), a `-c` or `eval` built at run time, a shell reading stdin, and a shell script `origin/master` doesn't have byte for byte; and runs a Python or node file the run wrote only when it starts no git, gh, shell or SSH itself. What a program it lets through does next is out of its sight. Never loosen the ruleset on the guard's account.
+
 ## Install
 
 From the main checkout (never a linked worktree: the agent runs the checkout's runner, and a worktree goes away with its branch):

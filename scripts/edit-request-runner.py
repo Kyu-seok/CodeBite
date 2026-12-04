@@ -4,20 +4,23 @@ the one thing to do next, and does it. Each invocation handles at most one reque
 
     scripts/edit-request-runner.py [--dry-run] [--repo OWNER/NAME]
 
-Parts, kept apart so later work extends one without reshaping the others:
-- `decide` is pure: every rule (approval, one at a time, oldest first, stale lock, daily cap,
-  exactly one kind label, a kind only once its brief exists) lives there, reading `CONFIG`.
+Parts:
+- `decide` is pure: every rule (approval, an edit after approval, one at a time, oldest first,
+  stale lock, daily cap, exactly one kind label) lives there, reading `CONFIG`.
 - `GitHub` is the thin `gh` adapter: it builds the `Snapshot`, makes label changes and comments,
-  and finds a run's PR.
+  and finds a run's PR. A failed `gh` call stops the run with nothing applied.
 - `Work` is the run adapter: the worktree `~/.cache/edit-requests/<issue>-<slug>` on the branch
   `edit/<issue>-<slug>` from `origin/master`, and headless `claude -p` in it with the runner's own
   settings (`scripts/edit-requests/settings.json`, loaded by nothing else), the kind's turn limit
   and a prompt made of `scripts/edit-requests/request.md` around the kind's brief
-  `scripts/edit-requests/briefs/<kind>.md` (`edit:<kind>`). A kind with no brief file stays queued.
-  Each run's JSON result and stderr go to `~/.cache/edit-requests/logs/`.
+  `scripts/edit-requests/briefs/<kind>.md` (`edit:<kind>`). Each run's JSON result and stderr go to
+  `~/.cache/edit-requests/logs/`.
 - `Ntfy` pushes to the topic in `~/.config/codebite/ntfy-topic` (outside the repo); with no such
   file it says so and the run still succeeds.
-- `guard` is the run's PreToolUse hook (`--guard`), refusing what the run may never do.
+- `guard` is the run's PreToolUse hook (`--guard`), refusing what the run may never do. It is a
+  pattern match over each command, not a sandbox: a program the run starts does what it likes.
+  GitHub's ruleset on master is the real barrier to a push there; the guard is what stops a merge
+  or a deploy dispatch from the admin's own `gh` login (docs/agents/edit-request-runner.md).
 - `apply` is the one place an action is carried out; `finish` reports a claim's outcome (success,
   wrong kind, failure) on its issue; `cap_reached` comments once a UTC day on each waiting request,
   the day kept in a marker in the comment. `--dry-run` prints the action and changes nothing.
@@ -33,7 +36,11 @@ becomes an Edit Request by an admin adding a kind label alone (docs/agents/triag
 Days are UTC days, as everywhere in CodeBite (docs/adr/0001).
 Environment, for tests and a second setup: CODEBITE_EDIT_REQUEST_HOME (worktrees, logs and the
 lock), CODEBITE_NTFY_TOPIC_FILE.
-Runs on the local python3 (3.9). Exit 0 after acting or printing, 2 when `gh` fails.
+Written for Python 3.9 or newer, the local `python3` its tests run under. By hand it runs on the
+`python3` the shell finds (its `#!` line); under launchd, on the Python 3.12 or newer that
+`scripts/python312.sh` found at install. The guard runs as `python3 -I` from the PATH the run
+inherits: the shell's by hand, the plist's under launchd, whose first directory is that Python's.
+Exit 0 after acting or printing, 2 when `gh` fails.
 """
 from __future__ import annotations
 
@@ -43,6 +50,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import string
 import subprocess
 import sys
@@ -92,6 +100,15 @@ class KindLabel:
     name: str
     added_by: str  # who added it last, from the issue's timeline
     added_by_can_write: bool
+    added_at: datetime
+
+
+@dataclass(frozen=True)
+class Edit:
+    """A change to the issue's title or body after it was opened."""
+    at: datetime
+    by: str  # "" for a deleted account
+    by_can_write: bool
 
 
 @dataclass(frozen=True)
@@ -103,6 +120,9 @@ class Issue:
     author_can_write: bool
     kind_labels: Tuple[KindLabel, ...]
     locked_since: Optional[datetime]  # when `agent-working` was last added, None when it isn't on
+    # Looked up only for an issue its author can't approve: there an approving label covers the
+    # text as it stood when it was added.
+    edits: Tuple[Edit, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -138,6 +158,15 @@ class RejectUnapproved:
 
 
 @dataclass(frozen=True)
+class RejectEdited:
+    issue: int
+    labels: Tuple[str, ...]  # approving kind labels older than an edit by someone without write access
+
+    def describe(self) -> str:
+        return f"reject_edited #{self.issue} {' '.join(self.labels)}"
+
+
+@dataclass(frozen=True)
 class FailStaleLock:
     issue: int
 
@@ -153,7 +182,7 @@ class CapReached:
         return "cap_reached " + " ".join(f"#{n}" for n in self.issues)
 
 
-Action = Union[Idle, Claim, RejectUnapproved, FailStaleLock, CapReached]
+Action = Union[Idle, Claim, RejectUnapproved, RejectEdited, FailStaleLock, CapReached]
 
 
 # ---- Decision --------------------------------------------------------------------------------
@@ -166,12 +195,20 @@ def unapproved_kinds(issue: Issue) -> Tuple[str, ...]:
     return tuple(k.name for k in issue.kind_labels if not k.added_by_can_write)
 
 
-def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG,
-           briefed: FrozenSet[str] = frozenset(KIND_LABELS)) -> Action:
+def edited_since_approval(issue: Issue) -> Tuple[str, ...]:
+    """Approving kind labels the issue's title or body changed after, by someone without write
+    access: nothing a non-admin writes is acted on (spec #481), and the approval covered the
+    text as it stood. Adding the label again approves the text as it stands then."""
+    if issue.author_can_write:
+        return ()
+    return tuple(k.name for k in issue.kind_labels
+                 if any(e.at > k.added_at and not e.by_can_write for e in issue.edits))
+
+
+def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG) -> Action:
     """The one action to take next, in this order: a lock (stale fails it, live waits), an
-    unapproved kind label, then the oldest approved request with exactly one kind label, unless
-    the day's cap is reached. A request of a kind not in `briefed` (no brief file yet) stays
-    queued: it is neither claimed nor counted against the cap."""
+    unapproved kind label or one the issue was edited after, then the oldest approved request with exactly one kind label, unless
+    the day's cap is reached."""
     by_age = sorted(snapshot.issues, key=lambda i: (i.created_at, i.number))
 
     locked = [i for i in by_age if LOCK in i.labels]
@@ -185,10 +222,12 @@ def decide(snapshot: Snapshot, now: datetime, config: Config = CONFIG,
         rejected = unapproved_kinds(issue)
         if rejected:
             return RejectUnapproved(issue.number, rejected)
+        edited = edited_since_approval(issue)
+        if edited:
+            return RejectEdited(issue.number, edited)
 
     claimable = [i for i in by_age
-                 if len(i.kind_labels) == 1 and i.kind_labels[0].name in briefed
-                 and not (i.labels & NOT_CLAIMABLE)]
+                 if len(i.kind_labels) == 1 and not (i.labels & NOT_CLAIMABLE)]
     if not claimable:
         return Idle()
     if snapshot.handled_today >= config.daily_cap:
@@ -212,15 +251,37 @@ def run_gh(args: Sequence[str]) -> str:
     return result.stdout
 
 
+TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"  # GitHub's timestamps
+
+
 def parse_time(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return datetime.strptime(text, TIME_FORMAT).replace(tzinfo=timezone.utc)
+
+
+def utc_midnight(now: datetime) -> datetime:
+    """The start of `now`'s UTC day (docs/adr/0001)."""
+    return now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def labeled_events(timeline: Sequence[dict], name: str) -> list:
+    """The events that added `name`, oldest first."""
+    return [e for e in timeline
+            if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == name]
 
 
 def last_labeled(timeline: Sequence[dict], name: str) -> Optional[dict]:
     """The latest event that added `name`, or None."""
-    events = [e for e in timeline
-              if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == name]
+    events = labeled_events(timeline, name)
     return events[-1] if events else None
+
+
+# `userContentEdits` lists the newest first (an issue never edited has none), so its first 100 hold
+# every edit an approval could predate.
+BODY_EDITS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) { userContentEdits(first: 100) { nodes { editedAt editor { login } } } }
+  }
+}"""
 
 
 class GitHub:
@@ -247,12 +308,32 @@ class GitHub:
                             f"repos/{self.repo}/issues/{number}/timeline"])
         return [event for page in pages for event in page]
 
+    def _edits(self, number: int, timeline: Sequence[dict]) -> list:
+        """(when, login) of each change to the title (a `renamed` event) or the body (GraphQL's
+        `userContentEdits`)."""
+        owner, name = self.repo.split("/", 1)
+        answer = self._json(["api", "graphql", "-f", f"query={BODY_EDITS_QUERY}",
+                             "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"number={number}"])
+        nodes = answer["data"]["repository"]["issue"]["userContentEdits"]["nodes"]
+        body = [(parse_time(n["editedAt"]), (n.get("editor") or {}).get("login") or "")
+                for n in nodes]
+        titles = [(parse_time(e["created_at"]), (e.get("actor") or {}).get("login") or "")
+                  for e in timeline if e.get("event") == "renamed"]
+        return body + titles
+
     def can_write(self, login: str) -> bool:
+        if not login:  # a deleted account
+            return False
         if login not in self._can_write:
             try:
                 answer = self._json(["api", f"repos/{self.repo}/collaborators/{login}/permission"])
                 permission = answer.get("permission")
-            except GhError:  # not a user GitHub knows, such as a deleted account
+            except GhError as error:
+                # Only "not a user GitHub knows" (a deleted account) means no access. Any other
+                # failure (a rate limit, the network) stops the run: read as "no access", it would
+                # reject an admin's label in public (CODING_STANDARDS.md, fails closed).
+                if "HTTP 404" not in str(error):
+                    raise
                 permission = "none"
             self._can_write[login] = permission in ("admin", "write")
         return self._can_write[login]
@@ -278,28 +359,35 @@ class GitHub:
                 # A label with no event to show who added it is the author's (form-applied labels
                 # are recorded as the author's, so this is the same rule).
                 adder = ((event or {}).get("actor") or {}).get("login") or author
-                kinds.append(KindLabel(name, adder, self.can_write(adder)))
+                added_at = parse_time(event["created_at"]) if event else parse_time(raw["createdAt"])
+                kinds.append(KindLabel(name, adder, self.can_write(adder), added_at))
             locked_since = None
             if LOCK in labels:
                 event = last_labeled(timeline(number), LOCK)
                 locked_since = parse_time(event["created_at"]) if event else None
+            author_can_write = self.can_write(author)
+            edits = ()
+            if kinds and not author_can_write:
+                edits = tuple(Edit(at, login, self.can_write(login))
+                              for at, login in self._edits(number, timeline(number)))
             issues.append(Issue(
                 number=number,
                 created_at=parse_time(raw["createdAt"]),
                 labels=labels,
                 author=author,
-                author_can_write=self.can_write(author) if author else False,
+                author_can_write=author_can_write,
                 kind_labels=tuple(kinds),
                 locked_since=locked_since,
+                edits=edits,
             ))
 
-        midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        # Every issue touched today, whatever its labels now: a claim that came back the wrong kind
+        # has lost its kind label (and a promoted report never had `edit-request`), yet it counts.
+        midnight = utc_midnight(now)
         handled = 0
-        for raw in self._issues("all", f"{self._search()} updated:>={midnight:%Y-%m-%d}"):
-            handled += sum(1 for e in timeline(raw["number"])
-                           if e.get("event") == "labeled"
-                           and (e.get("label") or {}).get("name") == LOCK
-                           and parse_time(e["created_at"]) >= midnight)
+        for raw in self._issues("all", f"updated:>={midnight:%Y-%m-%d}"):
+            handled += sum(1 for e in labeled_events(timeline(raw["number"]), LOCK)
+                           if parse_time(e["created_at"]) >= midnight)
         return Snapshot(tuple(issues), handled)
 
     def remove_label(self, number: int, name: str) -> None:
@@ -326,7 +414,7 @@ class GitHub:
         """The bodies of the issue's comments created or edited since `since`."""
         pages = self._json(["api", "--paginate", "--slurp",
                             f"repos/{self.repo}/issues/{number}/comments"
-                            f"?since={since:%Y-%m-%dT%H:%M:%SZ}"])
+                            f"?since={since.strftime(TIME_FORMAT)}"])
         return [comment.get("body") or "" for page in pages for comment in page]
 
 
@@ -338,13 +426,13 @@ BRIEFS = RUNNER_DIR / "briefs"  # one `<kind>.md` per kind label `edit:<kind>`
 REQUEST_BRIEF = RUNNER_DIR / "request.md"  # what every run is told, whatever its kind
 SETTINGS = RUNNER_DIR / "settings.json"  # loaded by the runner's `claude -p` and nothing else
 # Outside the repo: a worktree kept after a failure must outlive the run and the checkout.
-WORKTREES = Path(os.environ.get("CODEBITE_EDIT_REQUEST_HOME",
-                                str(Path.home() / ".cache" / "edit-requests")))
+RUNNER_HOME = Path(os.environ.get("CODEBITE_EDIT_REQUEST_HOME",
+                                  str(Path.home() / ".cache" / "edit-requests")))
 NTFY_TOPIC_FILE = Path(os.environ.get("CODEBITE_NTFY_TOPIC_FILE",
                                       str(Path.home() / ".config" / "codebite" / "ntfy-topic")))
 # One runner process at a time (a scheduled run and one by hand): the kernel drops a `flock` when
 # its process ends, however it ends, so a crashed run never leaves this lock held.
-LOCK_FILE = WORKTREES / "runner.lock"
+LOCK_FILE = RUNNER_HOME / "runner.lock"
 COMMENT_LIMIT = 6000  # characters of failing-test output quoted in a comment
 
 
@@ -354,11 +442,6 @@ def kind_name(kind: str) -> str:
 
 def brief_path(kind: str, briefs: Path = BRIEFS) -> Path:
     return briefs / f"{kind_name(kind)}.md"
-
-
-def briefed_kinds(briefs: Path = BRIEFS) -> FrozenSet[str]:
-    """The kinds the runner can carry out: those whose brief file exists."""
-    return frozenset(k for k in KIND_LABELS if brief_path(k, briefs).is_file())
 
 
 def form_field(body: str, label: str) -> Optional[str]:
@@ -468,7 +551,7 @@ Run = Callable[..., subprocess.CompletedProcess]
 class Work:
     """The worktree and the headless `claude -p` run: the only part that touches git or Claude."""
 
-    def __init__(self, repo_dir: Path = HERE.parent, home: Path = WORKTREES,
+    def __init__(self, repo_dir: Path = HERE.parent, home: Path = RUNNER_HOME,
                  settings: Path = SETTINGS, run: Run = subprocess.run):
         self.repo_dir = repo_dir
         self.home = home
@@ -559,25 +642,261 @@ Notify = Callable[[str, str, str], None]
 # ---- Guard: the run's PreToolUse hook -------------------------------------------------------
 
 # What the run may never do, whatever auto mode would allow (docs/adr/0015). The settings file's
-# deny rules say the same; this hook also sees through `cd … &&`, `env …` and the like.
+# deny rules say some of it again; this hook also sees through quotes, `cd … &&`, `env …`,
+# `bash -c '…'` and the like. It is a pattern match over the command text, not a sandbox: what a
+# program the run starts does is out of its sight. GitHub's ruleset on master is what keeps master
+# safe (docs/agents/edit-request-runner.md).
+MASTER = r"(?<![\w./-])\+?(?:[^\s:]*:)?(?:refs/heads/)?master(?![\w./-])"
 NEVER = (
-    (r"\bgh\s+pr\s+merge\b|\bgh\s+api\b.*/merge\b|\bgh\s+pr\s+review\b.*--approve",
+    (r"\bgh\s+pr\s+merge\b|\bgh\s+api\b.*/merge\b|\bgh\s+pr\s+review\b.*--approve"
+     r"|\bmergePullRequest\b|\benablePullRequestAutoMerge\b|ship-branch\.sh|merge-ticket\.sh",
      "merging is the admin's"),
     (r"deploy-prod\.sh|setup-github-app-prod\.sh|cutover-judge0", "production is the admin's"),
     (r"--production\b", "production Judge0 is never probed from a run"),
     (r"(^|[\s;&|(`$])(ssh|scp|sftp|mosh)(\s|$)|rsync\b.*\s-e\s*['\"]?ssh", "no SSH from a run"),
-    (r"\bgit\b[^;&|]*\bpush\b[^;&|]*((^|[\s:+])(refs/heads/)?master(\s|$)|--all\b|--mirror\b)",
-     "nothing is pushed to master"),
+    # `git` and its own options, then `push` as the subcommand: a commit message naming both stays.
+    (r"\bgit(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*?\s+push\b[^;&|\n]*?"
+     r"(?:" + MASTER + r"|\s--all\b|\s--mirror\b)", "nothing is pushed to master"),
     (r"\bgh\s+issue\s+(close|reopen|delete|transfer|lock|unlock|pin|create)\b",
      "the run only comments on its own issue"),
     (r"\bgh\s+(repo|secret|variable|release|workflow|ruleset)\b",
      "the run changes no repository settings"),
 )
 
+SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+# Words that run the command after them: `env FOO=1 node x.mjs` runs `node x.mjs`.
+WRAPPERS = frozenset({"env", "command", "exec", "nohup", "time", "nice", "builtin", "xargs"})
+# Interpreter options that take a value, so the word after them is not the script.
+VALUE_OPTIONS = frozenset({"-W", "-X", "-r", "--require", "--import", "--loader"})
+# A file the run wrote may run, looked into first, but never one that starts git, gh, a shell or
+# SSH itself: the run types those commands, where this hook sees them.
+SCRIPT_NEVER = re.compile(r"""["'`](?:git|gh|ssh|scp|sftp|rsync|bash|sh|zsh|eval)(?=["'`\s])""")
+# Where the run reads and runs a skill's own scripts in place (the walkthrough skill's build and
+# capture), editing nothing there.
+TRUSTED_SCRIPT_DIRS = (Path.home() / ".agents" / "skills", Path.home() / "Work" / "walkthrough-skill")
+# The machine's own tools rather than the run's files.
+SYSTEM_DIRS = ("/usr/", "/bin/", "/sbin/", "/opt/", "/System/", "/Library/", "/Applications/")
 
-def refusal(tool: str, tool_input: dict, issue: str, main_checkout: str) -> Optional[str]:
+
+def segments(command: str) -> list:
+    """The command's simple commands as word lists, quotes taken off: split at `;`, `&&`, `|`,
+    parentheses and new lines, with redirections and their targets dropped. Text the shell lexer
+    can't read (an apostrophe in a heredoc) is split on blanks instead."""
+    text = command.replace("\n", " ; ")
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        tokens = re.findall(r"[;&|()<>]+|[^\s;&|()<>]+", re.sub(r"[\"'\\]", "", text))
+    result, current, skip = [], [], False
+    for token in tokens:
+        if skip:
+            skip = False
+        elif token and set(token) <= set("<>&") and token not in ("&", "&&"):
+            skip = True  # `>`, `>>`, `<`, `>&` and the file after them
+        elif token and set(token) <= set(";&|()"):
+            if current:
+                result.append(current)
+            current = []
+        else:
+            current.append(token)
+    if current:
+        result.append(current)
+    return result
+
+
+def command_word(words: Sequence[str]) -> Tuple[str, list]:
+    """The program a simple command runs and its arguments, past `NAME=value` and wrappers."""
+    words = list(words)
+    while words:
+        word = words[0]
+        if re.fullmatch(r"\w+=.*", word, re.DOTALL):
+            words.pop(0)
+        elif os.path.basename(word) in WRAPPERS:
+            words.pop(0)
+            while words and words[0].startswith("-"):
+                words.pop(0)
+        else:
+            return word, words[1:]
+    return "", []
+
+
+def gh_api_refusal(args: Sequence[str]) -> Optional[str]:
+    """`gh api` reads and nothing else: a write can move master, merge a PR or dispatch the
+    deploy workflow."""
+    method, fields, endpoint, rest = None, False, None, list(args)
+    while rest:
+        arg = rest.pop(0)
+        if arg in ("-X", "--method"):
+            method = rest.pop(0) if rest else ""
+        elif arg.startswith("--method="):
+            method = arg.split("=", 1)[1]
+        elif arg.startswith("-X"):
+            method = arg[2:]
+        elif arg in ("-f", "-F", "--field", "--raw-field", "--input"):
+            fields = True
+            value = rest.pop(0) if rest else ""
+            if endpoint == "graphql" and (arg == "--input" or "=@" in value):
+                return "a GraphQL query read from a file can't be checked; give it inline"
+        elif arg in ("-H", "--header", "-q", "--jq", "-t", "--template", "-p", "--preview",
+                     "--hostname", "--cache"):
+            rest[:1] = []
+        elif not arg.startswith("-") and endpoint is None:
+            endpoint = arg
+    if endpoint == "graphql":
+        return ("a run's GraphQL only reads" if re.search(r"\bmutation\b", " ".join(args), re.I)
+                else None)
+    if (method or ("POST" if fields else "GET")).upper() != "GET":
+        return "a run's `gh api` only reads (a field or --input without `-X GET` makes it a POST)"
+    return None
+
+
+def script_kind(path: Path) -> str:
+    """`shell`, `python`, `node`, or "" for a program that isn't a script: by extension, else by
+    its `#!` line."""
+    by_suffix = {".sh": "shell", ".py": "python", ".js": "node", ".mjs": "node", ".cjs": "node"}
+    if path.suffix in by_suffix:
+        return by_suffix[path.suffix]
+    try:
+        with open(path, "rb") as handle:
+            first = handle.readline(200).decode("utf-8", "replace")
+    except OSError:
+        return ""
+    words = first[2:].split() if first.startswith("#!") else []
+    if words[:1] == ["/usr/bin/env"]:
+        words = words[1:]
+    interpreter = os.path.basename(words[0]) if words else ""
+    if interpreter in SHELLS:
+        return "shell"
+    if interpreter.startswith("python"):
+        return "python"
+    return "node" if interpreter == "node" else ""
+
+
+def script_runs_as_shipped(path: Path) -> bool:
+    """Whether `path` is, byte for byte, the file master has at its place in its checkout (at
+    `origin/master`, or where the branch left it, should a fetch have moved it since): one of the
+    repo's own scripts, not one the run wrote or changed."""
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", "-C", str(path.parent), *args], capture_output=True,
+                                text=True)
+        return result.stdout.strip() if result.returncode == 0 else ""
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        return False
+    relative = path.resolve().relative_to(Path(top).resolve()).as_posix()
+    blob = git("hash-object", str(path))
+    for rev in ("origin/master", git("merge-base", "HEAD", "origin/master")):
+        if rev and blob and git("rev-parse", "--verify", "--quiet", f"{rev}:{relative}") == blob:
+            return True
+    return False
+
+
+def content_refusal(code: str, where: str) -> Optional[str]:
+    """Why code the run wrote may not run: it starts git, gh, a shell or SSH, or says what a
+    command may never say."""
+    if SCRIPT_NEVER.search(code):
+        return (f"{where} starts git, gh, a shell or SSH itself; run those as commands, where "
+                "this hook sees them")
+    for pattern, why in NEVER:
+        if re.search(pattern, code):
+            return why
+    return None
+
+
+def script_file_refusal(name: str, cwd: str, kind: str = "") -> Optional[str]:
+    """Why the run may not run the script file `name` (relative to `cwd`), or None. A repo script
+    as `origin/master` has it runs; one the run wrote or changed runs only after a look inside,
+    and a shell script never."""
+    path = Path(os.path.expanduser(name))
+    if not path.is_absolute():
+        path = Path(cwd or ".") / path
+    path = Path(os.path.normpath(path))
+    if not path.is_file() or str(path).startswith(SYSTEM_DIRS):
+        return None
+    real = path.resolve()
+    if any(d in path.parents or d in real.parents for d in TRUSTED_SCRIPT_DIRS):
+        return None
+    if script_runs_as_shipped(path):
+        return None
+    kind = kind or script_kind(path)
+    if kind == "shell":
+        return (f"{name} is a shell script origin/master doesn't have; type its commands "
+                "instead, where this hook sees them")
+    if kind in ("python", "node"):
+        return content_refusal(path.read_text(errors="replace"), name)
+    return None
+
+
+def interpreter_refusal(kind: str, args: Sequence[str], cwd: str, command: str) -> Optional[str]:
+    """Why a shell, Python or node started with these arguments may not run, or None."""
+    rest = list(args)
+    while rest:
+        arg = rest.pop(0)
+        if arg == "-c" and kind == "shell":
+            return None  # `bash_refusal` looks into it
+        if (arg == "-c" and kind == "python") or (arg in ("-e", "--eval", "-p", "--print")
+                                                  and kind == "node"):
+            return content_refusal(rest[0] if rest else "", "the inline code")
+        if arg == "-m" and kind == "python":
+            return None  # a module, run by name
+        if arg == "-":
+            break
+        if arg in VALUE_OPTIONS:
+            rest[:1] = []
+        elif not arg.startswith("-"):
+            return script_file_refusal(arg, cwd, kind)
+    if kind == "shell":
+        return "a shell reading its commands from stdin can't be checked; run them directly"
+    return content_refusal(command, "the code on stdin")  # a heredoc is in the command itself
+
+
+def bash_refusal(command: str, cwd: str, depth: int = 0) -> Optional[str]:
+    """Why the Bash command may not run, or None."""
+    if depth > 3:
+        return "commands nested this deep can't be checked"
+    split = segments(command)
+    normalized = " ; ".join(" ".join(words) for words in split)
+    for text in (command, normalized):
+        for pattern, why in NEVER:
+            if re.search(pattern, text):
+                return why
+    for words in split:
+        why = None
+        for i, word in enumerate(words):
+            if os.path.basename(word) in SHELLS and words[i + 1:i + 2] == ["-c"]:
+                inner = words[i + 2] if len(words) > i + 2 else ""
+                if not inner or "$" in inner or "`" in inner:
+                    return "a `-c` command built at run time can't be checked; run it directly"
+                why = why or bash_refusal(inner, cwd, depth + 1)
+        word, args = command_word(words)
+        base = os.path.basename(word)
+        if base == "cd" and args:
+            cwd = os.path.normpath(os.path.join(cwd or ".", os.path.expanduser(args[0])))
+        elif base == "eval":
+            inner = " ".join(args)
+            if "$" in inner or "`" in inner:
+                return "an `eval` of text built at run time can't be checked; run it directly"
+            why = why or bash_refusal(inner, cwd, depth + 1)
+        elif base == "gh" and args[:1] == ["api"]:
+            why = why or gh_api_refusal(args[1:])
+        elif base in ("source", "."):
+            why = why or (script_file_refusal(args[0], cwd, "shell") if args else None)
+        elif base in SHELLS or re.fullmatch(r"python[\d.]*|node", base):
+            kind = "shell" if base in SHELLS else "node" if base == "node" else "python"
+            why = why or interpreter_refusal(kind, args, cwd, command)
+        elif "/" in word or word.endswith((".sh", ".py", ".mjs", ".js", ".cjs")):
+            why = why or script_file_refusal(word, cwd)
+        if why:
+            return why
+    return None
+
+
+def refusal(tool: str, tool_input: dict, issue: str, main_checkout: str,
+            cwd: str = "") -> Optional[str]:
     """Why the run may not make this tool call, or None. `issue` is the run's own issue number;
-    `main_checkout` the shared checkout it must leave alone."""
+    `main_checkout` the shared checkout it must leave alone; `cwd` where a command runs."""
     main = main_checkout.rstrip("/")
     if tool in ("Edit", "Write", "NotebookEdit", "MultiEdit"):
         path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
@@ -587,12 +906,14 @@ def refusal(tool: str, tool_input: dict, issue: str, main_checkout: str) -> Opti
     if tool != "Bash":
         return None
     command = str(tool_input.get("command") or "")
-    for pattern, why in NEVER:
-        if re.search(pattern, command):
-            return why
-    for match in re.finditer(r"\bgh\s+issue\s+(?:comment|edit)\s+#?(\S+)", command):
-        if match.group(1) != issue:
-            return f"the run comments on and edits only its own issue, #{issue}"
+    why = bash_refusal(command, cwd)
+    if why:
+        return why
+    normalized = " ; ".join(" ".join(words) for words in segments(command))
+    for text in (command, normalized):
+        for match in re.finditer(r"\bgh\s+issue\s+(?:comment|edit)\s+#?(\S+)", text):
+            if match.group(1) != issue:
+                return f"the run comments on and edits only its own issue, #{issue}"
     if main and re.search(re.escape(main) + r"(?=[/\s'\";&|)]|$)", command):
         return f"{main} is the shared main checkout; work in your worktree"
     return None
@@ -602,7 +923,8 @@ def guard(stdin: str, env: Dict[str, str]) -> Tuple[int, str]:
     """The hook's exit code and message: 2 refuses the call and tells the agent why."""
     call = json.loads(stdin or "{}")
     why = refusal(call.get("tool_name", ""), call.get("tool_input") or {},
-                  env.get("CODEBITE_EDIT_REQUEST_ISSUE", ""), env.get("CODEBITE_MAIN_CHECKOUT", ""))
+                  env.get("CODEBITE_EDIT_REQUEST_ISSUE", ""), env.get("CODEBITE_MAIN_CHECKOUT", ""),
+                  call.get("cwd") or os.getcwd())
     return (2, f"Refused by the Edit Request runner: {why}.") if why else (0, "")
 
 
@@ -613,6 +935,14 @@ def rejection_comment(labels: Sequence[str]) -> str:
     return (f"Removed {names}: an Edit Request starts only when its author, or whoever added its "
             "kind label, has write access to this repository, and neither does here "
             "(docs/adr/0015). An admin can add the kind label after reading the issue.")
+
+
+def edited_comment(labels: Sequence[str]) -> str:
+    names = ", ".join(f"`{name}`" for name in labels)
+    return (f"Removed {names}: this issue's title or body was edited after the label was added, "
+            "by someone without write access, so the request no longer says what was approved "
+            "(docs/adr/0015). An admin can add the kind label again after reading it as it "
+            "stands.")
 
 
 def success_comment(pr_url: str) -> str:
@@ -628,15 +958,25 @@ def wrong_kind_comment(kind: str, outcome: WrongKind) -> str:
             "again.")
 
 
-def failure_comment(outcome: Failure, worktree: str) -> str:
+def failure_comment(outcome: Failure, worktree: Optional[Path]) -> str:
     text = f"The Edit Request runner stopped without a PR: {outcome.reason.rstrip('.')}."
     if outcome.failures:
         failures = outcome.failures
         if len(failures) > COMMENT_LIMIT:
             failures = failures[:COMMENT_LIMIT] + "\n…"
         text += f"\n\n```\n{failures}\n```"
-    return (text + f"\n\nIts worktree is kept ({worktree}). Taking `ready-for-human` off queues "
+    if worktree is None:
+        return text + ("\n\nNo worktree was made. Taking `ready-for-human` off queues the request "
+                       "again.")
+    return (text + f"\n\nIts worktree is kept (`{worktree}`). Taking `ready-for-human` off queues "
             "the request again, and the next run carries on in that worktree.")
+
+
+def kept_worktree(issue: int, home: Optional[Path] = None) -> Optional[Path]:
+    """The worktree an earlier run of the issue left (`<issue>-<slug>` under the runner's home),
+    or None."""
+    found = sorted(p for p in (home or RUNNER_HOME).glob(f"{issue}-*") if p.is_dir())
+    return found[0] if found else None
 
 
 def cap_marker(day: datetime) -> str:
@@ -653,7 +993,7 @@ def cap_comment(config: Config, now: datetime) -> str:
 
 def tell_capped(issues: Sequence[int], github: GitHub, config: Config, now: datetime) -> None:
     """Comment on each waiting request once per UTC day: one already told today is skipped."""
-    midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    midnight = utc_midnight(now)
     marker = cap_marker(midnight)
     for number in issues:
         if any(marker in body for body in github.comments_since(number, midnight)):
@@ -662,7 +1002,7 @@ def tell_capped(issues: Sequence[int], github: GitHub, config: Config, now: date
 
 
 def finish(issue: int, kind: str, outcome: Outcome, github: GitHub, notify: Notify,
-           worktree: str) -> None:
+           worktree: Optional[Path]) -> None:
     """Report a finished claim on its issue: always lifts the lock."""
     if isinstance(outcome, Success):
         github.comment(issue, success_comment(outcome.pr_url))
@@ -683,12 +1023,13 @@ def finish(issue: int, kind: str, outcome: Outcome, github: GitHub, notify: Noti
 
 
 def carry_out(claim: Claim, github: GitHub, work: Work, config: Config = CONFIG,
-              briefs: Path = BRIEFS, request_brief: Path = REQUEST_BRIEF) -> Tuple[Outcome, str]:
-    """Do the claimed request; returns its outcome and where its worktree is."""
+              briefs: Path = BRIEFS,
+              request_brief: Path = REQUEST_BRIEF) -> Tuple[Outcome, Optional[Path]]:
+    """Do the claimed request; returns its outcome and its worktree (None when none was made)."""
     title, body = github.request(claim.issue)
     slug = slug_of(title, body)
     if slug is None:
-        return Failure("the issue names no problem slug (its Problem field or its title)"), "none"
+        return Failure("the issue names no problem slug (its Problem field or its title)"), None
     branch = branch_of(claim.issue, slug)
     path = work.worktree(claim.issue, slug)
     turn_limit = config.turn_limits[claim.kind]
@@ -697,14 +1038,14 @@ def carry_out(claim: Claim, github: GitHub, work: Work, config: Config = CONFIG,
     timeout = config.stale_lock - timedelta(minutes=10)
     result, exit_code = work.agent(path, claim.issue, branch, prompt, turn_limit, timeout)
     if result is None and exit_code == -1:
-        return Failure(f"the agent ran past {timeout} and was stopped"), str(path)
+        return Failure(f"the agent ran past {timeout} and was stopped"), path
     if result is not None:
         print(f"#{claim.issue}: {result.get('num_turns')} of {turn_limit} turns, "
               f"${result.get('total_cost_usd', 0):.2f}")
     outcome = outcome_of(result, exit_code, turn_limit)
     if isinstance(outcome, Success):
         outcome = check_pr(github.open_pr(branch), claim.issue, branch)
-    return outcome, str(path)
+    return outcome, path
 
 
 def stale_lock_failure(config: Config = CONFIG) -> Failure:
@@ -726,19 +1067,20 @@ def apply(action: Action, github: GitHub, dry_run: bool, work: Optional[Work] = 
     notify = notify or Ntfy()
     if isinstance(action, CapReached):
         tell_capped(action.issues, github, config, now or datetime.now(timezone.utc))
-    elif isinstance(action, RejectUnapproved):
+    elif isinstance(action, (RejectUnapproved, RejectEdited)):
         for name in action.labels:
             github.remove_label(action.issue, name)
-        github.comment(action.issue, rejection_comment(action.labels))
+        github.comment(action.issue, rejection_comment(action.labels)
+                       if isinstance(action, RejectUnapproved) else edited_comment(action.labels))
     elif isinstance(action, FailStaleLock):
         finish(action.issue, "", stale_lock_failure(config), github, notify,
-               f"under `{WORKTREES}`, if the run made one")
+               kept_worktree(action.issue))
     elif isinstance(action, Claim):
         github.add_label(action.issue, LOCK)
         try:
             outcome, worktree = carry_out(action, github, work, config, briefs, request_brief)
         except Exception as error:  # the lock never outlives the run that took it
-            outcome, worktree = Failure(f"the runner crashed: {error}"), "if one was made"
+            outcome, worktree = Failure(f"the runner crashed: {error}"), kept_worktree(action.issue)
         finish(action.issue, action.kind, outcome, github, notify, worktree)
 
 
@@ -769,7 +1111,7 @@ def main(argv: Sequence[str], gh: Gh = run_gh, lock_file: Path = LOCK_FILE) -> i
             print(message, file=sys.stderr)
         return code
     now = datetime.now(timezone.utc)
-    print(f"edit-request-runner {now:%Y-%m-%dT%H:%M:%SZ}")
+    print(f"edit-request-runner {now.strftime(TIME_FORMAT)}")
     with process_lock(lock_file) as held:
         if not held:
             print(f"another run is in progress (it holds {lock_file}); exiting")
@@ -777,7 +1119,7 @@ def main(argv: Sequence[str], gh: Gh = run_gh, lock_file: Path = LOCK_FILE) -> i
         github = GitHub(gh, args.repo)
         try:
             snapshot = github.snapshot(now)
-            apply(decide(snapshot, now, briefed=briefed_kinds()), github, args.dry_run, now=now)
+            apply(decide(snapshot, now), github, args.dry_run, now=now)
         except GhError as error:
             print(f"edit-request-runner: {error}", file=sys.stderr)
             return 2

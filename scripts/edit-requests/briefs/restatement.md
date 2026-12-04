@@ -15,7 +15,6 @@ Where the runner differs from the skill:
 - `docs/PROBLEMS_MAPPING.md` lives only in the main checkout, which you never touch. When the Slug or title changes, the PR body's "After merge" line names the row and its new CodeBite Name and Slug for the admin to update.
 - Make step 1.3's and step 6's database at `origin/master` in a worktree under `~/.cache/edit-requests/` (`git worktree add --detach ~/.cache/edit-requests/master-$issue origin/master`, `scripts/dev-branch-servers.sh migrate` there); `drop` its database and remove it before you answer. `scripts/prod-text.sh` reads production's public API, which is allowed; nothing else of production is.
 - Step 5.5's page is opened in headless Chrome over CDP, per the browser rule above.
-- `scripts/problem-text.sh $slug --all` shows hidden cases: read it, never quote it. The PR body, the commit message, `reason` and `failures` are public and never carry a hidden case's input or expected output, nor a `judge-local.sh` failure line that quotes one: write the hidden case's position and what failed instead.
 
 Checks, all green before you open the PR: every check skill step 5 names for this Restatement (step 5.1 alone for a text-only one), and `ACCEPTED` from `judge-local.sh` in every Language with a reference solution. The new Flyway version is one above the highest on `origin/master` (both migration directories); `git fetch origin master` right before you push and renumber if another branch took it.
 
