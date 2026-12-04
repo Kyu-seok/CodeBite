@@ -76,6 +76,8 @@ check "BRIEF.md keeps the stable sections, with the branch filled in" \
   '[[ $brief == *"## Your worktree"*"git merge-base --is-ancestor integration/demo HEAD"*"## Before you report"*"git merge integration/demo"*"## Report (short)"* ]]'
 check "BRIEF.md has an empty Batch lines section for the orchestrator" \
   '[[ $brief == *$'"'"'\n## Batch lines\n\n## '"'"'* ]]'
+check "BRIEF.md says how to build: tdd, and stay inside the Key interfaces" \
+  '[[ $brief == *"## How to build"*"Call the Skill tool with \`tdd\`"*"Key interfaces"*"## Before you report"* ]]'
 check "BRIEF.md has no placeholder left" '[[ $brief != *"{{"* ]]'
 
 # nothing_left <name>: no state directory, no integration branch here or on origin, no worktree.
@@ -117,6 +119,32 @@ run rejected 3
 check "a rejected push deletes the new branch and leaves nothing behind" \
   '[[ $status == 1 && $err == *"can'"'"'t push integration/rejected"* ]] && nothing_left rejected'
 rm "$dir/origin.git/hooks/pre-receive"
+
+g push -q origin master:refs/heads/ticket/3-ticket-3
+run remote 3
+check "a ticket branch only on origin is refused before anything is created" \
+  '[[ $status == 2 && $err == *"ticket/3-ticket-3 already exists on origin"* ]] && nothing_left remote'
+g push -q origin --delete ticket/3-ticket-3
+
+g remote set-url origin "$dir/nowhere.git"
+run unreachable 3
+check "an origin that can't be read stops the run before anything is fetched or created" \
+  '[[ $status == 1 && $err == *"can'"'"'t list origin'"'"'s branches"* && -z $log && ! -e $dir/root/unreachable && -z $(g branch --list integration/unreachable) ]]'
+g remote set-url origin "$dir/origin.git"
+
+# A step after the push fails (wt-9's checkout hook): the run names what it left and how to remove it.
+printf '#!/bin/sh\ncase "$PWD" in */wt-9) exit 1;; esac\n' > "$dir/main/.git/hooks/post-checkout"
+chmod +x "$dir/main/.git/hooks/post-checkout"
+run half 3 9
+rm "$dir/main/.git/hooks/post-checkout"
+check "a failure after the push says what it left behind" \
+  '[[ $status != 0 && $err == *"left behind"* && $err == *"origin/integration/half"* && $err == *"$dir/root/half/wt-9"* && $err == *"ticket/9-ticket-9"* ]]'
+check "a failure after the push names each undo command" \
+  '[[ $err == *"git worktree remove --force $dir/root/half/wt-9"* && $err == *"git worktree remove --force $dir/root/half/wt-3"* && $err == *"git branch -D"*"ticket/9-ticket-9"* && $err == *"git push origin --delete integration/half"* && $err == *"rm -rf $dir/root/half"* ]]'
+undo=$(sed -n -e 's/^  \(git .*\)$/\1/p' -e 's/^  \(rm -rf .*\)$/\1/p' <<<"$err")
+(cd "$dir/main" && eval "$undo") >/dev/null 2>&1 || true
+check "running the undo commands leaves nothing behind" \
+  'nothing_left half && [[ -z $(g branch --list "ticket/9-*") && -z $(g branch --list "ticket/3-*") ]]'
 
 # With no CODEBITE_BATCH_ROOT the state directory is under ~/.cache/implement-spec, shown with ~.
 : > "$dir/log"

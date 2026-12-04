@@ -13,6 +13,11 @@ Tickets: {{TICKETS}}. Each ticket as fetched is `$S/tickets/<n>.json`; its "Agen
 
 ## Batch lines
 
+## How to build
+
+- Call the Skill tool with `tdd`. Choose test seams yourself and name them in your report.
+- Stay inside the ticket's Key interfaces; name any file outside them in your report.
+
 ## Before you report
 
 1. `git merge {{BRANCH}}` into your branch (it may have moved), resolve, rerun the checks your change needs: `scripts/run-script-tests.sh` and `scripts/check-shell.sh` for `scripts/`, `scripts/check-doc-references.py` for docs.
