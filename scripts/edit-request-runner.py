@@ -19,18 +19,27 @@ Parts, kept apart so later work extends one without reshaping the others:
   file it says so and the run still succeeds.
 - `guard` is the run's PreToolUse hook (`--guard`), refusing what the run may never do.
 - `apply` is the one place an action is carried out; `finish` reports a claim's outcome (success,
-  wrong kind, failure) on its issue. `--dry-run` prints the action and changes nothing.
+  wrong kind, failure) on its issue; `cap_reached` comments once a UTC day on each waiting request,
+  the day kept in a marker in the comment. `--dry-run` prints the action and changes nothing.
+- `process_lock`: one runner process at a time. An invocation (a dry run too, not `--guard`) that
+  finds `~/.cache/edit-requests/runner.lock` held by another exits 0 at once. `agent-working`
+  covers the issue side.
+
+A launchd agent runs it every 15 minutes (`scripts/edit-request-runner-install.sh`); the runbook is
+docs/agents/edit-request-runner.md.
 
 The snapshot covers open issues carrying `edit-request` or any kind label: a public Problem Report
 becomes an Edit Request by an admin adding a kind label alone (docs/agents/triage-labels.md).
 Days are UTC days, as everywhere in CodeBite (docs/adr/0001).
-Environment, for tests and a second setup: CODEBITE_EDIT_REQUEST_HOME (worktrees and logs),
-CODEBITE_NTFY_TOPIC_FILE.
+Environment, for tests and a second setup: CODEBITE_EDIT_REQUEST_HOME (worktrees, logs and the
+lock), CODEBITE_NTFY_TOPIC_FILE.
 Runs on the local python3 (3.9). Exit 0 after acting or printing, 2 when `gh` fails.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -41,7 +50,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Dict, FrozenSet, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, FrozenSet, Iterator, Optional, Sequence, Tuple, Union
 
 REPO = "Kyu-seok/CodeBite"
 
@@ -313,6 +322,13 @@ class GitHub:
     def comment(self, number: int, body: str) -> None:
         self.gh(["issue", "comment", str(number), "--repo", self.repo, "--body", body])
 
+    def comments_since(self, number: int, since: datetime) -> list:
+        """The bodies of the issue's comments created or edited since `since`."""
+        pages = self._json(["api", "--paginate", "--slurp",
+                            f"repos/{self.repo}/issues/{number}/comments"
+                            f"?since={since:%Y-%m-%dT%H:%M:%SZ}"])
+        return [comment.get("body") or "" for page in pages for comment in page]
+
 
 # ---- Run: briefs, worktree and headless `claude -p` ------------------------------------------
 
@@ -326,6 +342,9 @@ WORKTREES = Path(os.environ.get("CODEBITE_EDIT_REQUEST_HOME",
                                 str(Path.home() / ".cache" / "edit-requests")))
 NTFY_TOPIC_FILE = Path(os.environ.get("CODEBITE_NTFY_TOPIC_FILE",
                                       str(Path.home() / ".config" / "codebite" / "ntfy-topic")))
+# One runner process at a time (a scheduled run and one by hand): the kernel drops a `flock` when
+# its process ends, however it ends, so a crashed run never leaves this lock held.
+LOCK_FILE = WORKTREES / "runner.lock"
 COMMENT_LIMIT = 6000  # characters of failing-test output quoted in a comment
 
 
@@ -620,6 +639,28 @@ def failure_comment(outcome: Failure, worktree: str) -> str:
             "the request again, and the next run carries on in that worktree.")
 
 
+def cap_marker(day: datetime) -> str:
+    """Hidden in a `cap_reached` comment: the UTC day it was written for. The issue itself
+    remembers the day's comment, so a run by hand and a scheduled run agree."""
+    return f"<!-- edit-request-runner: cap_reached {day:%Y-%m-%d} -->"
+
+
+def cap_comment(config: Config, now: datetime) -> str:
+    return (f"Waiting until tomorrow: the Edit Request runner has handled its {config.daily_cap} "
+            "requests for today (a UTC day, docs/adr/0001). This request stays queued and is "
+            "picked up after 00:00 UTC, oldest first.\n\n" + cap_marker(now))
+
+
+def tell_capped(issues: Sequence[int], github: GitHub, config: Config, now: datetime) -> None:
+    """Comment on each waiting request once per UTC day: one already told today is skipped."""
+    midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    marker = cap_marker(midnight)
+    for number in issues:
+        if any(marker in body for body in github.comments_since(number, midnight)):
+            continue
+        github.comment(number, cap_comment(config, midnight))
+
+
 def finish(issue: int, kind: str, outcome: Outcome, github: GitHub, notify: Notify,
            worktree: str) -> None:
     """Report a finished claim on its issue: always lifts the lock."""
@@ -674,15 +715,18 @@ def stale_lock_failure(config: Config = CONFIG) -> Failure:
 
 def apply(action: Action, github: GitHub, dry_run: bool, work: Optional[Work] = None,
           notify: Optional[Notify] = None, config: Config = CONFIG, briefs: Path = BRIEFS,
-          request_brief: Path = REQUEST_BRIEF) -> None:
+          request_brief: Path = REQUEST_BRIEF, now: Optional[datetime] = None) -> None:
     """Carry out `action`. A claim locks the issue, runs the agent and reports how it went; a
-    stale lock is reported as a failed run. `cap_reached` is only printed."""
+    stale lock is reported as a failed run; `cap_reached` tells each waiting request, once a UTC
+    day, that it waits until tomorrow."""
     print(("dry run: " if dry_run else "") + action.describe())
     if dry_run:
         return
     work = work or Work()
     notify = notify or Ntfy()
-    if isinstance(action, RejectUnapproved):
+    if isinstance(action, CapReached):
+        tell_capped(action.issues, github, config, now or datetime.now(timezone.utc))
+    elif isinstance(action, RejectUnapproved):
         for name in action.labels:
             github.remove_label(action.issue, name)
         github.comment(action.issue, rejection_comment(action.labels))
@@ -698,7 +742,21 @@ def apply(action: Action, github: GitHub, dry_run: bool, work: Optional[Work] = 
         finish(action.issue, action.kind, outcome, github, notify, worktree)
 
 
-def main(argv: Sequence[str]) -> int:
+@contextlib.contextmanager
+def process_lock(path: Path) -> Iterator[bool]:
+    """Holds an exclusive `flock` on `path` for the block; yields False at once when another
+    process holds it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        yield True
+
+
+def main(argv: Sequence[str], gh: Gh = run_gh, lock_file: Path = LOCK_FILE) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the action, change nothing")
     parser.add_argument("--repo", default=REPO)
@@ -710,14 +768,19 @@ def main(argv: Sequence[str]) -> int:
         if message:
             print(message, file=sys.stderr)
         return code
-    github = GitHub(run_gh, args.repo)
     now = datetime.now(timezone.utc)
-    try:
-        snapshot = github.snapshot(now)
-        apply(decide(snapshot, now, briefed=briefed_kinds()), github, args.dry_run)
-    except GhError as error:
-        print(f"edit-request-runner: {error}", file=sys.stderr)
-        return 2
+    print(f"edit-request-runner {now:%Y-%m-%dT%H:%M:%SZ}")
+    with process_lock(lock_file) as held:
+        if not held:
+            print(f"another run is in progress (it holds {lock_file}); exiting")
+            return 0
+        github = GitHub(gh, args.repo)
+        try:
+            snapshot = github.snapshot(now)
+            apply(decide(snapshot, now, briefed=briefed_kinds()), github, args.dry_run, now=now)
+        except GhError as error:
+            print(f"edit-request-runner: {error}", file=sys.stderr)
+            return 2
     return 0
 
 
