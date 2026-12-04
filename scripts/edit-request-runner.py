@@ -87,7 +87,7 @@ CONFIG = Config(
     turn_limits={
         "edit:restatement": 200,  # 4 reference solutions, branch servers, Judge0 Runs
         "edit:test-case-correction": 150,  # a Guarantee, two test runs and a local judge
-        "edit:diagram": 150,
+        "edit:diagram": 80,  # #497's end-to-end run (one tree, a test rule, four shots) took 29
         "edit:walkthrough": 250,
     },
 )
@@ -634,6 +634,8 @@ class Ntfy:
                       {"Title": title, "Click": click, "Tags": "pencil2"})
         except Exception as error:  # a push that fails never fails the run
             print(f"ntfy: push failed: {error}")
+            return
+        print(f"ntfy: push sent ({title})")
 
 
 Notify = Callable[[str, str, str], None]
