@@ -47,3 +47,5 @@ An Edit Request filed directly comes in through the `edit-request` issue form (`
 | `edit-request:ready` | Its PR is up and waits on the admin's review |
 
 A request that doesn't fit its kind loses the kind label and gets `needs-info`; a run that fails gets `ready-for-human`.
+
+The runner, `scripts/edit-request-runner.py` (`--dry-run` prints what it would do), looks at every open issue carrying `edit-request` or any kind label, so a promoted Problem Report counts without `edit-request`.
