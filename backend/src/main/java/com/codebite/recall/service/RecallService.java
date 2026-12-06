@@ -94,7 +94,8 @@ public class RecallService {
             throw new InvalidStateException("error.recall.notSolved", problem.getSlug());
         }
 
-        List<String> picked = picker.pick(set.questionIds());
+        List<String> picked = picker.pick(set.questionIds(),
+                answerRepository.findByUserIdAndProblemIdLatestFirst(userId, problem.getId()));
         Recall recall = recallRepository.save(Recall.start(userId, problem.getId(), picked, clock.instant()));
         List<RecallQuestionView> questions = picked.stream()
                 .map(id -> set.question(id).orElseThrow())
