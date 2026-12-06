@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import DifficultyBadge from "@/components/ui/DifficultyBadge";
 import Spinner from "@/components/ui/Spinner";
@@ -13,6 +13,8 @@ import { dueWording } from "@/lib/dueWording";
 export function DueReviewsCard() {
   const { t, i18n } = useTranslation("profile");
   const confidenceLabel = useConfidenceLabel();
+  // A Recall started here comes back here once confirmed.
+  const location = useLocation();
   const [items, setItems] = useState<DueReviewItem[]>([]);
   const [total, setTotal] = useState(0);
   const [reviewStreak, setReviewStreak] = useState(0);
@@ -97,6 +99,17 @@ export function DueReviewsCard() {
                 <span className="min-w-24 text-right text-xs tabular-nums text-muted-foreground">
                   {dueText(it.nextDueAt, it.daysOverdue)}
                 </span>
+                {it.hasRecallSet && (
+                  <Link
+                    to={`/problems/${it.slug}/recall`}
+                    state={{ from: location.pathname }}
+                    title={t("dueReviews.recallHint")}
+                    aria-label={`${t("dueReviews.recall")}: ${it.title}`}
+                    className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t("dueReviews.recall")}
+                  </Link>
+                )}
               </div>
             </li>
           ))}

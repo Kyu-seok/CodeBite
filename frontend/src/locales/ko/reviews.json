@@ -44,6 +44,8 @@
     "noRatings": "아직 평가가 없습니다. 정답 제출을 평가하면 기록이 시작됩니다.",
     "page": "{{total}}쪽 중 {{page}}쪽",
     "filteredByTag": "{{tag}} 태그의 평가를 보여줍니다",
-    "tagsFailed": "태그를 불러오지 못했습니다."
+    "tagsFailed": "태그를 불러오지 못했습니다.",
+    "fromRecall": "Recall",
+    "fromRecallHint": "Recall을 마치며 확정한 복습"
   }
 }

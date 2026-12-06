@@ -112,7 +112,9 @@ export default function ProblemDetailPage() {
     reviewIntervalDays: Record<Confidence, number> | null
   }>({ open: false, submissionId: null, solveTimeSeconds: null, reviewIntervalDays: null })
   const [customTests, setCustomTests] = usePersistedDraft<CustomTestCaseInput[]>(`custom-tests:${slug}`, [])
-  const [leftPanelTab, setLeftPanelTab] = useState('description')
+  // The end of a Recall links here to the learner's own Accepted code: open it in the Submissions tab.
+  const [openSubmissionId] = useState(() => (location.state as { openSubmission?: number } | null)?.openSubmission ?? null)
+  const [leftPanelTab, setLeftPanelTab] = useState(openSubmissionId === null ? 'description' : 'submissions')
   // Where the learner is in the Walkthrough: kept here so switching tabs doesn't lose it.
   const [walkthroughPlace, setWalkthroughPlace] = useState(NO_WALKTHROUGH_YET)
   const [leftCollapsed, setLeftCollapsed] = useState(false)
@@ -496,6 +498,7 @@ export default function ProblemDetailPage() {
               onRetrySubmissions={refetchSubmissions}
               activeTab={leftTab}
               onTabChange={setLeftPanelTab}
+              openSubmissionId={openSubmissionId}
               hasRecallSet={problem.hasRecallSet}
               hasWalkthrough={problem.hasWalkthrough}
               walkthroughPlace={problemWalkthroughPlace}

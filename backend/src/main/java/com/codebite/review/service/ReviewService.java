@@ -8,10 +8,12 @@ import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.Tag;
 import com.codebite.problem.repository.ProblemRepository;
+import com.codebite.problem.service.RecallSets;
 import com.codebite.profile.dto.ActivityDay;
 import com.codebite.review.dto.DueReviewItem;
 import com.codebite.review.dto.RatingHistoryItem;
 import com.codebite.review.dto.ReviewHistoryItem;
+import com.codebite.review.dto.ReviewSource;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.dto.ReviewStatsResponse;
 import com.codebite.review.dto.TagConfidenceItem;
@@ -47,17 +49,20 @@ public class ReviewService {
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
     private final ReviewRepository reviewRepository;
+    private final RecallSets recallSets;
     private final Clock clock;
 
     public ReviewService(ProblemReviewStateRepository stateRepository,
                          ProblemRepository problemRepository,
                          SubmissionRepository submissionRepository,
                          ReviewRepository reviewRepository,
+                         RecallSets recallSets,
                          Clock clock) {
         this.stateRepository = stateRepository;
         this.problemRepository = problemRepository;
         this.submissionRepository = submissionRepository;
         this.reviewRepository = reviewRepository;
+        this.recallSets = recallSets;
         this.clock = clock;
     }
 
@@ -156,7 +161,8 @@ public class ReviewService {
                 s == null ? null : s.getStatus(),
                 r.getConfidence(),
                 r.getReviewedAt(),
-                s == null ? null : s.getSolveTimeSeconds()
+                s == null ? null : s.getSolveTimeSeconds(),
+                s == null ? ReviewSource.RECALL : ReviewSource.SUBMISSION
         );
     }
 
@@ -315,7 +321,8 @@ public class ReviewService {
                 s.getLastConfidence(),
                 s.getLastReviewedAt(),
                 s.getNextDueAt(),
-                daysOverdue(s, now)
+                daysOverdue(s, now),
+                recallSets.has(problem.getSlug())
         );
     }
 

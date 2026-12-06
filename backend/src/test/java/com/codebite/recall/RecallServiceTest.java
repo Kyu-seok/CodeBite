@@ -12,12 +12,17 @@ import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.problem.repository.TestCaseRepository;
 import com.codebite.problem.service.RecallSets;
 import com.codebite.progress.UserProgress;
+import com.codebite.recall.dto.RecallAnswerRequest;
 import com.codebite.recall.dto.RecallAnswerResponse;
+import com.codebite.recall.dto.RecallPreviewAnswerRequest;
 import com.codebite.recall.dto.RecallResponse;
 import com.codebite.recall.dto.RecallResult;
 import com.codebite.recall.repository.RecallAnswerRepository;
 import com.codebite.recall.repository.RecallRepository;
 import com.codebite.recall.service.RecallService;
+import com.codebite.review.dto.DueReviewItem;
+import com.codebite.review.dto.ReviewHistoryItem;
+import com.codebite.review.dto.ReviewSource;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.repository.ProblemReviewStateRepository;
@@ -30,6 +35,7 @@ import com.codebite.user.entity.Role;
 import com.codebite.user.entity.User;
 import com.codebite.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +52,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -78,15 +87,17 @@ class RecallServiceTest {
     @Autowired ProblemReviewStateRepository stateRepository;
 
     final MovableClock clock = new MovableClock(Instant.parse("2026-03-02T12:00:00Z"));
+    final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     ReviewService reviews;
     RecallService recalls;
     User user;
 
     @BeforeEach
     void setUp() {
-        reviews = new ReviewService(stateRepository, problemRepository, submissionRepository, reviewRepository, clock);
+        reviews = new ReviewService(stateRepository, problemRepository, submissionRepository, reviewRepository,
+                recallSets, clock);
         recalls = new RecallService(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
-                recallRepository, recallAnswerRepository, reviews, clock, new Random(7));
+                recallRepository, recallAnswerRepository, reviews, clock, meters, new Random(7));
         user = new User();
         user.setUsername("recaller");
         user.setEmail("recaller@test.com");
@@ -231,6 +242,119 @@ class RecallServiceTest {
 
         assertThrows(ResourceNotFoundException.class,
                 () -> recalls.finish(PILOT, otherId, recallId, Confidence.GOOD));
+    }
+
+    @Test
+    void anAdminStartingARecallGetsAPreview_sameQuestionsAndFeedback_storingNothing() {
+        User admin = new User();
+        admin.setUsername("admin");
+        admin.setEmail("admin@test.com");
+        admin.setRole(Role.ADMIN);
+        Long adminId = userRepository.save(admin).getId(); // never Solved it
+
+        RecallResponse started = recalls.start(PILOT, adminId);
+        assertTrue(started.preview());
+        assertNull(started.recallId());
+        List<String> questionIds = started.questions().stream().map(q -> q.id()).toList();
+        List<RecallAnswerRequest> given = new ArrayList<>();
+        RecallAnswerResponse feedback = null;
+        for (int i = 0; i < questionIds.size(); i++) {
+            String questionId = questionIds.get(i);
+            String picked = choice(questionId, i != 0); // the first one wrong
+            given.add(new RecallAnswerRequest(questionId, picked));
+            feedback = recalls.previewAnswer(PILOT, adminId, new RecallPreviewAnswerRequest(questionIds, given));
+            assertEquals(i != 0, feedback.right());
+            assertEquals(choice(questionId, true), feedback.rightChoiceId());
+            assertEquals(explanation(questionId, picked), feedback.explanation());
+            assertEquals(i == questionIds.size() - 1, feedback.result() != null);
+        }
+        assertEquals(Confidence.HARD, feedback.result().suggested());
+        assertEquals(questionIds.size() - 1, feedback.result().score());
+
+        assertEquals(0, recallRepository.countByUserId(adminId)); // no Recall, so no answers either
+        assertTrue(reviews.getReviewState(PILOT, adminId).isEmpty());
+        assertEquals(0, reviews.getStats(adminId).totalReviews());
+        assertTrue(meters.find("codebite.recall.answers").counters().isEmpty());
+    }
+
+    @Test
+    void aPreviewAnswerIsRefusedToAUser() {
+        solve(PILOT, "python");
+        RecallResponse started = recalls.start(PILOT, user.getId());
+        assertFalse(started.preview());
+        String questionId = started.questions().get(0).id();
+
+        assertThrows(InvalidStateException.class, () -> recalls.previewAnswer(PILOT, user.getId(),
+                new RecallPreviewAnswerRequest(List.of(questionId),
+                        List.of(new RecallAnswerRequest(questionId, choice(questionId, true))))));
+    }
+
+    @Test
+    void historyItemsFromARecallCarryThatSource() {
+        solve(PILOT, "python");
+        Long submissionId = submissionRepository.findByUserIdAndProblemIdOrderByCreatedAtDesc(
+                user.getId(), problem(PILOT).getId()).get(0).getId();
+        reviews.setReview(submissionId, user.getId(), Confidence.HARD, null);
+        clock.advance(Duration.ofHours(1));
+        recalls.finish(PILOT, user.getId(), recall(0).recallId(), Confidence.GOOD);
+
+        List<ReviewHistoryItem> history = reviews.getFilteredHistory(user.getId(), null, null, null, 0, 20).getContent();
+        assertEquals(Set.of(ReviewSource.SUBMISSION, ReviewSource.RECALL),
+                history.stream().map(ReviewHistoryItem::source).collect(Collectors.toSet()));
+        ReviewHistoryItem fromRecall = history.stream().filter(h -> h.source() == ReviewSource.RECALL).findFirst().orElseThrow();
+        assertEquals(Confidence.GOOD, fromRecall.confidence());
+        assertNull(fromRecall.submissionId());
+    }
+
+    @Test
+    void dueItemsSayWhetherTheirProblemHasARecallSet() {
+        solve(PILOT, "python");
+        recalls.finish(PILOT, user.getId(), recall(0).recallId(), Confidence.AGAIN);
+        solve(WITHOUT_SET, "python");
+        Long submissionId = submissionRepository.findByUserIdAndProblemIdOrderByCreatedAtDesc(
+                user.getId(), problem(WITHOUT_SET).getId()).get(0).getId();
+        reviews.setReview(submissionId, user.getId(), Confidence.AGAIN, null);
+        clock.advance(Duration.ofDays(2));
+
+        Map<String, Boolean> hasSet = reviews.getDueReviews(user.getId(), 0, 20).getContent().stream()
+                .collect(Collectors.toMap(DueReviewItem::slug, DueReviewItem::hasRecallSet));
+        assertEquals(Map.of(PILOT, true, WITHOUT_SET, false), hasSet);
+    }
+
+    @Test
+    void eachAnswerIsCountedWithItsProblemQuestionAndWhetherItWasRight() {
+        solve(PILOT, "python");
+        RecallResponse started = recalls.start(PILOT, user.getId());
+        String first = started.questions().get(0).id();
+        String second = started.questions().get(1).id();
+
+        recalls.answer(PILOT, user.getId(), started.recallId(), first, choice(first, true));
+        recalls.answer(PILOT, user.getId(), started.recallId(), second, choice(second, false));
+
+        assertEquals(1.0, answers(first, "right"));
+        assertEquals(0.0, answers(first, "wrong"));
+        assertEquals(1.0, answers(second, "wrong"));
+        assertEquals(2, meters.find("codebite.recall.answers").counters().size());
+        assertTrue(meters.find("codebite.recall.answers").counters().stream()
+                .allMatch(c -> c.getId().getTags().stream().noneMatch(t -> t.getKey().equals("user"))));
+    }
+
+    @Test
+    void aStartedRecallNamesTheLatestAcceptedSubmission_forTheLinkAtTheEnd() {
+        solve(PILOT, "java");
+        clock.advance(Duration.ofMinutes(1));
+        solve(PILOT, "cpp");
+        Long latest = submissionRepository.findByUserIdAndProblemIdOrderByCreatedAtDesc(
+                user.getId(), problem(PILOT).getId()).stream()
+                .filter(s -> s.getLanguage().equals("cpp")).findFirst().orElseThrow().getId();
+
+        assertEquals(latest, recalls.start(PILOT, user.getId()).acceptedSubmissionId());
+    }
+
+    double answers(String questionId, String outcome) {
+        var counter = meters.find("codebite.recall.answers")
+                .tags("problem", PILOT, "question", questionId, "outcome", outcome).counter();
+        return counter == null ? 0.0 : counter.count();
     }
 
     // --- helpers ---

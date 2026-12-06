@@ -78,6 +78,15 @@ class RecallEndpointTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aPreviewAnswerIsForbiddenToAUser() throws Exception {
+        mockMvc.perform(post("/api/problems/snack-drawer-pair/recalls/preview/answers")
+                        .header("Authorization", "Bearer " + solvedPilotUserToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"questionIds\":[\"q\"],\"answers\":[{\"questionId\":\"q\",\"choiceId\":\"a\"}]}"))
+                .andExpect(status().isForbidden());
+    }
+
     private String solvedPilotUserToken() {
         User user = new User();
         user.setUsername("recall-endpoint");

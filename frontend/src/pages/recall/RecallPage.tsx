@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { Check, X } from "lucide-react";
-import { answerRecall, finishRecall, startRecall } from "@/api/recalls";
+import { answerRecall, answerRecallPreview, finishRecall, startRecall } from "@/api/recalls";
+import { languageLabel } from "@/pages/problem/submissionDisplay";
 import { useProblem } from "@/hooks/useProblem";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
@@ -18,9 +19,12 @@ import {
   current,
   localized,
   next,
+  previewAnswer,
   progress,
   shownSnippet,
+  snippetLanguages,
   startSession,
+  switchLanguage,
   type ProgressMark,
   type RecallSession,
 } from "./recallSession";
@@ -59,7 +63,10 @@ export default function RecallPage() {
       });
   }, [slug, attempt]);
 
-  const returnTo = (location.state as { from?: string } | null)?.from ?? `/problems/${slug}`;
+  // Started from the Due list, a Recall goes back there; from the problem page, back to the problem.
+  const from = (location.state as { from?: string } | null)?.from;
+  const returnTo = from ?? `/problems/${slug}`;
+  const backLabel = from ? t("recall.backToDue") : t("recall.back");
   const text = (localizedText: Record<string, string>) => localized(localizedText, i18n.language);
 
   if (startError) {
@@ -105,7 +112,10 @@ export default function RecallPage() {
     setBusy(true);
     setActionError(null);
     try {
-      const res = await answerRecall(slug!, session.recallId, view.question.id, choiceId);
+      const res =
+        session.recallId === null
+          ? await answerRecallPreview(slug!, previewAnswer(session, choiceId))
+          : await answerRecall(slug!, session.recallId, view.question.id, choiceId);
       setSession(answered(session, choiceId, res.data));
     } catch {
       setActionError(t("recall.answerFailed"));
@@ -115,7 +125,7 @@ export default function RecallPage() {
   };
 
   const handleConfirm = async () => {
-    if (busy || view.phase !== "end") return;
+    if (busy || view.phase !== "end" || session.recallId === null) return;
     setBusy(true);
     setActionError(null);
     try {
@@ -135,9 +145,15 @@ export default function RecallPage() {
           {problem && <span className="font-normal text-muted-foreground"> · {problem.title}</span>}
         </h1>
         <Link to={returnTo} className={cn("text-xs text-muted-foreground hover:text-foreground", focusRing)}>
-          {t("recall.back")}
+          {backLabel}
         </Link>
       </div>
+
+      {session.preview && (
+        <p role="note" className="mt-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          {t("recall.preview")}
+        </p>
+      )}
 
       {problem && (
         <details className="mt-3 rounded-md border border-border bg-muted/30 px-3 py-2">
@@ -148,6 +164,12 @@ export default function RecallPage() {
         </details>
       )}
 
+      <LanguageSwitcher
+        languages={snippetLanguages(session)}
+        value={session.language}
+        onChange={(language) => setSession(switchLanguage(session, language))}
+      />
+
       <ProgressStrip marks={progress(session)} />
 
       {view.phase === "end" ? (
@@ -157,6 +179,12 @@ export default function RecallPage() {
           intervals={view.result.intervals}
           confidence={view.confidence}
           suggested={view.result.suggested}
+          ownCode={
+            view.ownSubmissionId === null ? null : { to: `/problems/${slug}`, state: { openSubmission: view.ownSubmissionId } }
+          }
+          preview={view.preview}
+          returnTo={returnTo}
+          backLabel={backLabel}
           busy={busy}
           onChoose={(c) => setSession(chooseConfidence(session, c))}
           onConfirm={handleConfirm}
@@ -220,6 +248,46 @@ export default function RecallPage() {
       {actionError && (
         <p role="alert" className="mt-2 text-xs text-error-700 dark:text-error-400">{actionError}</p>
       )}
+    </div>
+  );
+}
+
+/** The language code choices are shown in; hidden when the Recall has no code choice. */
+function LanguageSwitcher({
+  languages,
+  value,
+  onChange,
+}: {
+  languages: string[];
+  value: string;
+  onChange: (language: string) => void;
+}) {
+  const { t } = useTranslation("problem");
+  if (languages.length < 2) return null;
+  return (
+    <div role="radiogroup" aria-label={t("recall.language")} className="mt-3 flex flex-wrap items-center gap-1.5">
+      <span aria-hidden className="mr-1 text-xs text-muted-foreground">{t("recall.language")}</span>
+      {languages.map((language) => {
+        const selected = language === value;
+        return (
+          <button
+            key={language}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(language)}
+            className={cn(
+              "h-7 rounded-md border px-2.5 text-xs transition-colors",
+              focusRing,
+              selected
+                ? "border-foreground bg-muted font-medium text-foreground"
+                : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+            )}
+          >
+            {languageLabel(language)}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -298,6 +366,10 @@ function EndCard({
   intervals,
   confidence,
   suggested,
+  ownCode,
+  preview,
+  returnTo,
+  backLabel,
   busy,
   onChoose,
   onConfirm,
@@ -307,6 +379,12 @@ function EndCard({
   intervals: Record<string, number>;
   confidence: string;
   suggested: string;
+  /** Where the learner's own Accepted code opens; null when there is none. */
+  ownCode: { to: string; state: { openSubmission: number } } | null;
+  /** A preview makes no Review: no confirm, only the way back. */
+  preview: boolean;
+  returnTo: string;
+  backLabel: string;
   busy: boolean;
   onChoose: (c: (typeof CONFIDENCE_ORDER)[number]) => void;
   onConfirm: () => void;
@@ -355,11 +433,32 @@ function EndCard({
           );
         })}
       </div>
-      <div className="mt-4 flex justify-end">
-        <Button variant="accent" onClick={onConfirm} disabled={busy}>
-          {busy ? t("recall.confirming") : t("recall.confirm")}
-        </Button>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {ownCode ? (
+          <Link
+            to={ownCode.to}
+            state={ownCode.state}
+            className={cn("text-sm text-accent-700 underline-offset-2 hover:underline dark:text-accent-400", focusRing)}
+          >
+            {t("recall.ownCode")}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {preview ? (
+          <Link
+            to={returnTo}
+            className={cn("inline-flex h-9 items-center rounded-md border border-border px-4 text-sm hover:bg-muted", focusRing)}
+          >
+            {backLabel}
+          </Link>
+        ) : (
+          <Button variant="accent" onClick={onConfirm} disabled={busy}>
+            {busy ? t("recall.confirming") : t("recall.confirm")}
+          </Button>
+        )}
       </div>
+      {preview && <p className="mt-2 text-xs text-muted-foreground">{t("recall.previewEnd")}</p>}
     </section>
   );
 }

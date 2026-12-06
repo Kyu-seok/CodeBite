@@ -102,6 +102,8 @@ interface LeftPanelProps {
   isMaximized?: boolean;
   /** The problem has a Walkthrough: the tab shows after Solutions. */
   hasWalkthrough: boolean;
+  /** The submission the Submissions tab opens on, as the end of a Recall asks; null for the list. */
+  openSubmissionId?: number | null;
   /** The problem has a Recall Set: once Solved, the description offers a Recall. */
   hasRecallSet: boolean;
   /** Where the learner is in the Walkthrough, kept by the page so it survives switching tabs. */
@@ -130,6 +132,7 @@ export function LeftPanel({
   onFold,
   onMaximize,
   isMaximized,
+  openSubmissionId = null,
   hasRecallSet,
   hasWalkthrough,
   walkthroughPlace,
@@ -137,7 +140,7 @@ export function LeftPanel({
   onWalkthroughStep,
 }: LeftPanelProps) {
   const { t } = useTranslation('problem');
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState<number | null>(null);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState<number | null>(openSubmissionId);
 
   const handleOpenSubmission = (id: number) => {
     setSelectedSubmissionId(id);

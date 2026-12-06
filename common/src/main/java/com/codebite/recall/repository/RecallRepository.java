@@ -10,4 +10,6 @@ public interface RecallRepository extends Repository<Recall, Long> {
     Recall save(Recall recall);
 
     Optional<Recall> findById(Long id);
+
+    long countByUserId(Long userId);
 }

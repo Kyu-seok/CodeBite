@@ -7,7 +7,9 @@ import com.codebite.problem.entity.Problem;
 import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.problem.service.RecallSets;
 import com.codebite.progress.UserProgress;
+import com.codebite.recall.dto.RecallAnswerRequest;
 import com.codebite.recall.dto.RecallAnswerResponse;
+import com.codebite.recall.dto.RecallPreviewAnswerRequest;
 import com.codebite.recall.dto.RecallQuestionView;
 import com.codebite.recall.dto.RecallResponse;
 import com.codebite.recall.dto.RecallResult;
@@ -21,29 +23,37 @@ import com.codebite.review.service.ReviewService;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.repository.SubmissionRepository;
+import com.codebite.user.entity.Role;
 import com.codebite.user.entity.User;
 import com.codebite.user.repository.UserRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Clock;
-import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 
 /**
  * Recalls (GLOSSARY.md, ADR 0016): {@link #start} one on a Solved problem with a Recall Set,
  * {@link #answer} its questions one at a time, each answer stored as it is given, and
  * {@link #finish} it with a confirmed Confidence, which makes its one Review through
- * {@link ReviewService#rateRecall}. A Recall never finished makes no Review.
+ * {@link ReviewService#rateRecall}. A Recall never finished makes no Review. An ADMIN's Recall is a
+ * preview ({@link #previewAnswer}): the same questions and feedback, nothing stored, no Review.
  */
 @Service
 public class RecallService {
 
     /** The Language code code choices are shown in when the user has no Accepted submission to read it from. */
     static final String DEFAULT_LANGUAGE = "python";
+
+    /** Counts each stored answer by problem Slug, question id and right or wrong; never by user. */
+    static final String ANSWERS_METRIC = "codebite.recall.answers";
 
     private final ProblemRepository problemRepository;
     private final RecallSets recallSets;
@@ -54,22 +64,24 @@ public class RecallService {
     private final RecallAnswerRepository answerRepository;
     private final ReviewService reviewService;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
     private final QuestionPicker picker;
 
     @Autowired
     public RecallService(ProblemRepository problemRepository, RecallSets recallSets, UserProgress userProgress,
                          SubmissionRepository submissionRepository, UserRepository userRepository,
                          RecallRepository recallRepository, RecallAnswerRepository answerRepository,
-                         ReviewService reviewService, Clock clock) {
+                         ReviewService reviewService, Clock clock, MeterRegistry meterRegistry) {
         this(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
-                recallRepository, answerRepository, reviewService, clock, new SecureRandom());
+                recallRepository, answerRepository, reviewService, clock, meterRegistry, new SecureRandom());
     }
 
     /** With the random source the picking draws from: a seeded one makes a Recall repeatable. */
     public RecallService(ProblemRepository problemRepository, RecallSets recallSets, UserProgress userProgress,
                          SubmissionRepository submissionRepository, UserRepository userRepository,
                          RecallRepository recallRepository, RecallAnswerRepository answerRepository,
-                         ReviewService reviewService, Clock clock, Random random) {
+                         ReviewService reviewService, Clock clock, MeterRegistry meterRegistry,
+                         Random random) {
         this.problemRepository = problemRepository;
         this.recallSets = recallSets;
         this.userProgress = userProgress;
@@ -79,6 +91,7 @@ public class RecallService {
         this.answerRepository = answerRepository;
         this.reviewService = reviewService;
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
         this.picker = new QuestionPicker(random);
     }
 
@@ -90,17 +103,52 @@ public class RecallService {
     public RecallResponse start(String slug, Long userId) {
         Problem problem = problem(slug);
         RecallSet set = recallSet(problem);
-        if (!userProgress.solvedProblemIds(userId).contains(problem.getId())) {
+        boolean preview = isAdmin(userId);
+        if (!preview && !userProgress.solvedProblemIds(userId).contains(problem.getId())) {
             throw new InvalidStateException("error.recall.notSolved", problem.getSlug());
         }
 
         List<String> picked = picker.pick(set.questionIds());
-        Recall recall = recallRepository.save(Recall.start(userId, problem.getId(), picked, clock.instant()));
+        Long recallId = preview ? null
+                : recallRepository.save(Recall.start(userId, problem.getId(), picked, clock.instant())).getId();
         List<RecallQuestionView> questions = picked.stream()
                 .map(id -> set.question(id).orElseThrow())
                 .map(q -> RecallQuestionView.of(q, picker.shuffled(q.choices())))
                 .toList();
-        return new RecallResponse(recall.getId(), latestAcceptedLanguage(userId, problem.getId()), questions);
+        Optional<Submission> accepted = latestAccepted(userId, problem.getId());
+        return new RecallResponse(recallId, accepted.map(Submission::getLanguage).orElse(DEFAULT_LANGUAGE),
+                questions, preview, accepted.map(Submission::getId).orElse(null));
+    }
+
+    /**
+     * An answer in an ADMIN's preview: the same feedback, and the result after the last question,
+     * as {@link #answer} gives, with nothing stored and nothing counted. The request carries the
+     * preview's questions and every answer so far, the last one being answered now.
+     */
+    @Transactional(readOnly = true)
+    public RecallAnswerResponse previewAnswer(String slug, Long userId, RecallPreviewAnswerRequest request) {
+        if (!isAdmin(userId)) {
+            throw new InvalidStateException("error.recall.previewOnly", slug);
+        }
+        if (request.answers().size() > request.questionIds().size()) {
+            throw new UnsupportedValueException("error.recall.tooManyAnswers", request.answers().size());
+        }
+        Problem problem = problem(slug);
+        RecallSet set = recallSet(problem);
+        List<Boolean> rights = new ArrayList<>();
+        RecallSet.Question question = null;
+        RecallSet.Choice picked = null;
+        for (RecallAnswerRequest given : request.answers()) {
+            if (!request.questionIds().contains(given.questionId())) {
+                throw new UnsupportedValueException("error.recall.unknownQuestion", given.questionId());
+            }
+            question = set.question(given.questionId())
+                    .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownQuestion", given.questionId()));
+            picked = question.choice(given.choiceId())
+                    .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownChoice", given.choiceId()));
+            rights.add(picked.right());
+        }
+        return feedback(userId, problem, question, picked, rights, request.questionIds().size());
     }
 
     /**
@@ -126,17 +174,37 @@ public class RecallService {
                 .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownQuestion", questionId));
         RecallSet.Choice picked = question.choice(choiceId)
                 .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownChoice", choiceId));
-        RecallAnswer answer = answerRepository.save(
-                RecallAnswer.of(recallId, questionId, choiceId, picked.right(), clock.instant()));
+        answerRepository.save(RecallAnswer.of(recallId, questionId, choiceId, picked.right(), clock.instant()));
+        Counter.builder(ANSWERS_METRIC)
+                .description("Recall answers by problem, Recall Question and whether the answer was right")
+                .tag("problem", problem.getSlug())
+                .tag("question", questionId)
+                .tag("outcome", picked.right() ? "right" : "wrong")
+                .register(meterRegistry)
+                .increment();
 
+        List<Boolean> rights = new ArrayList<>(answers.stream().map(RecallAnswer::isCorrect).toList());
+        rights.add(picked.right());
+        return feedback(userId, problem, question, picked, rights, recall.getQuestionIds().size());
+    }
+
+    /**
+     * The feedback on {@code picked}, the latest of the answers whose rightness is {@code rights};
+     * with the result once all {@code total} questions are answered.
+     */
+    private RecallAnswerResponse feedback(Long userId, Problem problem, RecallSet.Question question,
+                                          RecallSet.Choice picked, List<Boolean> rights, int total) {
         RecallResult result = null;
-        if (answers.size() + 1 == recall.getQuestionIds().size()) {
-            int wrong = (int) answers.stream().filter(a -> !a.isCorrect()).count() + (answer.isCorrect() ? 0 : 1);
-            int total = recall.getQuestionIds().size();
+        if (rights.size() == total) {
+            int wrong = (int) rights.stream().filter(right -> !right).count();
             result = new RecallResult(total - wrong, total, SuggestedConfidence.forWrongAnswers(wrong),
                     reviewService.previewIntervals(userId, problem.getId()));
         }
         return new RecallAnswerResponse(picked.right(), question.rightChoice().id(), picked.explanation(), result);
+    }
+
+    private boolean isAdmin(Long userId) {
+        return userRepository.findById(userId).map(u -> u.getRole() == Role.ADMIN).orElse(false);
     }
 
     /**
@@ -178,11 +246,10 @@ public class RecallService {
                 .orElseThrow(() -> new ResourceNotFoundException("error.recall.notFound", recallId));
     }
 
-    private String latestAcceptedLanguage(Long userId, Long problemId) {
+    /** The user's latest Accepted submission to the problem; an admin previewing may have none. */
+    private Optional<Submission> latestAccepted(Long userId, Long problemId) {
         return submissionRepository.findByUserIdAndProblemIdOrderByCreatedAtDesc(userId, problemId).stream()
                 .filter(s -> s.getStatus() == SubmissionStatus.ACCEPTED)
-                .map(Submission::getLanguage)
-                .findFirst()
-                .orElse(DEFAULT_LANGUAGE);
+                .findFirst();
     }
 }
