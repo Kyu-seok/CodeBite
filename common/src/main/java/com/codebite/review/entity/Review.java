@@ -42,7 +42,7 @@ public class Review {
     @JoinColumn(name = "submission_id")
     private Submission submission;
 
-    /** No Recall writes one yet; its foreign key comes with the Recall table. */
+    /** The Recall this Review confirmed; null for a Review of a submission. */
     @Column(name = "recall_id")
     private Long recallId;
 
@@ -65,6 +65,16 @@ public class Review {
         review.user = submission.getUser();
         review.problem = submission.getProblem();
         review.submission = submission;
+        review.rate(confidence, at);
+        return review;
+    }
+
+    /** The Review confirmed at the end of the Recall {@code recallId}, rated {@code confidence} at {@code at}. */
+    public static Review ofRecall(User user, Problem problem, Long recallId, Confidence confidence, Instant at) {
+        Review review = new Review();
+        review.user = user;
+        review.problem = problem;
+        review.recallId = recallId;
         review.rate(confidence, at);
         return review;
     }

@@ -40,6 +40,7 @@ Declared in `frontend/src/App.tsx`; `scripts/check-doc-references.py` fails when
 | `/problems/:slug` | ProblemDetailPage | No (submit requires auth) |
 | `/problems/:slug/solutions/new` | SolutionEditorPage (create) | Yes |
 | `/problems/:slug/solutions/:solutionId` | SolutionDetailPage | No |
+| `/problems/:slug/recall` | RecallPage (`pages/recall/`; a Recall on a Solved problem with a Recall Set, its state in the pure `recallSession.ts`; lazy, no Monaco) | Yes |
 | `/problems/:slug/solutions/:solutionId/edit` | SolutionEditorPage (edit) | Yes |
 | `/roadmap` | RoadmapPage | No |
 | `/profile` | ProfilePage | Yes |
