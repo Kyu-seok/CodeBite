@@ -265,7 +265,8 @@ function ChoiceButton({
       onClick={onPick}
       disabled={disabled}
       className={cn(
-        "relative w-full min-w-0 rounded-md border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors",
+        "relative w-full min-w-0 rounded-md border bg-background text-left text-sm text-foreground transition-colors",
+        snippet ? "px-1.5 py-1.5" : "px-3 py-2",
         focusRing,
         !disabled && "hover:border-foreground/40 hover:bg-muted/60",
         mark === null && "border-border",
@@ -283,7 +284,7 @@ function ChoiceButton({
         </span>
       )}
       {snippet ? (
-        <MarkdownRenderer source={"```" + snippet.language + "\n" + snippet.text + "\n```"} className="-my-2 pr-5" />
+        <MarkdownRenderer source={"```" + snippet.language + "\n" + snippet.text + "\n```"} className="-my-2 pr-6 [&_pre]:text-xs" />
       ) : (
         <span className="block pr-5 break-keep">{choice.text ? text(choice.text) : choice.id}</span>
       )}
@@ -345,7 +346,11 @@ function EndCard({
               <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {tc("review.prompt.intervalShort", { count: intervals[c] })}
               </span>
-              {c === suggested && <span className="sr-only">{t("recall.suggestion")}</span>}
+              {c === suggested && (
+                <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("recall.suggested")}
+                </span>
+              )}
             </button>
           );
         })}

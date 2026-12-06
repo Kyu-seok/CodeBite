@@ -466,6 +466,7 @@
     "answerFailed": "Couldn't send your answer. Try again.",
     "score": "{{score}} of {{total}} right",
     "suggestion": "Suggested from your answers. Change it if it feels wrong, then confirm.",
+    "suggested": "Suggested",
     "confidenceLabel": "How well do you remember it?",
     "confirm": "Confirm",
     "confirming": "Saving…",

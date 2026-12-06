@@ -94,7 +94,10 @@ export function localized(text: Localized, uiLanguage: string): string {
 /** The fallback when a snippet has no version in the session's language. */
 const FALLBACK_LANGUAGE = "python";
 
-/** The lines of a code choice the page shows, in `language` (Python when it has none in it). */
+/**
+ * The lines of a code choice the page shows, in `language` (Python when it has none in it), less
+ * the indentation they all share, so a phone fits more of each line.
+ */
 export function shownSnippet(
   code: Record<string, RecallSnippet>,
   language: string,
@@ -102,5 +105,8 @@ export function shownSnippet(
   const shown = code[language] ? language : FALLBACK_LANGUAGE;
   const snippet = code[shown];
   const [from, to] = snippet.lines;
-  return { language: shown, text: snippet.source.split("\n").slice(from - 1, to).join("\n") };
+  const lines = snippet.source.split("\n").slice(from - 1, to);
+  const indents = lines.filter((l) => l.trim() !== "").map((l) => l.length - l.trimStart().length);
+  const shared = indents.length ? Math.min(...indents) : 0;
+  return { language: shown, text: lines.map((l) => l.slice(shared)).join("\n") };
 }

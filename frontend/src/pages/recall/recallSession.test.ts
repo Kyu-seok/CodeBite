@@ -82,7 +82,14 @@ describe("recallSession", () => {
       java: { source: "class Solution {\n  int a;\n  int b;\n  int c;\n}\n", lines: [2, 3] as [number, number] },
       python: { source: "class Solution:\n    x = 1\n", lines: [2, 2] as [number, number] },
     };
-    expect(shownSnippet(code, "java")).toEqual({ language: "java", text: "  int a;\n  int b;" });
-    expect(shownSnippet(code, "cpp")).toEqual({ language: "python", text: "    x = 1" });
+    expect(shownSnippet(code, "java")).toEqual({ language: "java", text: "int a;\nint b;" });
+    expect(shownSnippet(code, "cpp")).toEqual({ language: "python", text: "x = 1" });
+  });
+
+  it("drops the indentation every shown line shares, keeping the nesting", () => {
+    const code = {
+      python: { source: "class Solution:\n    def f(self):\n        for i in x:\n            if i:\n\n                y()\n", lines: [3, 6] as [number, number] },
+    };
+    expect(shownSnippet(code, "python").text).toBe("for i in x:\n    if i:\n\n        y()");
   });
 });

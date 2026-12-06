@@ -466,6 +466,7 @@
     "answerFailed": "답을 보내지 못했습니다. 다시 시도하세요.",
     "score": "{{total}}문제 중 {{score}}문제 정답",
     "suggestion": "답에 따라 제안된 평가입니다. 맞지 않으면 바꾼 뒤 확정하세요.",
+    "suggested": "제안",
     "confidenceLabel": "얼마나 잘 기억하고 있나요?",
     "confirm": "확정",
     "confirming": "저장 중…",
