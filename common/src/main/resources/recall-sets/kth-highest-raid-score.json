@@ -1,0 +1,530 @@
+{
+  "questions": [
+    {
+      "id": "keep-k-scores",
+      "kind": "approach",
+      "prompt": {
+        "en": "scores can hold 2 * 10^5 scores. You must find the k-th highest in a single pass over scores, leave scores unchanged, and keep no more than O(k) scores aside. Which approach fits?",
+        "ko": "scores에는 점수가 2 * 10^5개까지 들어 있습니다. scores를 한 번만 훑으면서, scores를 바꾸지 않고, 따로 두는 점수는 O(k)개 이하로 하여 k번째로 높은 점수를 찾아야 합니다. 어떤 방법이 맞을까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "A min-heap of the highest scores so far: push each score, remove the smallest once the heap holds more than k, and return the root at the end",
+            "ko": "지금까지 가장 높은 점수들을 담는 최소 힙: 점수를 하나씩 넣고, 힙에 k개보다 많아지면 가장 작은 점수를 빼고, 끝나면 루트를 반환한다"
+          },
+          "explanation": {
+            "en": "The heap never holds more than k + 1 scores, and after the pass it holds exactly the k highest; the smallest of those, at the root, is the k-th highest.",
+            "ko": "힙에는 점수가 k + 1개보다 많이 들어가지 않고, 다 훑은 뒤에는 가장 높은 점수 k개가 정확히 남습니다. 그중 가장 작은 루트의 값이 k번째로 높은 점수입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Sort a copy of scores from highest to lowest and return the score at index k - 1",
+            "ko": "scores의 복사본을 높은 순으로 정렬하고 k - 1번 인덱스의 점수를 반환한다"
+          },
+          "explanation": {
+            "en": "The answer is right, but the copy keeps all n scores aside, not O(k), and sorting is more than a single pass.",
+            "ko": "답은 맞지만, 복사본에 점수 n개를 모두 따로 두므로 O(k)가 아니고, 정렬은 한 번 훑는 것으로 끝나지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Put every score into a max-heap and remove its root k - 1 times",
+            "ko": "모든 점수를 최대 힙에 넣고 루트를 k - 1번 뺀다"
+          },
+          "explanation": {
+            "en": "The answer is right, but the heap holds all n scores, O(n) extra memory rather than O(k).",
+            "ko": "답은 맞지만, 힙에 점수 n개가 모두 들어가 추가 메모리가 O(k)가 아니라 O(n)입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Quickselect: partition scores around a pivot until index k - 1 holds its final score",
+            "ko": "퀵셀렉트: k - 1번 인덱스에 제자리 점수가 올 때까지 피벗을 기준으로 scores를 나눈다"
+          },
+          "explanation": {
+            "en": "Partitioning rearranges scores in place, which is ruled out, and partitioning a copy instead keeps all n scores aside.",
+            "ko": "나누는 과정에서 scores의 순서가 바뀌는데 이는 허용되지 않고, 대신 복사본을 나누면 점수 n개를 모두 따로 두게 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "which-heap",
+      "kind": "approach",
+      "prompt": {
+        "en": "A solution keeps the highest scores seen so far in a heap, and whenever a new score makes the heap hold k + 1 scores, it removes one. Which heap, and which score leaves?",
+        "ko": "지금까지 본 점수 중 높은 점수들을 힙에 담아 두고, 새 점수가 들어와 힙에 점수가 k + 1개가 되면 하나를 빼는 풀이가 있습니다. 어떤 힙을 쓰고, 어떤 점수를 빼야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "A min-heap; its root, the smallest score, leaves",
+            "ko": "최소 힙을 쓰고, 루트에 있는 가장 작은 점수를 뺀다"
+          },
+          "explanation": {
+            "en": "The smallest of k + 1 scores can't be among the k highest, and a min-heap keeps it at the root, where removing it costs O(log k).",
+            "ko": "k + 1개 중 가장 작은 점수는 가장 높은 k개에 들 수 없고, 최소 힙은 그 점수를 루트에 두므로 O(log k)에 뺄 수 있습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "A max-heap; its root, the largest score, leaves",
+            "ko": "최대 힙을 쓰고, 루트에 있는 가장 큰 점수를 뺀다"
+          },
+          "explanation": {
+            "en": "That throws away the highest scores and keeps the k lowest, so the root at the end is the k-th lowest: 4 instead of 7 on Example 1.",
+            "ko": "가장 높은 점수들을 버리고 가장 낮은 k개를 남기므로, 끝의 루트는 k번째로 낮은 점수입니다. 예시 1에서 7이 아니라 4가 나옵니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "A min-heap; the score just added leaves",
+            "ko": "최소 힙을 쓰고, 방금 넣은 점수를 뺀다"
+          },
+          "explanation": {
+            "en": "Then the heap keeps the first k scores whatever comes later: on Example 1 it keeps 7, 2 and 9 and returns 2.",
+            "ko": "그러면 뒤에 무엇이 오든 처음 k개의 점수가 남습니다. 예시 1에서 7, 2, 9가 남아 2를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "trim-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the min-heap solution that pushes every score and then trims the heap, when should it remove its smallest score?",
+        "ko": "모든 점수를 최소 힙에 넣은 뒤 힙을 줄이는 풀이에서, 가장 작은 점수는 언제 빼야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            heapq.heappush(top, score)\n            if len(top) > k:\n                heapq.heappop(top)\n        return top[0]\n",
+              "lines": [
+                7,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.add(score);\n            if (top.size() > k) top.poll();\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            this.push(top, score);\n            if (top.length > k) this.pop(top);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.push(score);\n            if ((int) top.size() > k) top.pop();\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The heap trims back to k as soon as it grows past k, so at the end it holds exactly the k highest scores and its root is the k-th highest.",
+            "ko": "힙이 k개를 넘자마자 k개로 줄이므로, 끝나면 가장 높은 점수 k개가 정확히 남고 루트가 k번째로 높은 점수입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            heapq.heappush(top, score)\n            if len(top) >= k:\n                heapq.heappop(top)\n        return top[0]\n",
+              "lines": [
+                7,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.add(score);\n            if (top.size() >= k) top.poll();\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            this.push(top, score);\n            if (top.length >= k) this.pop(top);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.push(score);\n            if ((int) top.size() >= k) top.pop();\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It trims back to k - 1 scores, so the root is the (k - 1)-th highest: 9 instead of 7 on Example 1, and with k = 1 the heap ends up empty.",
+            "ko": "점수를 k - 1개로 줄이므로 루트가 (k - 1)번째로 높은 점수입니다. 예시 1에서 7이 아니라 9가 나오고, k = 1이면 힙이 비어 버립니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            heapq.heappush(top, score)\n            if len(top) > k + 1:\n                heapq.heappop(top)\n        return top[0]\n",
+              "lines": [
+                7,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.add(score);\n            if (top.size() > k + 1) top.poll();\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            this.push(top, score);\n            if (top.length > k + 1) this.pop(top);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            top.push(score);\n            if ((int) top.size() > k + 1) top.pop();\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It keeps k + 1 scores, so the root is the (k + 1)-th highest: 6 instead of 7 on Example 1.",
+            "ko": "점수를 k + 1개 남기므로 루트가 (k + 1)번째로 높은 점수입니다. 예시 1에서 7이 아니라 6이 나옵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "replace-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the min-heap solution that fills the heap with the first k scores and then decides, for each later score, whether it replaces the root, when should the root be replaced?",
+        "ko": "처음 k개의 점수로 최소 힙을 채운 뒤, 그다음 점수마다 루트와 바꿀지 정하는 풀이에서, 루트는 언제 바꿔야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            if len(top) < k:\n                heapq.heappush(top, score)\n            elif score > top[0]:\n                heapq.heapreplace(top, score)\n        return top[0]\n",
+              "lines": [
+                8,
+                12
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if (top.size() < k) top.add(score);\n            else if (score > top.peek()) {\n                top.poll();\n                top.add(score);\n            }\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            if (top.length < k) this.push(top, score);\n            else if (score > top[0]) this.replaceRoot(top, score);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if ((int) top.size() < k) top.push(score);\n            else if (score > top.top()) {\n                top.pop();\n                top.push(score);\n            }\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Only a score above the root belongs among the k highest seen so far; it takes the place of the root, the smallest of them.",
+            "ko": "루트보다 높은 점수만 지금까지의 가장 높은 k개에 들 수 있고, 그 점수가 그중 가장 작은 루트의 자리를 차지합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            if len(top) < k:\n                heapq.heappush(top, score)\n            elif score < top[0]:\n                heapq.heapreplace(top, score)\n        return top[0]\n",
+              "lines": [
+                8,
+                12
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if (top.size() < k) top.add(score);\n            else if (score < top.peek()) {\n                top.poll();\n                top.add(score);\n            }\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            if (top.length < k) this.push(top, score);\n            else if (score < top[0]) this.replaceRoot(top, score);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if ((int) top.size() < k) top.push(score);\n            else if (score < top.top()) {\n                top.pop();\n                top.push(score);\n            }\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That lets in only scores below the smallest of the k highest, which never belong there; on Example 1 nothing is ever replaced and the method returns 2.",
+            "ko": "가장 높은 k개 중 가장 작은 점수보다도 낮은 점수만 들이는데, 그런 점수는 거기에 들 수 없습니다. 예시 1에서는 한 번도 바뀌지 않아 2를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "import heapq\n\n\nclass Solution:\n    def kthHighestScore(self, scores: list[int], k: int) -> int:\n        top: list[int] = []  # min-heap of the k highest scores so far\n        for score in scores:\n            if len(top) < k:\n                heapq.heappush(top, score)\n            else:\n                heapq.heapreplace(top, score)\n        return top[0]\n",
+              "lines": [
+                8,
+                12
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int kthHighestScore(int[] scores, int k) {\n        PriorityQueue<Integer> top = new PriorityQueue<>(); // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if (top.size() < k) top.add(score);\n            else {\n                top.poll();\n                top.add(score);\n            }\n        }\n        return top.peek();\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    kthHighestScore(scores, k) {\n        const top = []; // min-heap of the k highest scores so far\n        for (const score of scores) {\n            if (top.length < k) this.push(top, score);\n            else this.replaceRoot(top, score);\n        }\n        return top[0];\n    }\n\n    push(heap, value) {\n        heap.push(value);\n        let i = heap.length - 1;\n        while (i > 0) {\n            const parent = (i - 1) >> 1;\n            if (heap[parent] <= heap[i]) break;\n            [heap[parent], heap[i]] = [heap[i], heap[parent]];\n            i = parent;\n        }\n    }\n\n    pop(heap) {\n        const last = heap.pop();\n        if (heap.length > 0) {\n            heap[0] = last;\n            this.siftDown(heap);\n        }\n    }\n\n    replaceRoot(heap, value) {\n        heap[0] = value;\n        this.siftDown(heap);\n    }\n\n    siftDown(heap) {\n        let i = 0;\n        while (true) {\n            const left = 2 * i + 1, right = left + 1;\n            let smallest = i;\n            if (left < heap.length && heap[left] < heap[smallest]) smallest = left;\n            if (right < heap.length && heap[right] < heap[smallest]) smallest = right;\n            if (smallest === i) return;\n            [heap[smallest], heap[i]] = [heap[i], heap[smallest]];\n            i = smallest;\n        }\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "#include <queue>\n#include <functional>\n\nclass Solution {\npublic:\n    int kthHighestScore(vector<int>& scores, int k) {\n        priority_queue<int, vector<int>, greater<int>> top; // min-heap of the k highest scores so far\n        for (int score : scores) {\n            if ((int) top.size() < k) top.push(score);\n            else {\n                top.pop();\n                top.push(score);\n            }\n        }\n        return top.top();\n    }\n};\n",
+              "lines": [
+                8,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Every later score gets in, even a low one, and pushes out a higher one: on Example 1 the last score, 3, replaces 6 and the method returns 3.",
+            "ko": "낮은 점수까지 모든 점수가 들어와 더 높은 점수를 밀어냅니다. 예시 1에서 마지막 점수 3이 6을 밀어내 3을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "tied-scores",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version puts the scores in a set to drop repeats, sorts what is left from highest to lowest, and returns the score at index k - 1. Which input breaks it?",
+        "ko": "점수를 집합에 넣어 중복을 없애고, 남은 점수를 높은 순으로 정렬한 뒤 k - 1번 인덱스의 점수를 반환하는 버전이 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "scores = [8,3,5,5], k = 3",
+            "ko": "scores = [8,3,5,5], k = 3"
+          },
+          "explanation": {
+            "en": "Tied scores each take their own position, so the 3rd highest is the second 5. Without the repeat the list is [8,5,3] and the version returns 3.",
+            "ko": "같은 점수도 각각 한 자리를 차지하므로 3번째로 높은 점수는 두 번째 5입니다. 중복을 없애면 [8,5,3]이 되어 이 버전은 3을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "scores = [8,3,5,5], k = 2",
+            "ko": "scores = [8,3,5,5], k = 2"
+          },
+          "explanation": {
+            "en": "The 2nd highest is the first 5, and it is still at index 1 of [8,5,3], so the version returns 5, which is right.",
+            "ko": "2번째로 높은 점수는 첫 번째 5이고, [8,5,3]에서도 1번 인덱스에 있으므로 이 버전은 맞게 5를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "scores = [9,4,1], k = 3",
+            "ko": "scores = [9,4,1], k = 3"
+          },
+          "explanation": {
+            "en": "No score repeats, so the set drops nothing and the version returns 1, which is right.",
+            "ko": "중복되는 점수가 없어 집합이 아무것도 없애지 않으므로, 이 버전은 맞게 1을 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "scores = [6,6,2], k = 1",
+            "ko": "scores = [6,6,2], k = 1"
+          },
+          "explanation": {
+            "en": "The highest score is 6 whether or not its repeat is dropped, so the version returns 6, which is right.",
+            "ko": "중복을 없애든 말든 가장 높은 점수는 6이므로, 이 버전은 맞게 6을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "slots-start-at-zero",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version keeps k slots that all start at 0, replaces the smallest slot whenever a score is larger than it, and returns the smallest slot at the end. Which input breaks it?",
+        "ko": "모두 0에서 시작하는 칸 k개를 두고, 점수가 가장 작은 칸보다 크면 그 칸을 바꾸고, 끝에 가장 작은 칸을 반환하는 버전이 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "scores = [-1,-2,-3], k = 1",
+            "ko": "scores = [-1,-2,-3], k = 1"
+          },
+          "explanation": {
+            "en": "No score is above the starting 0, so the slot stays 0 and the version returns 0, a score nobody made, instead of -1.",
+            "ko": "처음 값 0보다 큰 점수가 없어 칸이 0으로 남고, 이 버전은 -1 대신 아무도 내지 않은 점수 0을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "scores = [3,1,2], k = 2",
+            "ko": "scores = [3,1,2], k = 2"
+          },
+          "explanation": {
+            "en": "Every score is above 0, so the slots end as 3 and 2 and the version returns 2, which is right.",
+            "ko": "모든 점수가 0보다 커서 칸이 3과 2로 끝나고, 이 버전은 맞게 2를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "scores = [-4,6,2], k = 2",
+            "ko": "scores = [-4,6,2], k = 2"
+          },
+          "explanation": {
+            "en": "The negative score is not among the 2 highest, so 6 and 2 still fill both slots and the version returns 2, which is right.",
+            "ko": "음수 점수는 가장 높은 2개에 들지 않으므로 6과 2가 두 칸을 채우고, 이 버전은 맞게 2를 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "scores = [0,0,0], k = 2",
+            "ko": "scores = [0,0,0], k = 2"
+          },
+          "explanation": {
+            "en": "The answer is 0, the same as the starting slots, so the version returns 0, which is right.",
+            "ko": "답이 처음 칸의 값과 같은 0이므로, 이 버전은 맞게 0을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "heap-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "With n = scores.length, what are the time and extra memory of the min-heap solution that keeps at most k + 1 scores?",
+        "ko": "n = scores.length일 때, 점수를 최대 k + 1개만 담는 최소 힙 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n log k) time, O(k) extra memory",
+            "ko": "O(n log k) 시간, O(k) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each of the n scores costs at most one push and one removal on a heap of at most k + 1 scores, O(log k) each, and the heap is all that is kept.",
+            "ko": "점수 n개마다 최대 k + 1개짜리 힙에 한 번 넣고 한 번 빼는데 각각 O(log k)이고, 따로 두는 것은 힙뿐입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "O(n log n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is sorting a copy of all n scores; the heap never grows past k + 1, so its steps cost O(log k).",
+            "ko": "점수 n개 전체의 복사본을 정렬할 때의 비용입니다. 힙은 k + 1개를 넘지 않으므로 한 단계가 O(log k)입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n * k) time, O(k) extra memory",
+            "ko": "O(n * k) 시간, O(k) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is keeping the k scores in a plain list and scanning it for its smallest each time; the heap finds the smallest at its root and replaces it in O(log k).",
+            "ko": "점수 k개를 평범한 리스트에 두고 매번 가장 작은 값을 훑어 찾을 때의 시간입니다. 힙은 가장 작은 값을 루트에서 찾고 O(log k)에 바꿉니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The heap itself holds up to k + 1 scores, and every push or removal on it costs O(log k), not O(1).",
+            "ko": "힙 자체에 점수가 k + 1개까지 들어 있고, 힙에 넣거나 뺄 때마다 O(1)이 아니라 O(log k)가 듭니다."
+          }
+        }
+      ]
+    }
+  ]
+}

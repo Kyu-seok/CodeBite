@@ -1,0 +1,666 @@
+{
+  "questions": [
+    {
+      "id": "one-pass-window",
+      "kind": "approach",
+      "prompt": {
+        "en": "s can hold 200,000 letters, so trying every substring is too slow. Which approach finds the longest run in a single pass over s?",
+        "ko": "s는 최대 200,000글자라 모든 부분 문자열을 확인하면 너무 느립니다. s를 한 번만 훑으면서 가장 긴 구간을 찾는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Slide a window, counting its letters, and move its start forward while its length minus its most frequent letter's count exceeds k",
+            "ko": "창을 밀면서 창 안의 글자 수를 세고, 창의 길이에서 가장 많은 글자의 개수를 뺀 값이 k보다 크면 시작점을 앞으로 옮긴다"
+          },
+          "explanation": {
+            "en": "The letters to replace are the window's length minus its most frequent letter's count, so a window is valid exactly when that is at most k, and each index enters and leaves the window once.",
+            "ko": "바꿔야 할 글자 수는 창의 길이에서 가장 많은 글자의 개수를 뺀 값이라, 그 값이 k 이하일 때만 창이 유효하고, 각 인덱스는 창에 한 번 들어오고 한 번 나갑니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "For each of the 26 letters, slide a separate window that allows at most k other letters",
+            "ko": "26개 글자마다 따로 창을 밀면서 다른 글자를 최대 k개까지 허용한다"
+          },
+          "explanation": {
+            "en": "That gives the right answer, but it passes over s 26 times instead of once.",
+            "ko": "답은 맞지만 s를 한 번이 아니라 26번 훑습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Count every letter in the whole of s and return the largest count plus k, capped at the length of s",
+            "ko": "s 전체에서 글자마다 개수를 세고, 가장 큰 개수에 k를 더한 값을 s의 길이로 제한해 반환한다"
+          },
+          "explanation": {
+            "en": "The run must be one substring: letters of the same kind scattered far apart can't all join it, so this can overcount.",
+            "ko": "구간은 하나의 부분 문자열이어야 합니다. 멀리 흩어진 같은 글자들은 모두 한 구간에 들어갈 수 없어서 값을 크게 셀 수 있습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "For every start, extend the end one letter at a time, keeping the counts, until more than k letters would need replacing",
+            "ko": "시작점마다 끝을 한 글자씩 늘리며 개수를 세다가, 바꿔야 할 글자가 k개를 넘으면 멈춘다"
+          },
+          "explanation": {
+            "en": "That restarts at every index, O(n²) in the worst case: about 40 billion steps for 200,000 letters.",
+            "ko": "인덱스마다 다시 시작해서 최악의 경우 O(n²)이라, 200,000글자면 약 400억 번을 봐야 합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shrink-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window version, which condition should keep moving the window's start forward?",
+        "ko": "슬라이딩 윈도우 풀이에서 창의 시작점을 계속 앞으로 옮기는 조건은 무엇이어야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "end - start + 1 is the window's length, and minus top it is the letters to replace: the window shrinks only while that is more than k.",
+            "ko": "end - start + 1이 창의 길이이고 거기서 top을 빼면 바꿔야 할 글자 수이므로, 그 값이 k보다 클 때만 창을 줄입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start + 1 - top >= k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top >= k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top >= k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start + 1 - top >= k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "With >= the window also shrinks when exactly k letters need replacing, which is allowed; for \"AAAA\" with k = 0 it shrinks every window to nothing and returns 0.",
+            "ko": ">=를 쓰면 바꿔야 할 글자가 정확히 k개라 허용되는 경우에도 창을 줄입니다. k = 0인 \"AAAA\"에서는 모든 창이 비어 버려 0을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "end - start is one less than the window's length, so the window keeps one letter too many to replace; for \"ABCDE\" with k = 2 it returns 4 instead of 3.",
+            "ko": "end - start는 창의 길이보다 1 작아서 바꿔야 할 글자가 하나 더 많은 창도 남깁니다. k = 2인 \"ABCDE\"에서 3이 아니라 4를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "top-update",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window version, top is the largest count of one letter seen in a window so far. Where in the loop should it be updated?",
+        "ko": "슬라이딩 윈도우 풀이에서 top은 지금까지 창 안에서 본 한 글자의 가장 큰 개수입니다. 반복문의 어디에서 top을 갱신해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Right after counting the letter at end, top includes it. It only needs to grow: a window becomes longer than any before only when some letter's count beats the old top, so a top left too high never changes the answer.",
+            "ko": "end의 글자를 센 직후라 top에 그 글자가 들어갑니다. top은 커지기만 하면 됩니다. 어떤 글자의 개수가 이전 top을 넘어설 때만 창이 이전보다 길어질 수 있으므로, top이 높게 남아 있어도 답은 달라지지 않습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            top = max(top, counts[letter])\n            counts[letter] += 1\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            top = Math.max(top, counts[letter]);\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            top = Math.max(top, counts[letter]);\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            top = max(top, counts[letter]);\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Taken before the letter at end is counted, top misses that letter and can lag one behind, so the window shrinks too early; for \"PQPQ\" with k = 2 it returns 3 instead of 4.",
+            "ko": "end의 글자를 세기 전에 top을 구하면 그 글자가 빠져 top이 하나 작을 수 있고, 창이 너무 일찍 줄어듭니다. k = 2인 \"PQPQ\"에서 4가 아니라 3을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            top = max(top, counts[letter])\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            top = Math.max(top, counts[letter]);\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            top = Math.max(top, counts[letter]);\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            top = max(top, counts[letter]);\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The while loop then checks the window against a top that hasn't counted the new letter yet; for \"AAAA\" with k = 0 top is still 0 on the first letter, so the window empties and the answer comes out short.",
+            "ko": "그러면 while 반복문이 새 글자를 아직 세지 않은 top으로 창을 검사합니다. k = 0인 \"AAAA\"에서 첫 글자일 때 top이 아직 0이라 창이 비어 버리고 답이 작게 나옵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "best-update",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window version, where and how should best be updated in each step of the loop?",
+        "ko": "슬라이딩 윈도우 풀이에서 반복문의 매 단계마다 best를 어디서 어떻게 갱신해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start + 1)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "After the while loop the window needs at most k replacements, so its length end - start + 1 is a run that can be made.",
+            "ko": "while 반복문이 끝난 뒤의 창은 바꿔야 할 글자가 k개 이하이므로, 그 길이 end - start + 1은 만들 수 있는 구간입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            best = max(best, end - start + 1)\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            best = Math.max(best, end - start + 1);\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            best = Math.max(best, end - start + 1);\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            best = max(best, end - start + 1);\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Before the while loop the window may need k + 1 replacements, so best can record a run that can't be made; for \"ABCDE\" with k = 2 it returns 4 instead of 3.",
+            "ko": "while 반복문 전의 창은 k + 1개를 바꿔야 할 수도 있어서 만들 수 없는 구간이 best에 기록됩니다. k = 2인 \"ABCDE\"에서 3이 아니라 4를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestSameLetterRun(self, s: str, k: int) -> int:\n        counts = [0] * 26\n        start = 0\n        top = 0\n        best = 0\n        for end in range(len(s)):\n            letter = ord(s[end]) - ord('A')\n            counts[letter] += 1\n            top = max(top, counts[letter])\n            while end - start + 1 - top > k:\n                counts[ord(s[start]) - ord('A')] -= 1\n                start += 1\n            best = max(best, end - start)\n        return best\n",
+              "lines": [
+                9,
+                14
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestSameLetterRun(String s, int k) {\n        int[] counts = new int[26];\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < s.length(); end++) {\n            int letter = s.charAt(end) - 'A';\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charAt(start) - 'A']--;\n                start++;\n            }\n            best = Math.max(best, end - start);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    longestSameLetterRun(s, k) {\n        const counts = new Array(26).fill(0);\n        let start = 0, top = 0, best = 0;\n        for (let end = 0; end < s.length; end++) {\n            const letter = s.charCodeAt(end) - 65;\n            counts[letter]++;\n            top = Math.max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s.charCodeAt(start) - 65]--;\n                start++;\n            }\n            best = Math.max(best, end - start);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestSameLetterRun(string s, int k) {\n        int counts[26] = {0};\n        int start = 0, top = 0, best = 0;\n        for (int end = 0; end < (int) s.size(); end++) {\n            int letter = s[end] - 'A';\n            counts[letter]++;\n            top = max(top, counts[letter]);\n            while (end - start + 1 - top > k) {\n                counts[s[start] - 'A']--;\n                start++;\n            }\n            best = max(best, end - start);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                8,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "end - start is one less than the window's length, so every answer comes out one short; for \"AAAA\" with k = 0 it returns 3.",
+            "ko": "end - start는 창의 길이보다 1 작아서 모든 답이 하나씩 작게 나옵니다. k = 0인 \"AAAA\"에서 3을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "existing-run-plus-k",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version finds the longest run of one letter already in s and returns its length plus k, capped at the length of s. Which input breaks it?",
+        "ko": "s에 이미 있는 한 글자의 가장 긴 연속 구간을 찾아 그 길이에 k를 더하고, s의 길이로 제한해 반환하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "s = \"XXYXYYX\", k = 1",
+            "ko": "s = \"XXYXYYX\", k = 1"
+          },
+          "explanation": {
+            "en": "The longest existing run is \"XX\" (or \"YY\"), so it returns 3, but replacing the Y at index 2 joins two runs of X into \"XXXX\": the answer is 4.",
+            "ko": "이미 있는 가장 긴 구간이 \"XX\"(또는 \"YY\")라 3을 반환하지만, 인덱스 2의 Y를 바꾸면 X 구간 두 개가 이어져 \"XXXX\"가 됩니다. 답은 4입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "s = \"ABCDE\", k = 2",
+            "ko": "s = \"ABCDE\", k = 2"
+          },
+          "explanation": {
+            "en": "The longest existing run is 1 and 1 + 2 = 3, which is the answer: no replacement can join two runs of the same letter here.",
+            "ko": "이미 있는 가장 긴 구간이 1이고 1 + 2 = 3이 정답입니다. 여기서는 바꿔서 같은 글자 구간 두 개를 이을 수 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "s = \"AAAA\", k = 0",
+            "ko": "s = \"AAAA\", k = 0"
+          },
+          "explanation": {
+            "en": "The whole string is already one run of 4 and k is 0, so it returns 4: the answer is right.",
+            "ko": "문자열 전체가 이미 길이 4인 구간이고 k가 0이라 4를 반환합니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "s = \"BBBBBBA\", k = 0",
+            "ko": "s = \"BBBBBBA\", k = 0"
+          },
+          "explanation": {
+            "en": "With k = 0 nothing can be replaced, so the longest existing run, 6, is the answer.",
+            "ko": "k = 0이면 아무것도 바꿀 수 없으므로 이미 있는 가장 긴 구간 6이 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "scattered-letters",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version counts every letter in the whole of s and returns the largest count plus k, capped at the length of s. Which input breaks it?",
+        "ko": "s 전체에서 글자마다 개수를 세고, 가장 큰 개수에 k를 더한 값을 s의 길이로 제한해 반환하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "s = \"AABBA\", k = 1",
+            "ko": "s = \"AABBA\", k = 1"
+          },
+          "explanation": {
+            "en": "A appears 3 times, so it returns 4, but the third A sits past \"BB\": one replacement makes at most \"AAA\" or \"BBB\", so the answer is 3.",
+            "ko": "A가 3번 나와서 4를 반환하지만, 세 번째 A는 \"BB\" 뒤에 있습니다. 한 번 바꿔서 만들 수 있는 것은 \"AAA\"나 \"BBB\"까지라 답은 3입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "s = \"PQPQ\", k = 2",
+            "ko": "s = \"PQPQ\", k = 2"
+          },
+          "explanation": {
+            "en": "The largest count is 2 and 2 + 2 = 4, the whole string: replacing both P's gives \"QQQQ\", so the answer is right.",
+            "ko": "가장 큰 개수가 2이고 2 + 2 = 4로 문자열 전체입니다. 두 P를 바꾸면 \"QQQQ\"가 되므로 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "s = \"ABCDE\", k = 2",
+            "ko": "s = \"ABCDE\", k = 2"
+          },
+          "explanation": {
+            "en": "Every count is 1 and 1 + 2 = 3, and any three adjacent letters can be made one letter with two replacements: the answer is right.",
+            "ko": "모든 개수가 1이고 1 + 2 = 3이며, 이웃한 세 글자는 두 번 바꿔 한 글자로 만들 수 있습니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "s = \"AAAA\", k = 0",
+            "ko": "s = \"AAAA\", k = 0"
+          },
+          "explanation": {
+            "en": "A appears 4 times and k is 0, so it returns 4, the whole string: the answer is right.",
+            "ko": "A가 4번 나오고 k가 0이라 문자열 전체인 4를 반환합니다. 이것이 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "window-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the sliding window version, for a string s of length n?",
+        "ko": "길이가 n인 문자열 s에 대해 슬라이딩 윈도우 풀이의 시간과 추가 메모리는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "start and end each move forward at most n times, and the counts are one per uppercase letter, 26 whatever n is.",
+            "ko": "start와 end는 각각 최대 n번 앞으로 움직이고, 개수는 대문자마다 하나라 n과 상관없이 26개입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "O(n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The counts are kept per letter, not per position, so there are at most 26 of them.",
+            "ko": "개수는 위치마다가 아니라 글자마다 두므로 많아야 26개입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "O(n²) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The inner while loop doesn't restart for each end: start only moves forward, at most n times over the whole run.",
+            "ko": "안쪽 while 반복문은 end마다 처음부터 다시 돌지 않습니다. start는 앞으로만 움직여 전체를 통틀어 최대 n번 움직입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(1) extra memory",
+            "ko": "O(n log n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Nothing is sorted or searched: each step is a constant amount of work on the counts.",
+            "ko": "정렬하거나 탐색하는 것이 없고, 각 단계는 개수에 대한 일정한 양의 작업입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "every-start-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "A version, for every start index, extends the end one letter at a time, keeping the 26 letter counts and their largest value, and stops once more than k letters would need replacing. What are its time and extra memory in the worst case, for a string s of length n?",
+        "ko": "시작 인덱스마다 끝을 한 글자씩 늘리며 26개 글자의 개수와 그 최댓값을 유지하다가, 바꿔야 할 글자가 k개를 넘으면 멈추는 풀이가 있습니다. 길이가 n인 문자열 s에 대해 최악의 경우 시간과 추가 메모리는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "O(n²) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "With k close to n each start can extend to the end, so n starts each walk up to n letters, while the counts stay 26.",
+            "ko": "k가 n에 가까우면 시작점마다 끝까지 늘어날 수 있어 n개의 시작점이 각각 최대 n글자를 보고, 개수는 26개로 유지됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is the sliding window's cost; here every start begins its walk again instead of reusing the last window.",
+            "ko": "그것은 슬라이딩 윈도우의 비용입니다. 이 풀이는 이전 창을 이어 쓰지 않고 시작점마다 처음부터 다시 걷습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n³) time, O(1) extra memory",
+            "ko": "O(n³) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The counts and their largest value are updated as each letter is added, so no substring is counted again from scratch.",
+            "ko": "글자를 더할 때마다 개수와 최댓값을 갱신하므로 부분 문자열을 처음부터 다시 세지 않습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(n) extra memory",
+            "ko": "O(n²) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Only the 26 counts are kept, reset for each start, so the extra memory doesn't grow with n.",
+            "ko": "시작점마다 초기화하는 26개의 개수만 두므로 추가 메모리가 n에 따라 늘지 않습니다."
+          }
+        }
+      ]
+    }
+  ]
+}

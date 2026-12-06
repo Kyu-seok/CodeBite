@@ -1,0 +1,770 @@
+{
+  "questions": [
+    {
+      "id": "log-time-low",
+      "kind": "approach",
+      "prompt": {
+        "en": "There can be 6,000 scores and the solution must run in O(log n) time. Which approach finds the smallest score of the rotated array?",
+        "ko": "점수가 최대 6,000개이고 풀이는 O(log n) 시간에 동작해야 합니다. 회전된 배열에서 가장 작은 점수를 찾는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Binary search: compare the middle score with the last score of the range and keep the half that holds the drop",
+            "ko": "이진 탐색: 가운데 점수를 범위의 마지막 점수와 비교해, 값이 떨어지는 지점이 있는 절반만 남긴다"
+          },
+          "explanation": {
+            "en": "A middle score larger than the range's last score means the drop, and so the smallest score, is to its right; otherwise it is at `mid` or to its left. Each step halves the range.",
+            "ko": "가운데 점수가 범위의 마지막 점수보다 크면 값이 떨어지는 지점, 곧 가장 작은 점수는 그 오른쪽에 있고, 아니면 `mid`이거나 그 왼쪽에 있습니다. 한 단계마다 범위가 절반으로 줄어듭니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Scan from the left for the first score smaller than the one before it",
+            "ko": "왼쪽부터 훑으며 바로 앞 점수보다 작은 첫 점수를 찾는다"
+          },
+          "explanation": {
+            "en": "That finds the drop, but a drop near the end takes about n steps, which is O(n), not O(log n).",
+            "ko": "떨어지는 지점은 찾지만, 그 지점이 끝 근처이면 약 n단계가 걸려 O(log n)이 아니라 O(n)입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Sort a copy of `scores` and return its first value",
+            "ko": "`scores`의 복사본을 정렬해 첫 값을 반환한다"
+          },
+          "explanation": {
+            "en": "The answer is right, but sorting takes O(n log n) time and O(n) memory, far more than O(log n).",
+            "ko": "답은 맞지만, 정렬에 O(n log n) 시간과 O(n) 메모리가 들어 O(log n)보다 훨씬 많습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Push every score into a min-heap and take its top",
+            "ko": "모든 점수를 최소 힙에 넣고 맨 위 값을 꺼낸다"
+          },
+          "explanation": {
+            "en": "Building the heap reads every score, which is already O(n) time, plus O(n) memory.",
+            "ko": "힙을 만들려면 모든 점수를 읽어야 해서 이미 O(n) 시간이 들고, O(n) 메모리도 듭니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "compare-with-high",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the binary search that loops while `low < high` and moves `low = mid + 1` or `high = mid`, which test decides to move `low`?",
+        "ko": "`low < high`인 동안 반복하며 `low = mid + 1` 또는 `high = mid`로 옮기는 이진 탐색에서, `low`를 옮길지 정하는 올바른 조건은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "`scores[high]` is in the same ascending piece as everything after the drop, so a middle score above it can only be before the drop, and the smallest score is to the right of `mid`.",
+            "ko": "`scores[high]`는 떨어지는 지점 뒤의 오름차순 구간에 속하므로, 그보다 큰 가운데 점수는 떨어지는 지점 앞에 있을 수밖에 없고, 가장 작은 점수는 `mid`의 오른쪽에 있습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[low]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[low]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[low]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[low]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A middle score above `scores[low]` doesn't say where the drop is: in `[21,33,45,58]`, which is not rotated at all, it moves `low` away from 21 and returns 45.",
+            "ko": "가운데 점수가 `scores[low]`보다 크다는 것만으로는 떨어지는 지점을 알 수 없습니다. 회전되지 않은 `[21,33,45,58]`에서 `low`가 21을 지나쳐 45를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] < scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] < scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] < scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] < scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The test is turned around, so the search keeps the half without the drop: for `[7,9,12,2,5]` it returns 12 instead of 2.",
+            "ko": "조건이 뒤집혀 떨어지는 지점이 없는 절반을 남깁니다. `[7,9,12,2,5]`에서 2가 아니라 12를 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] >= scores[0]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] >= scores[0]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] >= scores[0]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] >= scores[0]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Comparing with the first score works only when the array is really rotated: for `[21,33,45,58]`, rotated back to sorted, every score is at least 21, so it returns 58.",
+            "ko": "첫 점수와 비교하는 것은 배열이 실제로 회전되어 있을 때만 맞습니다. 정렬 상태로 돌아온 `[21,33,45,58]`에서는 모든 점수가 21 이상이므로 58을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "loop-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the binary search that moves `low = mid + 1` when `scores[mid] > scores[high]`, else `high = mid`, and returns `scores[low]`, which loop condition is correct?",
+        "ko": "`scores[mid] > scores[high]`이면 `low = mid + 1`, 아니면 `high = mid`로 옮기고 `scores[low]`를 반환하는 이진 탐색에서 올바른 반복 조건은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                3,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "`high = mid` keeps the smallest score inside the range, so the search is done exactly when one position is left, `low == high`.",
+            "ko": "`high = mid`는 가장 작은 점수를 범위 안에 남겨 두므로, 위치가 하나 남은 `low == high`일 때 탐색이 정확히 끝납니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low <= high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                3,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low <= high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low <= high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low <= high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Once `low == high`, `mid` is that position and `scores[mid] > scores[high]` is false, so `high = mid` changes nothing and the loop never ends.",
+            "ko": "`low == high`가 되면 `mid`도 그 위치이고 `scores[mid] > scores[high]`가 거짓이므로, `high = mid`는 아무것도 바꾸지 못해 반복이 끝나지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low + 1 < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                3,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low + 1 < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low + 1 < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low + 1 < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That stops with two positions left and returns the first without comparing: for `[9,4]` the loop never runs and it returns 9.",
+            "ko": "위치 두 개가 남으면 비교하지 않고 멈춰 앞의 것을 반환합니다. `[9,4]`에서는 반복이 한 번도 돌지 않아 9를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shrink-high",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the binary search that loops while `low < high`, when `scores[mid]` is not larger than `scores[high]`, where does `high` move?",
+        "ko": "`low < high`인 동안 반복하는 이진 탐색에서 `scores[mid]`가 `scores[high]`보다 크지 않으면 `high`를 어디로 옮기나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "`scores[mid]` is then in the ascending piece after the drop, so it may itself be the smallest score: `high = mid` keeps it in the range.",
+            "ko": "이때 `scores[mid]`는 떨어지는 지점 뒤의 오름차순 구간에 있으므로 그 자체가 가장 작은 점수일 수 있습니다. `high = mid`는 그것을 범위 안에 남깁니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid - 1\n        return scores[low]\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid - 1;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid - 1;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid - 1;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That throws away `mid`, which may be the smallest score: for `[3,1,2]`, `mid` is the 1, `high` moves to 0, and it returns 3.",
+            "ko": "가장 작은 점수일 수 있는 `mid`를 버립니다. `[3,1,2]`에서 `mid`가 1을 가리키는데 `high`가 0으로 옮겨져 3을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid + 1\n        return scores[low]\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid + 1;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid + 1;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid + 1;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Moving `high` right of `mid` can grow the range instead of shrinking it: with two positions left and the smaller first, `high` stays put and the loop never ends.",
+            "ko": "`high`를 `mid`의 오른쪽으로 옮기면 범위가 줄지 않을 수 있습니다. 위치가 두 개 남고 앞의 것이 더 작으면 `high`가 그대로여서 반복이 끝나지 않습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mid-rounding",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the binary search that loops while `low < high` and moves `low = mid + 1` or `high = mid`, how is `mid` computed?",
+        "ko": "`low < high`인 동안 반복하며 `low = mid + 1` 또는 `high = mid`로 옮기는 이진 탐색에서 `mid`는 어떻게 계산하나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                5,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Rounding down keeps `mid` below `high` whenever `low < high`, so `high = mid` always shrinks the range.",
+            "ko": "내림으로 계산하면 `low < high`일 때 `mid`가 항상 `high`보다 작으므로, `high = mid`가 언제나 범위를 줄입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (low + high + 1) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (low + high + 1) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((low + high + 1) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (low + high + 1) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                5,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Rounding up puts `mid` on `high` when two positions are left; `scores[high] > scores[high]` is false, so `high = mid` leaves the range as it was and the loop never ends.",
+            "ko": "올림으로 계산하면 위치가 두 개 남았을 때 `mid`가 `high`와 같아집니다. `scores[high] > scores[high]`는 거짓이므로 `high = mid`가 범위를 그대로 두어 반복이 끝나지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def findLowestScore(self, scores: list[int]) -> int:\n        low, high = 0, len(scores) - 1\n        while low < high:\n            mid = (high - low) // 2\n            if scores[mid] > scores[high]:\n                low = mid + 1\n            else:\n                high = mid\n        return scores[low]\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int findLowestScore(int[] scores) {\n        int low = 0, high = scores.length - 1;\n        while (low < high) {\n            int mid = (high - low) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    findLowestScore(scores) {\n        let low = 0, high = scores.length - 1;\n        while (low < high) {\n            const mid = Math.floor((high - low) / 2);\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int findLowestScore(vector<int>& scores) {\n        int low = 0, high = (int)scores.size() - 1;\n        while (low < high) {\n            int mid = (high - low) / 2;\n            if (scores[mid] > scores[high]) low = mid + 1;\n            else high = mid;\n        }\n        return scores[low];\n    }\n};\n",
+              "lines": [
+                5,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Half the range's length is not a position in it once `low` has moved: `mid` can fall left of `low`, and in `[7,9,12,2,5]` the search keeps checking the same `mid` forever.",
+            "ko": "`low`가 움직인 뒤에는 범위 길이의 절반이 범위 안의 위치가 아닙니다. `mid`가 `low`보다 왼쪽에 놓일 수 있어, `[7,9,12,2,5]`에서는 같은 `mid`를 끝없이 확인합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "rotated-back-to-sorted",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A binary search moves `low = mid + 1` when `scores[mid] >= scores[0]`, else `high = mid`, and returns `scores[low]`. Which input makes it return a wrong answer?",
+        "ko": "`scores[mid] >= scores[0]`이면 `low = mid + 1`, 아니면 `high = mid`로 옮기고 `scores[low]`를 반환하는 이진 탐색이 있습니다. 어떤 입력에서 틀린 답을 반환하나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`scores = [21,33,45,58]`",
+            "ko": "`scores = [21,33,45,58]`"
+          },
+          "explanation": {
+            "en": "Rotated `n` times, the array is sorted again, so every score is at least `scores[0]`; `low` runs to the end and it returns 58 instead of 21.",
+            "ko": "`n`번 회전해 다시 정렬된 배열이므로 모든 점수가 `scores[0]` 이상입니다. `low`가 끝까지 가서 21이 아니라 58을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`scores = [7,9,12,2,5]`",
+            "ko": "`scores = [7,9,12,2,5]`"
+          },
+          "explanation": {
+            "en": "The scores before the drop are at least 7 and the ones after it are below 7, so the search narrows to the 2, which is right.",
+            "ko": "떨어지는 지점 앞의 점수는 7 이상이고 뒤의 점수는 7보다 작으므로, 탐색이 2로 좁혀져 정답입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`scores = [15,20,24,31,3,8,12]`",
+            "ko": "`scores = [15,20,24,31,3,8,12]`"
+          },
+          "explanation": {
+            "en": "31 is at least 15, so `low` moves past it, then 8 and 3 are below 15, so `high` comes down to the 3, which is right.",
+            "ko": "31은 15 이상이므로 `low`가 그 뒤로 옮겨지고, 8과 3은 15보다 작으므로 `high`가 3까지 내려와 정답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`scores = [9,4]`",
+            "ko": "`scores = [9,4]`"
+          },
+          "explanation": {
+            "en": "`mid` is 0 and 9 is at least 9, so `low` moves to 1 and it returns 4, which is right.",
+            "ko": "`mid`는 0이고 9는 9 이상이므로 `low`가 1로 옮겨져 4를 반환하며, 이는 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ends-only",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution returns the smaller of `scores[0]` and `scores[n - 1]`, reasoning that the drop puts the smallest score at one end. Which input makes it return a wrong answer?",
+        "ko": "떨어지는 지점 때문에 가장 작은 점수가 양 끝 중 하나에 있다고 보고 `scores[0]`과 `scores[n - 1]` 중 작은 값을 반환하는 풀이가 있습니다. 어떤 입력에서 틀린 답을 반환하나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`scores = [7,9,12,2,5]`",
+            "ko": "`scores = [7,9,12,2,5]`"
+          },
+          "explanation": {
+            "en": "The smallest score, 2, is in the middle, right after the drop; the ends are 7 and 5, so it returns 5.",
+            "ko": "가장 작은 점수 2는 떨어지는 지점 바로 뒤, 가운데에 있습니다. 양 끝은 7과 5이므로 5를 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`scores = [21,33,45,58]`",
+            "ko": "`scores = [21,33,45,58]`"
+          },
+          "explanation": {
+            "en": "Back in sorted order, the smallest score is the first one, 21, so the ends give the right answer.",
+            "ko": "정렬 상태로 돌아왔으므로 가장 작은 점수는 첫 점수 21이고, 양 끝만 봐도 정답입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`scores = [5,7,9,12,2]`",
+            "ko": "`scores = [5,7,9,12,2]`"
+          },
+          "explanation": {
+            "en": "Rotated so the drop is at the very end, the smallest score 2 is the last one, which the ends include.",
+            "ko": "떨어지는 지점이 맨 끝에 오도록 회전되어 가장 작은 점수 2가 마지막에 있고, 양 끝에 포함됩니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`scores = [9,4]`",
+            "ko": "`scores = [9,4]`"
+          },
+          "explanation": {
+            "en": "With two scores, both are ends, so the smaller one, 4, is right.",
+            "ko": "점수가 두 개이면 둘 다 끝이므로, 작은 값 4가 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "search-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the iterative binary search, for `n` scores?",
+        "ko": "점수가 `n`개일 때 반복문으로 구현한 이진 탐색의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(log n) time, O(1) extra memory",
+            "ko": "O(log n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each step halves the range, so there are about log₂ n steps, and only `low`, `high` and `mid` are kept.",
+            "ko": "한 단계마다 범위가 절반으로 줄어 약 log₂ n단계가 걸리고, `low`, `high`, `mid`만 유지합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(log n) time, O(log n) extra memory",
+            "ko": "O(log n) 시간, O(log n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is the recursive version, whose call stack grows by one frame per step; the loop keeps only three numbers.",
+            "ko": "그것은 재귀로 구현했을 때로, 단계마다 호출 스택이 한 프레임씩 늘어납니다. 반복문은 숫자 세 개만 유지합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is scanning for the drop; the binary search looks at only about log₂ n of the scores.",
+            "ko": "그것은 떨어지는 지점을 차례로 훑는 경우입니다. 이진 탐색은 점수 중 약 log₂ n개만 봅니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(log n) time, O(n) extra memory",
+            "ko": "O(log n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The search works on `scores` in place; it never copies the array.",
+            "ko": "탐색은 `scores`를 그대로 사용하며 배열을 복사하지 않습니다."
+          }
+        }
+      ]
+    }
+  ]
+}
