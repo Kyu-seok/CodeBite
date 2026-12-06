@@ -82,7 +82,6 @@ public class ReviewService {
                 })
                 .orElseGet(() -> Review.ofSubmission(submission, confidence, now));
         if (notes != null) {
-            review.setNotes(notes);
             submission.setNotes(notes);
             submissionRepository.save(submission);
         }

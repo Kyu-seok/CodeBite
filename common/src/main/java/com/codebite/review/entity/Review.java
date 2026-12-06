@@ -50,9 +50,6 @@ public class Review {
     @Column(nullable = false, length = 10)
     private Confidence confidence;
 
-    @Column(length = 500)
-    private String notes;
-
     @Column(name = "reviewed_at", nullable = false)
     private Instant reviewedAt;
 
@@ -118,14 +115,6 @@ public class Review {
 
     public Confidence getConfidence() {
         return confidence;
-    }
-
-    public String getNotes() {
-        return notes;
-    }
-
-    public void setNotes(String notes) {
-        this.notes = notes;
     }
 
     public Instant getReviewedAt() {

@@ -8,7 +8,6 @@ CREATE TABLE reviews (
     submission_id BIGINT       UNIQUE REFERENCES submissions(id) ON DELETE CASCADE,
     recall_id     BIGINT       UNIQUE,
     confidence    VARCHAR(10)  NOT NULL,
-    notes         VARCHAR(500),
     reviewed_at   TIMESTAMP    NOT NULL,
     CONSTRAINT reviews_one_source CHECK ((submission_id IS NULL) <> (recall_id IS NULL))
 );
@@ -17,12 +16,12 @@ CREATE TABLE reviews (
 CREATE INDEX idx_reviews_user_problem_reviewed ON reviews(user_id, problem_id, reviewed_at);
 CREATE INDEX idx_reviews_user_reviewed ON reviews(user_id, reviewed_at);
 
-INSERT INTO reviews (user_id, problem_id, submission_id, confidence, notes, reviewed_at)
-SELECT user_id, problem_id, id, confidence, notes, COALESCE(reviewed_at, created_at)
+INSERT INTO reviews (user_id, problem_id, submission_id, confidence, reviewed_at)
+SELECT user_id, problem_id, id, confidence, COALESCE(reviewed_at, created_at)
 FROM submissions
 WHERE confidence IS NOT NULL;
 
--- notes stays: a submission keeps its own note, rated or not.
+-- notes stays on submissions, the only note: a submission keeps its own, rated or not.
 DROP INDEX idx_submissions_review_replay;
 ALTER TABLE submissions DROP COLUMN confidence;
 ALTER TABLE submissions DROP COLUMN reviewed_at;

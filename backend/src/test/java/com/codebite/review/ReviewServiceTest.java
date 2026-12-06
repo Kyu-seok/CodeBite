@@ -270,7 +270,6 @@ class ReviewServiceTest {
         reviewService.setReview(100L, 1L, Confidence.HARD, "new note");
 
         assertEquals("new note", sub.getNotes());
-        assertEquals("new note", savedReview().getNotes());
     }
 
     @Test
