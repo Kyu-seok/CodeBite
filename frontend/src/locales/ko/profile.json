@@ -125,7 +125,9 @@
     "overdue_one": "{{count}}일 지남",
     "overdue_other": "{{count}}일 지남",
     "dueNow": "지금 복습",
-    "due": "{{when}} 복습"
+    "due": "{{when}} 복습",
+    "recall": "Recall",
+    "recallHint": "스스로 평가하는 대신 짧은 질문 몇 개에 답합니다"
   },
   "recent": {
     "title": "최근 제출",

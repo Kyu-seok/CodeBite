@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { Brain } from "lucide-react"
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
 import DifficultyBadge from "@/components/ui/DifficultyBadge"
 import TutorialBadge from "@/components/ui/TutorialBadge"
@@ -6,6 +7,7 @@ import { Stack } from "@/components/layout/Stack"
 import { ReviewBadge } from "@/components/review/ReviewBadge"
 import { ProgressionStrip } from "@/components/review/ProgressionStrip"
 import { useReviewHistory } from "@/hooks/useReviewHistory"
+import { RecallLink } from "@/pages/recall/RecallLink"
 import type { Difficulty } from "@/types/problem"
 
 interface DescriptionPanelProps {
@@ -17,6 +19,8 @@ interface DescriptionPanelProps {
   description: string
   constraints: string | null
   isAuthenticated: boolean
+  /** The backend says the user can start a Recall here (Solved, or an ADMIN's preview): offer one. */
+  canRecall?: boolean
   onOpenSubmission?: (submissionId: number) => void
 }
 
@@ -28,6 +32,7 @@ export function DescriptionPanel({
   description,
   constraints,
   isAuthenticated,
+  canRecall = false,
   onOpenSubmission,
 }: DescriptionPanelProps) {
   const { t } = useTranslation("problem")
@@ -42,7 +47,21 @@ export function DescriptionPanel({
 
       {isAuthenticated && (
         <div className="mt-3 space-y-2">
-          <ReviewBadge slug={slug} enabled={isAuthenticated} />
+          <div className="flex flex-wrap items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <ReviewBadge slug={slug} enabled={isAuthenticated} />
+            </div>
+            {canRecall && (
+              <RecallLink
+                slug={slug}
+                title={t("recall.openHint")}
+                className="h-8 shrink-0 gap-1.5 px-3 hover:bg-secondary"
+              >
+                <Brain aria-hidden className="h-3.5 w-3.5" />
+                {t("recall.open")}
+              </RecallLink>
+            )}
+          </div>
           {history.length > 0 && onOpenSubmission && (
             <ProgressionStrip history={history} onPillClick={onOpenSubmission} />
           )}

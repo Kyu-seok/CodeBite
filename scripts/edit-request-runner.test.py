@@ -194,6 +194,7 @@ KIND_SKILLS = {
     "edit:test-case-correction": ".claude/skills/correct-test-cases/SKILL.md",
     "edit:diagram": ".claude/skills/add-diagram/SKILL.md",
     "edit:walkthrough": ".claude/skills/add-walkthrough/SKILL.md",
+    "edit:recall-set": ".claude/skills/add-recall-set/SKILL.md",
 }
 REPO_ROOT = SCRIPT.parent.parent
 
@@ -585,6 +586,14 @@ class Apply(unittest.TestCase):
         self.assertIn("Draw example 1's grid.", run["prompt"])
         self.assertIn("Closes #7", run["prompt"])
         self.assertNotIn("$slug", run["prompt"])
+
+    def test_a_recall_set_claim_runs_the_add_recall_set_skill_under_its_own_turn_limit(self):
+        self.run_action(runner.Claim(7, "edit:recall-set"), gh=FakeGh(prs=[PR]),
+                        work=FakeWork(answer(outcome="success", reason="written")))
+        [run] = self.work.runs
+        self.assertEqual(run["turn_limit"], runner.CONFIG.turn_limits["edit:recall-set"])
+        self.assertIn(".claude/skills/add-recall-set/SKILL.md", run["prompt"])
+        self.assertIn("scripts/check-recall-set.py", run["prompt"])
 
     def test_success_links_the_pr_marks_the_issue_ready_and_pushes_the_link(self):
         calls, _ = self.run_action(runner.Claim(7, "edit:diagram"), gh=FakeGh(prs=[PR]),

@@ -54,4 +54,6 @@ export interface ProblemDetail {
   tags: TagDto[];
   /** The problem has a Walkthrough, so the page shows its tab. */
   hasWalkthrough: boolean;
+  /** The problem has a Recall Set, so a user who Solved it can start a Recall. */
+  hasRecallSet: boolean;
 }

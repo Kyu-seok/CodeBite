@@ -13,6 +13,7 @@ import { PanelLeftClose, PanelLeftOpen, Maximize2, Minimize2, Footprints } from 
 import Spinner from '@/components/ui/Spinner';
 import { leftTabs, type LeftTab, type WalkthroughPlace } from './walkthrough/walkthroughTab';
 import { cn } from '@/lib/utils';
+import { useCanRecall } from '@/hooks/useCanRecall';
 
 // The player downloads only when the Walkthrough tab opens.
 const WalkthroughPanel = lazy(() => import('./walkthrough/WalkthroughPanel'));
@@ -102,6 +103,10 @@ interface LeftPanelProps {
   isMaximized?: boolean;
   /** The problem has a Walkthrough: the tab shows after Solutions. */
   hasWalkthrough: boolean;
+  /** The submission the Submissions tab opens on, as the end of a Recall asks; null for the list. */
+  openSubmissionId?: number | null;
+  /** The problem has a Recall Set: the description offers a Recall when the backend says the user can start one. */
+  hasRecallSet: boolean;
   /** Where the learner is in the Walkthrough, kept by the page so it survives switching tabs. */
   walkthroughPlace: WalkthroughPlace;
   onRevealWalkthrough: () => void;
@@ -128,13 +133,17 @@ export function LeftPanel({
   onFold,
   onMaximize,
   isMaximized,
+  openSubmissionId = null,
+  hasRecallSet,
   hasWalkthrough,
   walkthroughPlace,
   onRevealWalkthrough,
   onWalkthroughStep,
 }: LeftPanelProps) {
   const { t } = useTranslation('problem');
-  const [selectedSubmissionId, setSelectedSubmissionId] = useState<number | null>(null);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState<number | null>(openSubmissionId);
+  // Asked again whenever the submissions list changes: an Accepted one can make a Recall possible.
+  const canRecall = useCanRecall(slug, isAuthenticated && hasRecallSet, submissions.map((s) => `${s.id}:${s.status}`).join(','));
 
   const handleOpenSubmission = (id: number) => {
     setSelectedSubmissionId(id);
@@ -215,6 +224,7 @@ export function LeftPanel({
               constraints={constraints}
               isAuthenticated={isAuthenticated}
               onOpenSubmission={handleOpenSubmission}
+              canRecall={canRecall}
             />
           </TabsContent>
 

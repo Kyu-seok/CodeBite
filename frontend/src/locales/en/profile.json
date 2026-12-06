@@ -125,7 +125,9 @@
     "overdue_one": "1 day overdue",
     "overdue_other": "{{count}} days overdue",
     "dueNow": "due now",
-    "due": "due {{when}}"
+    "due": "due {{when}}",
+    "recall": "Recall",
+    "recallHint": "Answer a few quick questions instead of rating yourself"
   },
   "recent": {
     "title": "Recent Submissions",

@@ -44,6 +44,8 @@
     "noRatings": "No ratings yet. Rate an Accepted submission to start your history.",
     "page": "Page {{page}} of {{total}}",
     "filteredByTag": "Showing ratings tagged {{tag}}",
-    "tagsFailed": "Couldn't load tags."
+    "tagsFailed": "Couldn't load tags.",
+    "fromRecall": "Recall",
+    "fromRecallHint": "Confirmed at the end of a Recall"
   }
 }

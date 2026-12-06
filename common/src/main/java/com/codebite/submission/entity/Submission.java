@@ -6,7 +6,6 @@ import com.codebite.judge.grader.CaseVerdict;
 import com.codebite.judge.grader.Verdict;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.TestCase;
-import com.codebite.review.entity.Confidence;
 import com.codebite.submission.event.SubmissionResultEvent;
 import com.codebite.user.entity.Role;
 import com.codebite.user.entity.User;
@@ -21,7 +20,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,13 +59,6 @@ public class Submission extends BaseEntity {
 
     @Column(length = 500)
     private String notes;
-
-    @Enumerated(EnumType.STRING)
-    @Column(length = 10)
-    private Confidence confidence;
-
-    @Column(name = "reviewed_at")
-    private Instant reviewedAt;
 
     @Column(name = "solve_time_seconds")
     private Integer solveTimeSeconds;
@@ -227,22 +218,6 @@ public class Submission extends BaseEntity {
 
     public void setNotes(String notes) {
         this.notes = notes;
-    }
-
-    public Confidence getConfidence() {
-        return confidence;
-    }
-
-    public void setConfidence(Confidence confidence) {
-        this.confidence = confidence;
-    }
-
-    public Instant getReviewedAt() {
-        return reviewedAt;
-    }
-
-    public void setReviewedAt(Instant reviewedAt) {
-        this.reviewedAt = reviewedAt;
     }
 
     public Integer getSolveTimeSeconds() {

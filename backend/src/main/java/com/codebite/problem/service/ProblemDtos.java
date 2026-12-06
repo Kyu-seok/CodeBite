@@ -23,10 +23,12 @@ public class ProblemDtos {
 
     private final ProblemAssets assets;
     private final Walkthroughs walkthroughs;
+    private final RecallSets recallSets;
 
-    public ProblemDtos(ProblemAssets assets, Walkthroughs walkthroughs) {
+    public ProblemDtos(ProblemAssets assets, Walkthroughs walkthroughs, RecallSets recallSets) {
         this.assets = assets;
         this.walkthroughs = walkthroughs;
+        this.recallSets = recallSets;
     }
 
     ProblemListItem toListItem(Problem problem, Map<Long, UserProgress.Status> statusMap,
@@ -84,7 +86,8 @@ public class ProblemDtos {
                         .map(t -> new TagDto(t.getName(), t.getSlug()))
                         .sorted(Comparator.comparing(TagDto::name))
                         .toList(),
-                walkthroughs.has(problem.getSlug())
+                walkthroughs.has(problem.getSlug()),
+                recallSets.has(problem.getSlug())
         );
     }
 

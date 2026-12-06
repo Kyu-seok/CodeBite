@@ -8,6 +8,7 @@ import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.Tag;
 import com.codebite.problem.repository.ProblemRepository;
+import com.codebite.problem.service.RecallSets;
 import com.codebite.profile.dto.ActivityDay;
 import com.codebite.review.dto.DueReviewItem;
 import com.codebite.review.dto.RatingHistoryItem;
@@ -17,13 +18,14 @@ import com.codebite.review.dto.ReviewStatsResponse;
 import com.codebite.review.dto.TagConfidenceItem;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.entity.ProblemReviewState;
+import com.codebite.review.entity.Review;
 import com.codebite.review.repository.ProblemReviewStateRepository;
 import com.codebite.review.repository.ReviewRepository;
-import com.codebite.review.schedule.Review;
 import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.repository.SubmissionRepository;
+import com.codebite.user.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -33,9 +35,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class ReviewService {
@@ -44,17 +48,20 @@ public class ReviewService {
     private final ProblemRepository problemRepository;
     private final SubmissionRepository submissionRepository;
     private final ReviewRepository reviewRepository;
+    private final RecallSets recallSets;
     private final Clock clock;
 
     public ReviewService(ProblemReviewStateRepository stateRepository,
                          ProblemRepository problemRepository,
                          SubmissionRepository submissionRepository,
                          ReviewRepository reviewRepository,
+                         RecallSets recallSets,
                          Clock clock) {
         this.stateRepository = stateRepository;
         this.problemRepository = problemRepository;
         this.submissionRepository = submissionRepository;
         this.reviewRepository = reviewRepository;
+        this.recallSets = recallSets;
         this.clock = clock;
     }
 
@@ -67,12 +74,17 @@ public class ReviewService {
         }
 
         Instant now = clock.instant();
-        submission.setConfidence(confidence);
-        submission.setReviewedAt(now);
+        Review review = reviewRepository.findBySubmissionId(submission.getId())
+                .map(earlier -> {
+                    earlier.rate(confidence, now);
+                    return earlier;
+                })
+                .orElseGet(() -> Review.ofSubmission(submission, confidence, now));
         if (notes != null) {
             submission.setNotes(notes);
+            submissionRepository.save(submission);
         }
-        submissionRepository.save(submission);
+        reviewRepository.save(review);
 
         Long problemId = submission.getProblem().getId();
         ReviewSchedule schedule = ReviewSchedule
@@ -81,15 +93,29 @@ public class ReviewService {
         return toStateResponse(store(userId, problemId, schedule), now);
     }
 
+    /**
+     * Makes the one Review a Recall ends with, confirmed {@code confidence} now, and stores the
+     * snapshot as {@link #setReview} does: the new Review is replayed last, after every other
+     * Review of the problem, whatever its source.
+     */
+    @Transactional
+    public ReviewStateResponse rateRecall(User user, Problem problem, Long recallId, Confidence confidence) {
+        Instant now = clock.instant();
+        ReviewSchedule schedule = ReviewSchedule
+                .replay(reviewsOf(user.getId(), problem.getId()))
+                .rate(confidence, now);
+        reviewRepository.save(Review.ofRecall(user, problem, recallId, confidence, now));
+        return toStateResponse(store(user.getId(), problem.getId(), schedule), now);
+    }
+
     @Transactional
     public void clearReview(Long submissionId, Long userId) {
         Submission submission = submissionRepository.getOwned(submissionId, userId);
         // No-op if already cleared.
-        if (submission.getConfidence() == null) return;
+        Optional<Review> review = reviewRepository.findBySubmissionId(submission.getId());
+        if (review.isEmpty()) return;
 
-        submission.setConfidence(null);
-        submission.setReviewedAt(null);
-        submissionRepository.save(submission);
+        reviewRepository.delete(review.get());
 
         Long problemId = submission.getProblem().getId();
         store(userId, problemId,
@@ -112,26 +138,29 @@ public class ReviewService {
             String tagSlug,
             int page,
             int size) {
-        Page<Submission> submissions = reviewRepository.findRatedFiltered(
+        Page<Review> reviews = reviewRepository.findRatedFiltered(
                 userId, confidence, difficulty, tagSlug, PageRequest.of(page, size));
-        return submissions.map(this::toHistoryItem);
+        return reviews.map(this::toHistoryItem);
     }
 
-    private ReviewHistoryItem toHistoryItem(Submission s) {
-        Problem p = s.getProblem();
+    /** A Review from a Recall has no submission: its submission fields are null. */
+    private ReviewHistoryItem toHistoryItem(Review r) {
+        Review.Rated rated = r.rated();
+        Problem p = r.getProblem();
         List<String> tagSlugs = p.getTags().stream().map(Tag::getSlug).sorted().toList();
         return new ReviewHistoryItem(
-                s.getId(),
+                rated.submissionId(),
                 p.getSlug(),
                 p.getTitle(),
                 p.getProblemNumber(),
                 p.getDifficulty(),
                 tagSlugs,
-                s.getLanguage(),
-                s.getStatus(),
-                s.getConfidence(),
-                s.getReviewedAt(),
-                s.getSolveTimeSeconds()
+                rated.language(),
+                rated.status(),
+                r.getConfidence(),
+                r.getReviewedAt(),
+                rated.solveTimeSeconds(),
+                r.source()
         );
     }
 
@@ -140,15 +169,10 @@ public class ReviewService {
         Problem problem = problemRepository.findBySlugOrFormerSlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("error.problem.notFound", slug));
         return reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(
-                        userId, problem.getId())
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problem.getId())
                 .stream()
-                .map(s -> new RatingHistoryItem(
-                        s.getId(),
-                        s.getConfidence(),
-                        s.getReviewedAt(),
-                        s.getLanguage(),
-                        s.getStatus()))
+                .map(r -> new RatingHistoryItem(r.rated().submissionId(), r.getConfidence(), r.getReviewedAt(),
+                        r.rated().language(), r.rated().status()))
                 .toList();
     }
 
@@ -209,13 +233,33 @@ public class ReviewService {
      * a cleared one is simply gone. Neither depends on the submission's own change having been
      * flushed yet.
      */
-    private List<Review> reviewsExcept(Long userId, Long problemId, Long submissionId) {
+    private List<com.codebite.review.schedule.Review> reviewsExcept(
+            Long userId, Long problemId, Long submissionId) {
         return reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(userId, problemId)
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problemId)
                 .stream()
-                .filter(s -> !s.getId().equals(submissionId))
-                .map(s -> new Review(s.getConfidence(), s.getReviewedAt()))
+                .filter(r -> !r.isOf(submissionId))
+                .map(Review::scheduled)
                 .toList();
+    }
+
+    /** Every Review of the problem by the user, as the replay reads them. */
+    private List<com.codebite.review.schedule.Review> reviewsOf(Long userId, Long problemId) {
+        return reviewsExcept(userId, problemId, null);
+    }
+
+    /** The Confidence the submission was rated, or null when it has no Review. */
+    @Transactional(readOnly = true)
+    public Confidence confidenceOf(Long submissionId) {
+        return reviewRepository.findBySubmissionId(submissionId).map(Review::getConfidence).orElse(null);
+    }
+
+    /** The Confidence of each of these submissions that has a Review; the others are absent. */
+    @Transactional(readOnly = true)
+    public Map<Long, Confidence> confidencesOf(Collection<Long> submissionIds) {
+        if (submissionIds.isEmpty()) return Map.of();
+        return reviewRepository.findBySubmissionIdIn(submissionIds).stream()
+                .collect(Collectors.toMap(r -> r.getSubmission().getId(), Review::getConfidence));
     }
 
     /**
@@ -225,9 +269,18 @@ public class ReviewService {
      */
     @Transactional(readOnly = true)
     public Map<Confidence, Integer> previewIntervals(Submission submission) {
-        List<Review> others = reviewsExcept(
+        List<com.codebite.review.schedule.Review> others = reviewsExcept(
                 submission.getUser().getId(), submission.getProblem().getId(), submission.getId());
         return ReviewSchedule.replay(others).preview(clock.instant());
+    }
+
+    /**
+     * The interval, in days, each Confidence would schedule if the user rated the problem now,
+     * after every Review of it: what a Recall offers at its end.
+     */
+    @Transactional(readOnly = true)
+    public Map<Confidence, Integer> previewIntervals(Long userId, Long problemId) {
+        return ReviewSchedule.replay(reviewsOf(userId, problemId)).preview(clock.instant());
     }
 
     private ReviewStateResponse toStateResponse(ProblemReviewState s, Instant now) {
@@ -259,7 +312,8 @@ public class ReviewService {
                 s.getLastConfidence(),
                 s.getLastReviewedAt(),
                 s.getNextDueAt(),
-                daysOverdue(s, now)
+                daysOverdue(s, now),
+                recallSets.has(problem.getSlug())
         );
     }
 

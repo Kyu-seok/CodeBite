@@ -6,6 +6,7 @@ import com.codebite.review.entity.Confidence;
 import java.time.Instant;
 import java.util.List;
 
+/** A Due problem. {@code hasRecallSet}: the problem has a Recall Set, so a Recall can be started on it. */
 public record DueReviewItem(
         Long problemId,
         String slug,
@@ -16,6 +17,7 @@ public record DueReviewItem(
         Confidence lastConfidence,
         Instant lastReviewedAt,
         Instant nextDueAt,
-        long daysOverdue
+        long daysOverdue,
+        boolean hasRecallSet
 ) {
 }

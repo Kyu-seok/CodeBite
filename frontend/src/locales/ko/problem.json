@@ -79,13 +79,15 @@
       "restatement": "문제 재서술",
       "testCaseCorrection": "테스트 케이스 수정",
       "diagram": "다이어그램",
-      "walkthrough": "풀이 과정"
+      "walkthrough": "풀이 과정",
+      "recallSet": "Recall 세트"
     },
     "hints": {
       "restatement": "제목, 설명, 제약 조건, 스타터 코드 이름을 고칩니다. 테스트 케이스는 그대로입니다.",
       "testCaseCorrection": "테스트 케이스를 고치거나 추가하거나 삭제합니다.",
       "diagram": "예제 입력을 그 아래에 그림으로 보여 줍니다.",
-      "walkthrough": "단계별 풀이 과정을 추가하거나 다시 만듭니다."
+      "walkthrough": "단계별 풀이 과정을 추가하거나 다시 만듭니다.",
+      "recallSet": "문제의 Recall 세트를 만듭니다: 객관식 질문이며, 코드 선택지는 모두 테스트 케이스로 검증합니다."
     },
     "descriptionLabel": "설명",
     "placeholder": "무엇을 바꿔야 하는지 한두 문장으로 적어 주세요...",
@@ -448,5 +450,38 @@
     "play": "재생",
     "pause": "일시정지",
     "hint": "여기를 누른 뒤 ← → 단계 이동 · 스페이스 재생 · Home/End 처음/끝"
+  },
+  "recall": {
+    "open": "Recall",
+    "openHint": "이 문제에 대한 짧은 질문 몇 개로 기억하고 있는지 확인합니다",
+    "title": "Recall: {{title}}",
+    "heading": "Recall",
+    "statement": "문제 설명",
+    "progress": "{{total}}문제 중 {{current}}번",
+    "right": "정답",
+    "wrong": "오답",
+    "rightChoice": "정답",
+    "yourChoice": "내 답",
+    "next": "다음 질문",
+    "seeResult": "결과 보기",
+    "answering": "확인 중…",
+    "answerFailed": "답을 보내지 못했습니다. 다시 시도하세요.",
+    "score": "{{total}}문제 중 {{score}}문제 정답",
+    "suggestion": "답에 따라 제안된 평가입니다. 맞지 않으면 바꾼 뒤 확정하세요.",
+    "suggested": "제안",
+    "confidenceLabel": "얼마나 잘 기억하고 있나요?",
+    "confirm": "확정",
+    "confirming": "저장 중…",
+    "confirmFailed": "복습을 저장하지 못했습니다. 다시 시도하세요.",
+    "notSolved": "먼저 이 문제를 푸세요. Recall은 직접 작성한 풀이에 대해 묻습니다.",
+    "noSet": "이 문제에는 아직 Recall 질문이 없습니다.",
+    "failed": "Recall을 시작하지 못했습니다.",
+    "retry": "다시 시도",
+    "back": "문제로 돌아가기",
+    "backToDue": "복습 목록으로 돌아가기",
+    "language": "코드 언어",
+    "preview": "미리보기: 학습자가 보는 화면 그대로지만 아무것도 저장되지 않고 복습도 남지 않습니다.",
+    "previewEnd": "미리보기는 복습을 남기지 않습니다.",
+    "ownCode": "내 정답 코드 보기"
   }
 }

@@ -42,7 +42,7 @@ A user's report that something in a problem is wrong (a Test Case, the descripti
 _Avoid_: Bug report, feedback, ticket
 
 **Edit Request**:
-An admin's instruction to change one problem in one named way (a Restatement, a Test Case Correction, a Diagram or a Walkthrough), carried out by an agent and reviewed by the admin before it reaches users. Only an admin makes one, either directly or by accepting a Problem Report after reading it. A Problem Report is a claim that something is wrong, while an Edit Request is a decision about what to change.
+An admin's instruction to change one problem in one named way (a Restatement, a Test Case Correction, a Diagram, a Walkthrough or a Recall Set), carried out by an agent and reviewed by the admin before it reaches users. Only an admin makes one, either directly or by accepting a Problem Report after reading it. A Problem Report is a claim that something is wrong, while an Edit Request is a decision about what to change.
 _Avoid_: Admin report, task, job
 
 **Diagram**:
@@ -127,7 +127,7 @@ The number of consecutive days with a completed Review, ending today or yesterda
 ### Reviews
 
 **Review**:
-A Confidence given to one judged submission, timestamped at that moment. Re-rating a submission replaces its Review and its timestamp.
+A Confidence given to a problem, timestamped at that moment, either for one of its judged submissions or at the end of a Recall; both count the same in the Review Schedule. Re-rating a submission replaces its Review and its timestamp.
 _Avoid_: Rating, grade
 
 **Confidence**:
@@ -143,6 +143,18 @@ A problem whose Review Schedule's next due moment is at or before now.
 
 **Mastered**:
 A problem with at least three Reviews, the last two Good or Easy, and an interval of 30 days or more; recomputed on every Review and can be lost.
+
+**Recall Set**:
+The questions written for one problem that check whether a user still remembers how to solve it (its approach, its boundaries, the inputs that break it), each with one right choice. Every user gets the same Recall Set for a problem, and it reaches users only once an admin has approved it.
+_Avoid_: Quiz, question bank
+
+**Recall Question**:
+One multiple-choice question in a Recall Set, whose wrong choices are mistakes a solver plausibly makes, each choice explained. A choice that is code is shown in the language the user solved the problem in, and is proven right or wrong by running it against the problem's Test Cases.
+_Avoid_: Quiz question, card
+
+**Recall**:
+A few questions from a problem's Recall Set, answered in one sitting by a user who has Solved it. Its result suggests a Confidence, which the user confirms to make it a Review.
+_Avoid_: Quiz, drill, test
 
 ### Progress
 

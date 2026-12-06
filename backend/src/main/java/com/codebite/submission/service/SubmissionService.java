@@ -91,7 +91,7 @@ public class SubmissionService {
         }
 
         // Return immediately with PENDING status
-        return toResponse(submission, List.of(), problem.getSlug(), List.of(), program, null, null);
+        return toResponse(submission, null, List.of(), problem.getSlug(), List.of(), program, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -111,7 +111,8 @@ public class SubmissionService {
                 ? null
                 : reviewService.previewIntervals(submission);
 
-        return toResponse(submission, results, submission.getProblem().getSlug(),
+        return toResponse(submission, reviewService.confidenceOf(id), results,
+                submission.getProblem().getSlug(),
                 testCases, assets.recall(submission), solutionCommit, reviewIntervalDays);
     }
 
@@ -123,7 +124,9 @@ public class SubmissionService {
         List<Submission> submissions = submissionRepository
                 .findByUserIdAndProblemIdOrderByCreatedAtDesc(userId, problem.getId());
 
-        return submissions.stream().map(this::toListItem).toList();
+        Map<Long, Confidence> confidences = reviewService.confidencesOf(
+                submissions.stream().map(Submission::getId).toList());
+        return submissions.stream().map(s -> toListItem(s, confidences.get(s.getId()))).toList();
     }
 
     // Intentionally not @Transactional: this is called via this.submit(), so a Spring proxy would
@@ -136,7 +139,8 @@ public class SubmissionService {
         return submissionRepository.save(Submission.pending(user, problem, language.code(), sourceCode));
     }
 
-    private SubmissionResponse toResponse(Submission submission, List<SubmissionResult> results,
+    private SubmissionResponse toResponse(Submission submission, Confidence confidence,
+                                          List<SubmissionResult> results,
                                           String problemSlug, List<TestCase> allTestCases,
                                           Program program, SolutionCommitSummary solutionCommit,
                                           Map<Confidence, Integer> reviewIntervalDays) {
@@ -167,7 +171,7 @@ public class SubmissionService {
                 resultDtos,
                 submission.getCreatedAt(),
                 submission.getNotes(),
-                submission.getConfidence(),
+                confidence,
                 submission.getSolveTimeSeconds(),
                 solutionCommit,
                 reviewIntervalDays,
@@ -175,7 +179,7 @@ public class SubmissionService {
         );
     }
 
-    private SubmissionListItem toListItem(Submission submission) {
+    private SubmissionListItem toListItem(Submission submission, Confidence confidence) {
         return new SubmissionListItem(
                 submission.getId(),
                 submission.getStatus(),
@@ -184,7 +188,7 @@ public class SubmissionService {
                 submission.getMemoryKb(),
                 submission.getCreatedAt(),
                 submission.getNotes(),
-                submission.getConfidence(),
+                confidence,
                 submission.getSolveTimeSeconds()
         );
     }
@@ -192,8 +196,11 @@ public class SubmissionService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<SubmissionListItem> getUserSubmissionsForAdmin(
             Long userId, org.springframework.data.domain.Pageable pageable) {
-        return submissionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)
-                .map(this::toListItem);
+        org.springframework.data.domain.Page<Submission> page =
+                submissionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        Map<Long, Confidence> confidences = reviewService.confidencesOf(
+                page.getContent().stream().map(Submission::getId).toList());
+        return page.map(s -> toListItem(s, confidences.get(s.getId())));
     }
 
     @Transactional

@@ -79,13 +79,15 @@
       "restatement": "Restatement",
       "testCaseCorrection": "Test Case Correction",
       "diagram": "Diagram",
-      "walkthrough": "Walkthrough"
+      "walkthrough": "Walkthrough",
+      "recallSet": "Recall Set"
     },
     "hints": {
       "restatement": "Reword the title, description, constraints or Starter Code names; the Test Cases stay.",
       "testCaseCorrection": "Fix, add or remove Test Cases.",
       "diagram": "Draw an example's input under it.",
-      "walkthrough": "Add or regenerate the step-by-step Walkthrough."
+      "walkthrough": "Add or regenerate the step-by-step Walkthrough.",
+      "recallSet": "Write the problem's Recall Set: multiple-choice questions, each code choice proven against the Test Cases."
     },
     "descriptionLabel": "Description",
     "placeholder": "What should change, in a sentence or two...",
@@ -448,5 +450,38 @@
     "play": "Play",
     "pause": "Pause",
     "hint": "Click here, then ← → step · Space plays · Home/End jump"
+  },
+  "recall": {
+    "open": "Recall",
+    "openHint": "Answer a few quick questions on this problem to check what you remember",
+    "title": "Recall: {{title}}",
+    "heading": "Recall",
+    "statement": "Problem statement",
+    "progress": "Question {{current}} of {{total}}",
+    "right": "Right",
+    "wrong": "Wrong",
+    "rightChoice": "Right answer",
+    "yourChoice": "Your answer",
+    "next": "Next question",
+    "seeResult": "See result",
+    "answering": "Checking…",
+    "answerFailed": "Couldn't send your answer. Try again.",
+    "score": "{{score}} of {{total}} right",
+    "suggestion": "Suggested from your answers. Change it if it feels wrong, then confirm.",
+    "suggested": "Suggested",
+    "confidenceLabel": "How well do you remember it?",
+    "confirm": "Confirm",
+    "confirming": "Saving…",
+    "confirmFailed": "Couldn't save your Review. Try again.",
+    "notSolved": "Solve this problem first: a Recall asks about a solution you have written.",
+    "noSet": "This problem has no Recall questions yet.",
+    "failed": "Couldn't start the Recall.",
+    "retry": "Try again",
+    "back": "Back to the problem",
+    "backToDue": "Back to Due reviews",
+    "language": "Code in",
+    "preview": "Preview: you see what a learner sees, but nothing is stored and no Review is made.",
+    "previewEnd": "A preview makes no Review.",
+    "ownCode": "See your Accepted code"
   }
 }

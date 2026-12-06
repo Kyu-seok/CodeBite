@@ -21,18 +21,23 @@ export interface SetReviewRequest {
   notes?: string | null;
 }
 
+/** A Review rated a submission or was confirmed at the end of a Recall. */
+export type ReviewSource = "SUBMISSION" | "RECALL";
+
 export interface ReviewHistoryItem {
-  submissionId: number;
+  /** Null, like language, status and solveTimeSeconds, for a Review from a Recall. */
+  submissionId: number | null;
   problemSlug: string;
   problemTitle: string;
   problemNumber: number | null;
   difficulty: Difficulty;
   tags: string[];
-  language: string;
-  status: SubmissionStatus;
+  language: string | null;
+  status: SubmissionStatus | null;
   confidence: Confidence;
   reviewedAt: string;
   solveTimeSeconds: number | null;
+  source: ReviewSource;
 }
 
 export interface ReviewHistoryFilters {
@@ -86,6 +91,8 @@ export interface DueReviewItem {
   lastReviewedAt: string;
   nextDueAt: string;
   daysOverdue: number;
+  /** The problem has a Recall Set, so the Due list offers a Recall on it. */
+  hasRecallSet: boolean;
 }
 
 export interface DueReviewsPage {
