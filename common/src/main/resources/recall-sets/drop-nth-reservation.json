@@ -1,0 +1,732 @@
+{
+  "questions": [
+    {
+      "id": "one-pass-gap",
+      "kind": "approach",
+      "prompt": {
+        "en": "Remove the n-th reservation from the end in a single pass over the list, without counting its length first, and with O(1) extra memory. Which approach fits?",
+        "ko": "리스트의 길이를 먼저 세지 않고 한 번만 훑으면서, 추가 메모리 O(1)로 뒤에서 n번째 예약을 제거하려고 합니다. 어떤 방법이 맞을까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Two pointers from a dummy node: move the lead n steps ahead, then move both until the lead is on the last node, and unlink the node after the trail",
+            "ko": "더미 노드에서 시작하는 두 포인터: 앞 포인터를 n칸 먼저 보낸 뒤, 앞 포인터가 마지막 노드에 닿을 때까지 둘을 함께 옮기고, 뒤 포인터 다음 노드를 끊는다"
+          },
+          "explanation": {
+            "en": "The gap of n nodes means the trail stops just before the n-th node from the end, all in one pass with two pointers.",
+            "ko": "두 포인터 사이가 n칸이라 뒤 포인터가 뒤에서 n번째 노드 바로 앞에서 멈추며, 포인터 두 개로 한 번에 끝납니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Count the nodes first, then walk to the node just before position sz − n and unlink its next",
+            "ko": "먼저 노드 수를 센 뒤, sz − n 위치 바로 앞 노드까지 걸어가 그 다음 노드를 끊는다"
+          },
+          "explanation": {
+            "en": "It works with O(1) memory, but it walks the list twice, and the prompt rules out counting the length first.",
+            "ko": "메모리는 O(1)이지만 리스트를 두 번 훑으며, 문제에서 길이를 먼저 세는 것을 금지했습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Store every node in an array as you walk, then unlink using the node at index sz − n − 1",
+            "ko": "훑으면서 모든 노드를 배열에 담고, 인덱스 sz − n − 1의 노드를 이용해 끊는다"
+          },
+          "explanation": {
+            "en": "It is a single pass, but the array holds all sz nodes: O(sz) extra memory.",
+            "ko": "한 번만 훑지만 배열이 노드 sz개를 모두 담아 추가 메모리가 O(sz)입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Reverse the list, remove the n-th node from the front, then reverse it back",
+            "ko": "리스트를 뒤집고, 앞에서 n번째 노드를 제거한 뒤, 다시 뒤집는다"
+          },
+          "explanation": {
+            "en": "It uses O(1) memory, but it walks the list up to three times instead of once.",
+            "ko": "메모리는 O(1)이지만 리스트를 한 번이 아니라 최대 세 번 훑습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lead-head-start",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, both pointers start at the dummy node. How many steps should the lead take before the two move together?",
+        "ko": "투 포인터 풀이에서 두 포인터는 모두 더미 노드에서 시작합니다. 둘이 함께 움직이기 전에 앞 포인터는 몇 칸을 먼저 가야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "With a gap of n, when the lead is on the last node the trail is just before the n-th node from the end, so trail.next is the one to drop.",
+            "ko": "간격이 n이면 앞 포인터가 마지막 노드에 있을 때 뒤 포인터는 뒤에서 n번째 노드 바로 앞에 있어, trail.next가 제거할 노드입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n - 1):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n - 1; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n - 1; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n - 1; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The gap is one short: the trail stops on the n-th node from the end itself and drops the node after it, and with n = 1 it has no next node to drop.",
+            "ko": "간격이 하나 모자라 뒤 포인터가 뒤에서 n번째 노드 위에 멈추고 그 다음 노드를 지우며, n = 1이면 지울 다음 노드가 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n + 1):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n + 1; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n + 1; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n + 1; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The gap is one too many: the trail stops a node early and drops the node before the target, and with n = sz the lead runs off the list.",
+            "ko": "간격이 하나 많아 뒤 포인터가 한 칸 일찍 멈춰 목표 앞 노드를 지우며, n = sz이면 앞 포인터가 리스트 밖으로 나갑니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "loop-stop",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, after the lead is n steps ahead, both pointers move together. When should that loop stop?",
+        "ko": "투 포인터 풀이에서 앞 포인터가 n칸 앞선 뒤에는 두 포인터가 함께 움직입니다. 이 반복은 언제 멈춰야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Stopping when the lead is on the last node leaves the trail on the node just before the one to remove.",
+            "ko": "앞 포인터가 마지막 노드에 있을 때 멈추면 뒤 포인터가 제거할 노드 바로 앞에 남습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Running until the lead is null moves the trail one node too far, onto the node to remove, so it drops the wrong node, and with n = 1 there is nothing after it.",
+            "ko": "앞 포인터가 null이 될 때까지 돌면 뒤 포인터가 한 칸 더 가서 제거할 노드 위에 서므로 엉뚱한 노드를 지우고, n = 1이면 그 뒤에 아무 노드도 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Stopping while the lead is one node short of the last leaves the trail a node early, so it drops the node before the target; with n = sz the lead is already on the last node and has no next.",
+            "ko": "앞 포인터가 마지막 노드 한 칸 앞일 때 멈추면 뒤 포인터가 한 칸 일찍 남아 목표 앞 노드를 지우며, n = sz이면 앞 포인터가 이미 마지막 노드에 있어 다음 노드가 없습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pointer-start",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, the lead moves n steps ahead and then both move until the lead is on the last node. Where should both pointers start?",
+        "ko": "투 포인터 풀이에서 앞 포인터가 n칸 먼저 간 뒤, 앞 포인터가 마지막 노드에 닿을 때까지 둘이 함께 움직입니다. 두 포인터는 어디에서 시작해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Starting at a dummy node before the head gives the first reservation a node before it, so removing the head is the same unlink as any other.",
+            "ko": "헤드 앞의 더미 노드에서 시작하면 첫 예약에도 앞 노드가 생겨, 헤드를 지우는 것도 다른 노드와 같은 방식으로 끊으면 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = head\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = head, trail = head;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = head, trail = head;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = head;\n        ListNode* trail = head;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Starting at the head works until the first reservation is the one to remove: with n = sz the lead runs off the list before the loop, and no node comes before the head to unlink it from.",
+            "ko": "헤드에서 시작하면 첫 예약을 지워야 할 때 틀립니다. n = sz이면 반복 전에 앞 포인터가 리스트 밖으로 나가고, 헤드 앞에는 끊어 줄 노드가 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead, trail = dummy, head\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = head;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = head;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = head;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "With the lead at the dummy node and the trail at the head, the gap is one short: the trail stops on the node to remove and drops the one after it.",
+            "ko": "앞 포인터가 더미 노드, 뒤 포인터가 헤드에서 시작하면 간격이 하나 모자라, 뒤 포인터가 제거할 노드 위에 멈추고 그 다음 노드를 지웁니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "return-node",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version with a dummy node, what should the function return after unlinking the node?",
+        "ko": "더미 노드를 쓰는 투 포인터 풀이에서 노드를 끊은 뒤 함수는 무엇을 반환해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy.next\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "dummy.next is the head of the list as it is now, even when the first reservation was the one removed.",
+            "ko": "dummy.next는 지금 리스트의 헤드이며, 첫 예약이 제거된 경우에도 맞습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return head\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return head;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return head;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return head;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "When the n-th node from the end is the first one, head still points at the removed node, so the cancelled reservation comes back.",
+            "ko": "뒤에서 n번째가 첫 노드이면 head는 여전히 제거된 노드를 가리켜, 취소된 예약이 다시 돌아옵니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def dropTailBooking(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:\n        dummy = ListNode(0, head)\n        lead = trail = dummy\n        for _ in range(n):\n            lead = lead.next\n        while lead.next:\n            lead = lead.next\n            trail = trail.next\n        trail.next = trail.next.next\n        return dummy\n",
+              "lines": [
+                12,
+                20
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode dropTailBooking(ListNode head, int n) {\n        ListNode dummy = new ListNode(0, head);\n        ListNode lead = dummy, trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead.next;\n        while (lead.next != null) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy;\n    }\n}\n",
+              "lines": [
+                3,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    dropTailBooking(head, n) {\n        const dummy = new ListNode(0, head);\n        let lead = dummy, trail = dummy;\n        for (let i = 0; i < n; i++) lead = lead.next;\n        while (lead.next) {\n            lead = lead.next;\n            trail = trail.next;\n        }\n        trail.next = trail.next.next;\n        return dummy;\n    }\n}\n",
+              "lines": [
+                10,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* dropTailBooking(ListNode* head, int n) {\n        ListNode* dummy = new ListNode(0, head);\n        ListNode* lead = dummy;\n        ListNode* trail = dummy;\n        for (int i = 0; i < n; i++) lead = lead->next;\n        while (lead->next) {\n            lead = lead->next;\n            trail = trail->next;\n        }\n        trail->next = trail->next->next;\n        return dummy;\n    }\n};\n",
+              "lines": [
+                4,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The dummy node is a helper placed before the head; returning it adds an extra reservation with value 0 at the front.",
+            "ko": "더미 노드는 헤드 앞에 둔 보조 노드라, 이를 반환하면 맨 앞에 값이 0인 예약이 하나 더 붙습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-dummy",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version without a dummy node starts both pointers at the head, moves the lead n steps, moves both until the lead is on the last node, then unlinks the node after the trail. Which input breaks it?",
+        "ko": "더미 노드 없이 두 포인터를 헤드에서 시작해 앞 포인터를 n칸 보내고, 앞 포인터가 마지막 노드에 닿을 때까지 둘을 옮긴 뒤, 뒤 포인터 다음 노드를 끊는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "head = [4,9], n = 2",
+            "ko": "head = [4,9], n = 2"
+          },
+          "explanation": {
+            "en": "The first reservation is the one to remove and no node comes before it: after 2 steps the lead is already past the end.",
+            "ko": "제거할 노드가 첫 예약이라 그 앞에 노드가 없고, 2칸을 가면 앞 포인터가 이미 리스트 끝을 지납니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "head = [5,6,8], n = 1",
+            "ko": "head = [5,6,8], n = 1"
+          },
+          "explanation": {
+            "en": "The trail stops on 6, the node before the last, and unlinks 8 correctly.",
+            "ko": "뒤 포인터가 마지막 앞 노드인 6에 멈추고 8을 제대로 끊습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "head = [10,20,30,40,50,60], n = 3",
+            "ko": "head = [10,20,30,40,50,60], n = 3"
+          },
+          "explanation": {
+            "en": "The trail stops on 30 and unlinks 40 correctly; a node before the target exists.",
+            "ko": "뒤 포인터가 30에 멈추고 40을 제대로 끊으며, 목표 앞에 노드가 있습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "head = [5,6,8], n = 2",
+            "ko": "head = [5,6,8], n = 2"
+          },
+          "explanation": {
+            "en": "The trail stops on 5 and unlinks 6 correctly; only removing the head needs a node before it that isn't there.",
+            "ko": "뒤 포인터가 5에 멈추고 6을 제대로 끊으며, 앞 노드가 없어 문제가 되는 건 헤드를 지울 때뿐입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "copy-next-value",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version finds the n-th node from the end itself, then removes it by copying the next node's value into it and unlinking that next node. Which input breaks it?",
+        "ko": "뒤에서 n번째 노드 자체를 찾은 뒤, 다음 노드의 값을 그 노드에 복사하고 다음 노드를 끊는 방식으로 제거하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "head = [5,6,8], n = 1",
+            "ko": "head = [5,6,8], n = 1"
+          },
+          "explanation": {
+            "en": "The node to remove is the last one, and it has no next node to copy from.",
+            "ko": "제거할 노드가 마지막 노드라 값을 복사해 올 다음 노드가 없습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "head = [4,9], n = 2",
+            "ko": "head = [4,9], n = 2"
+          },
+          "explanation": {
+            "en": "9 is copied into the first node and the second is unlinked, leaving [9] as expected.",
+            "ko": "첫 노드에 9를 복사하고 두 번째 노드를 끊어 기대대로 [9]가 남습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "head = [5,6,8], n = 2",
+            "ko": "head = [5,6,8], n = 2"
+          },
+          "explanation": {
+            "en": "8 is copied into the middle node and the last is unlinked, leaving [5,8] as expected.",
+            "ko": "가운데 노드에 8을 복사하고 마지막 노드를 끊어 기대대로 [5,8]이 남습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "head = [10,20,30,40,50,60], n = 3",
+            "ko": "head = [10,20,30,40,50,60], n = 3"
+          },
+          "explanation": {
+            "en": "50 is copied over 40 and the old 50 node is unlinked, leaving [10,20,30,50,60] as expected.",
+            "ko": "40 자리에 50을 복사하고 원래 50 노드를 끊어 기대대로 [10,20,30,50,60]이 남습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-pointer-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the two-pointer version, for a list of sz reservations?",
+        "ko": "예약이 sz개인 리스트에서 투 포인터 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(sz) time, O(1) extra memory",
+            "ko": "시간 O(sz), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The lead walks the list once and the trail follows it; only a dummy node and two pointers are kept.",
+            "ko": "앞 포인터가 리스트를 한 번 훑고 뒤 포인터가 따라가며, 더미 노드 하나와 포인터 두 개만 둡니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(sz) time, O(sz) extra memory",
+            "ko": "시간 O(sz), 추가 메모리 O(sz)"
+          },
+          "explanation": {
+            "en": "Nothing is stored per node: the pointers only move along the existing list.",
+            "ko": "노드마다 저장하는 것이 없고, 포인터는 기존 리스트를 따라 움직일 뿐입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(sz · n) time, O(1) extra memory",
+            "ko": "시간 O(sz · n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The gap of n is set up once; each node is then passed once, not n times.",
+            "ko": "n칸 간격은 한 번만 만들고, 그 뒤 각 노드는 n번이 아니라 한 번만 지납니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(sz²) time, O(1) extra memory",
+            "ko": "시간 O(sz²), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "No node is visited from the start again; both pointers only move forward.",
+            "ko": "어떤 노드도 처음부터 다시 방문하지 않으며, 두 포인터는 앞으로만 움직입니다."
+          }
+        }
+      ]
+    }
+  ]
+}

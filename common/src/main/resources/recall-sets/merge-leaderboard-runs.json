@@ -1,0 +1,770 @@
+{
+  "questions": [
+    {
+      "id": "merge-by-relinking",
+      "kind": "approach",
+      "prompt": {
+        "en": "Which approach merges the two runs by relinking their existing nodes, with O(1) extra memory?",
+        "ko": "기존 노드를 다시 이어서, O(1) 추가 메모리만으로 두 기록 리스트를 합치는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Start from a dummy node with a `tail` pointer; while both lists have nodes, attach the smaller front node to `tail` and advance that list, then attach whatever list is left",
+            "ko": "더미 노드와 `tail` 포인터에서 시작해, 두 리스트에 모두 노드가 남아 있는 동안 맨 앞 노드 중 작은 것을 `tail` 뒤에 붙이고 그 리스트를 한 칸 옮긴 뒤, 남은 리스트를 통째로 붙인다"
+          },
+          "explanation": {
+            "en": "Each step moves one existing node onto the result, and the only extra state is the dummy node and a few pointers.",
+            "ko": "매 단계 기존 노드 하나를 결과로 옮기고, 추가로 두는 것은 더미 노드와 포인터 몇 개뿐입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Copy every value of both lists into an array, sort it, and build a new list from it",
+            "ko": "두 리스트의 값을 모두 배열에 담아 정렬한 뒤, 그 배열로 새 리스트를 만든다"
+          },
+          "explanation": {
+            "en": "The answer is right, but it creates new nodes instead of relinking the existing ones, and the array is O(n + m) extra memory.",
+            "ko": "답은 맞지만 기존 노드를 다시 잇지 않고 새 노드를 만들며, 배열이 O(n + m)의 추가 메모리를 씁니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Recursively: the smaller front node becomes the head, and its `next` is the merge of the rest",
+            "ko": "재귀로: 맨 앞 노드 중 작은 것이 헤드가 되고, 그 `next`는 나머지를 합친 결과로 한다"
+          },
+          "explanation": {
+            "en": "It relinks the nodes correctly, but each node taken adds a call-stack frame: O(n + m) extra memory, not O(1).",
+            "ko": "노드는 올바르게 다시 잇지만, 노드를 하나 가져올 때마다 호출 스택 프레임이 하나씩 쌓여 추가 메모리가 O(1)이 아니라 O(n + m)입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Attach `runB` after the last node of `runA`, then repeatedly swap the values of adjacent nodes that are out of order",
+            "ko": "`runA`의 마지막 노드 뒤에 `runB`를 붙인 뒤, 순서가 어긋난 이웃 노드의 값을 계속 맞바꾼다"
+          },
+          "explanation": {
+            "en": "Swapping values moves the values, not the nodes, and the repeated passes take O((n + m)²) time where one pass is enough.",
+            "ko": "값을 맞바꾸면 노드가 아니라 값이 옮겨지고, 한 번이면 될 일을 여러 번 훑어 O((n + m)²) 시간이 걸립니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "loop-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the dummy-node solution, the loop attaches the smaller front node of `runA` and `runB`. Which loop condition is right?",
+        "ko": "더미 노드 풀이에서 반복문은 `runA`와 `runB`의 맨 앞 노드 중 작은 것을 붙입니다. 반복 조건으로 맞는 것은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The loop compares `runA.val` with `runB.val`, so it runs only while both fronts exist; the line after it attaches what is left.",
+            "ko": "반복문이 `runA.val`과 `runB.val`을 비교하므로 두 맨 앞 노드가 모두 있을 때만 돌아야 하고, 남은 노드는 반복문 다음 줄이 붙입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA or runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null || runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA || runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA || runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Once one list runs out, its front is `null` and reading its `val` fails: `runA = []`, `runB = [2,4,6]` crashes on the first comparison.",
+            "ko": "한 리스트가 먼저 끝나면 그 맨 앞이 `null`이라 `val`을 읽다가 실패합니다. `runA = []`, `runB = [2,4,6]`이면 첫 비교에서 오류가 납니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It checks only `runA`, so when `runB` runs out first the comparison reads `null`: `runA = [2,5,9]`, `runB = [3,4,7]` crashes with 9 left.",
+            "ko": "`runA`만 확인하므로 `runB`가 먼저 끝나면 비교에서 `null`을 읽습니다. `runA = [2,5,9]`, `runB = [3,4,7]`이면 9가 남았을 때 오류가 납니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "attach-the-rest",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the dummy-node solution, the loop stops as soon as one list runs out. Which line after the loop is right?",
+        "ko": "더미 노드 풀이에서 반복문은 한 리스트가 끝나는 즉시 멈춥니다. 반복문 다음 줄로 맞는 것은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Exactly one list can have nodes left, already sorted and all at least as large as the merged ones, so `tail` takes whichever is not `null`.",
+            "ko": "노드가 남는 리스트는 많아야 하나이고, 남은 노드는 이미 정렬되어 있으며 합친 노드보다 작지 않으므로 `null`이 아닌 쪽을 `tail` 뒤에 붙입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA\n        return dummy.next\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "When `runA` runs out first, `runB`'s remaining nodes are dropped: `runA = []`, `runB = [2,4,6]` returns an empty list.",
+            "ko": "`runA`가 먼저 끝나면 `runB`에 남은 노드를 버립니다. `runA = []`, `runB = [2,4,6]`이면 빈 리스트를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runB\n        return dummy.next\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "When `runB` runs out first, `runA`'s remaining nodes are dropped: `runA = [2,5,9]`, `runB = [3,4,7]` loses the 9.",
+            "ko": "`runB`가 먼저 끝나면 `runA`에 남은 노드를 버립니다. `runA = [2,5,9]`, `runB = [3,4,7]`이면 9가 빠집니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        return dummy.next\n",
+              "lines": [
+                21,
+                22
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                13,
+                15
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                20,
+                22
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                14,
+                16
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Without it the result ends at the last node the loop attached, and every node left in the other list is lost: `runA = []`, `runB = [2,4,6]` returns an empty list.",
+            "ko": "이 줄이 없으면 결과가 반복문이 마지막으로 붙인 노드에서 끝나 다른 리스트에 남은 노드를 모두 잃습니다. `runA = []`, `runB = [2,4,6]`이면 빈 리스트를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "step-order",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the dummy-node solution, which order of steps inside the loop is right?",
+        "ko": "더미 노드 풀이에서 반복문 안 단계의 순서로 맞는 것은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                22
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                15
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                22
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                16
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The front node is attached before its list moves on, and `tail` then steps onto it so the next node goes after it.",
+            "ko": "리스트를 옮기기 전에 맨 앞 노드를 붙이고, 그다음 `tail`이 그 노드로 옮겨 가서 다음 노드가 그 뒤에 붙습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                runA = runA.next\n                tail.next = runA\n            else:\n                runB = runB.next\n                tail.next = runB\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                22
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                runA = runA.next;\n                tail.next = runA;\n            } else {\n                runB = runB.next;\n                tail.next = runB;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                15
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                runA = runA.next;\n                tail.next = runA;\n            } else {\n                runB = runB.next;\n                tail.next = runB;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                22
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                runA = runA->next;\n                tail->next = runA;\n            } else {\n                runB = runB->next;\n                tail->next = runB;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                16
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Moving the list first attaches the node after the one compared, so the compared node is skipped and the relinking can close a loop: `runA = [2,5,9]`, `runB = [3,4,7]` never finishes.",
+            "ko": "리스트를 먼저 옮기면 비교한 노드가 아니라 그다음 노드를 붙이게 되어 비교한 노드를 건너뛰고, 다시 이으면서 고리가 생길 수 있습니다. `runA = [2,5,9]`, `runB = [3,4,7]`이면 끝나지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                14,
+                21
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                5,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                12,
+                21
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                6,
+                15
+              ]
+            }
+          },
+          "explanation": {
+            "en": "`tail` stays on the dummy node, so each attached node replaces the one before, and the leftover replaces the last: `runA = [2,5,9]`, `runB = [3,4,7]` returns only `[9]`.",
+            "ko": "`tail`이 더미 노드에 머물러 있어서 새로 붙인 노드가 앞서 붙인 노드를 덮어쓰고, 남은 리스트가 마지막 것까지 덮어씁니다. `runA = [2,5,9]`, `runB = [3,4,7]`이면 `[9]`만 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "return-head",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the dummy-node solution, which value should the method return?",
+        "ko": "더미 노드 풀이에서 메서드가 반환해야 하는 값은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy.next\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy.next;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy->next;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The dummy node is only a placeholder in front of the result, so the merged list starts at the node after it, `null` when both lists are empty.",
+            "ko": "더미 노드는 결과 앞에 둔 자리표시일 뿐이므로 합친 리스트는 그다음 노드부터 시작하고, 두 리스트가 모두 비면 `null`입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return dummy\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return dummy;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return dummy;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return dummy;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That includes the placeholder node itself, so every answer gets an extra 0 in front: `[2,5,9]` and `[3,4,7]` give `[0,2,3,4,5,7,9]`.",
+            "ko": "자리표시 노드까지 포함되어 모든 답 앞에 0이 하나 더 붙습니다. `[2,5,9]`와 `[3,4,7]`이면 `[0,2,3,4,5,7,9]`가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\nclass Solution:\n    def mergeRuns(self, runA: Optional[ListNode], runB: Optional[ListNode]) -> Optional[ListNode]:\n        dummy = ListNode()\n        tail = dummy\n        while runA and runB:\n            if runA.val <= runB.val:\n                tail.next = runA\n                runA = runA.next\n            else:\n                tail.next = runB\n                runB = runB.next\n            tail = tail.next\n        tail.next = runA or runB\n        return tail\n",
+              "lines": [
+                21,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public ListNode mergeRuns(ListNode runA, ListNode runB) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        while (runA != null && runB != null) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA != null ? runA : runB;\n        return tail;\n    }\n}\n",
+              "lines": [
+                13,
+                16
+              ]
+            },
+            "javascript": {
+              "source": "class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n}\n\nclass Solution {\n    mergeRuns(runA, runB) {\n        const dummy = new ListNode(0);\n        let tail = dummy;\n        while (runA && runB) {\n            if (runA.val <= runB.val) {\n                tail.next = runA;\n                runA = runA.next;\n            } else {\n                tail.next = runB;\n                runB = runB.next;\n            }\n            tail = tail.next;\n        }\n        tail.next = runA || runB;\n        return tail;\n    }\n}\n",
+              "lines": [
+                20,
+                23
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    ListNode* mergeRuns(ListNode* runA, ListNode* runB) {\n        ListNode* dummy = new ListNode(0);\n        ListNode* tail = dummy;\n        while (runA && runB) {\n            if (runA->val <= runB->val) {\n                tail->next = runA;\n                runA = runA->next;\n            } else {\n                tail->next = runB;\n                runB = runB->next;\n            }\n            tail = tail->next;\n        }\n        tail->next = runA ? runA : runB;\n        return tail;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "`tail` is the last node the loop attached, so the result loses everything before it: `[2,5,9]` and `[3,4,7]` give `[7,9]`.",
+            "ko": "`tail`은 반복문이 마지막으로 붙인 노드이므로 그 앞의 노드를 모두 잃습니다. `[2,5,9]`와 `[3,4,7]`이면 `[7,9]`가 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-dummy-head",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version without a dummy node first picks the head as `runA` if `runA.val <= runB.val`, else `runB`, and then merges the rest the usual way. Which input breaks it?",
+        "ko": "더미 노드 없이, 먼저 `runA.val <= runB.val`이면 `runA`를, 아니면 `runB`를 헤드로 고른 뒤 나머지를 평소처럼 합치는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`runA = []`, `runB = [2,4,6]`",
+            "ko": "`runA = []`, `runB = [2,4,6]`"
+          },
+          "explanation": {
+            "en": "`runA` is `null`, so reading `runA.val` to pick the head fails before anything is merged.",
+            "ko": "`runA`가 `null`이라 헤드를 고르려고 `runA.val`을 읽는 순간 실패합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`runA = [6]`, `runB = [6]`",
+            "ko": "`runA = [6]`, `runB = [6]`"
+          },
+          "explanation": {
+            "en": "A tie picks `runA`'s 6 as the head and the other 6 follows it, giving `[6,6]`.",
+            "ko": "같은 값이면 `runA`의 6이 헤드가 되고 다른 6이 뒤에 붙어 `[6,6]`이 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`runA = [6]`, `runB = [1,3,4]`",
+            "ko": "`runA = [6]`, `runB = [1,3,4]`"
+          },
+          "explanation": {
+            "en": "Both lists have nodes, so the head is `runB`'s 1 and the rest merges into `[1,3,4,6]`.",
+            "ko": "두 리스트 모두 노드가 있으므로 `runB`의 1이 헤드가 되고 나머지가 합쳐져 `[1,3,4,6]`이 됩니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`runA = [-5,-2,1]`, `runB = [-4,0,3]`",
+            "ko": "`runA = [-5,-2,1]`, `runB = [-4,0,3]`"
+          },
+          "explanation": {
+            "en": "Negative times compare like any others: the head is -5 and the merge gives `[-5,-4,-2,0,1,3]`.",
+            "ko": "음수 기록도 똑같이 비교됩니다. 헤드는 -5이고 합치면 `[-5,-4,-2,0,1,3]`이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "insert-into-runA",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version returns `runB` when `runA` is empty, and otherwise inserts each node of `runB` into `runA` just before the first node with a larger value, walking from `runA`'s head (or at the end when there is none). Which input breaks it?",
+        "ko": "`runA`가 비어 있으면 `runB`를 반환하고, 아니면 `runB`의 각 노드를 `runA`의 헤드부터 훑어 처음으로 값이 더 큰 노드 바로 앞에(없으면 맨 끝에) 끼워 넣는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`runA = [6]`, `runB = [1,3,4]`",
+            "ko": "`runA = [6]`, `runB = [1,3,4]`"
+          },
+          "explanation": {
+            "en": "1 belongs before `runA`'s head, so the head changes, but the version still returns `runA`'s old head and loses the nodes in front of it.",
+            "ko": "1은 `runA`의 헤드 앞에 들어가야 해서 헤드가 바뀌는데, 이 풀이는 여전히 `runA`의 원래 헤드를 반환해 그 앞의 노드를 잃습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`runA = [1,4,6]`, `runB = [2,3,9]`",
+            "ko": "`runA = [1,4,6]`, `runB = [2,3,9]`"
+          },
+          "explanation": {
+            "en": "Every node of `runB` goes after `runA`'s head 1, and 9 goes at the end, so the head never changes.",
+            "ko": "`runB`의 모든 노드가 `runA`의 헤드 1 뒤에 들어가고 9는 맨 끝에 붙으므로 헤드가 바뀌지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`runA = [2,5,9]`, `runB = []`",
+            "ko": "`runA = [2,5,9]`, `runB = []`"
+          },
+          "explanation": {
+            "en": "There is nothing to insert, so `runA` is returned as it is, which is the answer.",
+            "ko": "끼워 넣을 노드가 없으므로 `runA`를 그대로 반환하고, 그것이 답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`runA = [2,2]`, `runB = [2,2]`",
+            "ko": "`runA = [2,2]`, `runB = [2,2]`"
+          },
+          "explanation": {
+            "en": "No node of `runA` is larger than 2, so each node of `runB` goes at the end, giving four 2s.",
+            "ko": "`runA`에 2보다 큰 노드가 없으므로 `runB`의 노드는 모두 맨 끝에 붙어 2가 네 개가 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "merge-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the dummy-node solution, where n and m are the numbers of nodes in `runA` and `runB`?",
+        "ko": "`runA`와 `runB`의 노드 개수를 n과 m이라 할 때, 더미 노드 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n + m) time, O(1) extra memory",
+            "ko": "시간 O(n + m), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "Each loop step attaches one node and the leftover list is attached in one step; only the dummy node and a few pointers are added.",
+            "ko": "반복문은 한 단계에 노드 하나를 붙이고 남은 리스트는 한 번에 붙입니다. 더하는 것은 더미 노드와 포인터 몇 개뿐입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n + m) time, O(n + m) extra memory",
+            "ko": "시간 O(n + m), 추가 메모리 O(n + m)"
+          },
+          "explanation": {
+            "en": "The result is made of the existing nodes, relinked; no node is copied, so the memory does not grow with the lists.",
+            "ko": "결과는 기존 노드를 다시 이은 것이고 노드를 복사하지 않으므로, 메모리가 리스트 길이에 따라 늘지 않습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O((n + m) log(n + m)) time, O(1) extra memory",
+            "ko": "시간 O((n + m) log(n + m)), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "Nothing is sorted: both lists already are, so each step is one comparison of the two fronts.",
+            "ko": "아무것도 정렬하지 않습니다. 두 리스트가 이미 정렬되어 있어 각 단계는 두 맨 앞 노드의 비교 한 번입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n · m) time, O(1) extra memory",
+            "ko": "시간 O(n · m), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "That is inserting each node of one list by walking the other from its head; the merge never walks back.",
+            "ko": "그것은 한 리스트의 노드마다 다른 리스트를 헤드부터 훑어 끼워 넣는 풀이입니다. 합치기는 뒤로 돌아가지 않습니다."
+          }
+        }
+      ]
+    }
+  ]
+}

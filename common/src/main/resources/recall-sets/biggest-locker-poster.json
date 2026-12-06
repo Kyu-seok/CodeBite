@@ -1,0 +1,770 @@
+{
+  "questions": [
+    {
+      "id": "single-pass",
+      "kind": "approach",
+      "prompt": {
+        "en": "There can be 200,000 lockers, so trying every pair is too slow. Which approach finds the largest poster in a single pass with O(1) extra memory?",
+        "ko": "사물함이 최대 200,000개라 모든 쌍을 시도하면 너무 느립니다. 한 번만 훑으면서 추가 메모리 O(1)로 가장 큰 포스터를 찾는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Start a pointer at each end, record the area, and move the pointer at the shorter locker inward",
+            "ko": "양 끝에 포인터를 하나씩 두고 넓이를 기록한 뒤, 더 낮은 사물함 쪽 포인터를 안쪽으로 옮긴다"
+          },
+          "explanation": {
+            "en": "Every pair the pointers skip is narrower than the current one and no taller than its shorter locker, so none of them can beat it; each step costs O(1).",
+            "ko": "포인터가 건너뛰는 쌍은 모두 지금 쌍보다 좁고 높이도 지금의 낮은 사물함을 넘지 못하므로 더 클 수 없습니다. 한 걸음마다 O(1)입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Sort the heights in descending order and pair the tallest lockers",
+            "ko": "높이를 내림차순으로 정렬해 가장 높은 사물함끼리 짝짓는다"
+          },
+          "explanation": {
+            "en": "Sorting loses the indices, and the width is the distance between the original indices, so the sorted order says nothing about the width.",
+            "ko": "정렬하면 원래 인덱스가 사라지는데, 너비는 원래 인덱스의 차이이므로 정렬된 순서로는 너비를 알 수 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Two nested loops trying every pair of lockers",
+            "ko": "모든 사물함 쌍을 시도하는 이중 반복문"
+          },
+          "explanation": {
+            "en": "That is O(n²): about 20 billion pairs for 200,000 lockers.",
+            "ko": "O(n²)이라 사물함 200,000개면 약 200억 개의 쌍을 확인해야 합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "A monotonic stack of indices, as for the largest rectangle in a histogram",
+            "ko": "히스토그램의 최대 직사각형처럼 인덱스를 담는 단조 스택"
+          },
+          "explanation": {
+            "en": "A monotonic stack finds the largest rectangle under a histogram, where every bar in between must be tall enough; here the lockers in between don't matter, and the stack is O(n) memory.",
+            "ko": "단조 스택은 사이의 모든 막대가 충분히 높아야 하는 히스토그램의 최대 직사각형을 구합니다. 이 문제에서는 사이의 사물함이 상관없고, 스택은 O(n) 메모리를 씁니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "move-shorter",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, after recording the area of the current pair, which pointer should move?",
+        "ko": "투 포인터 풀이에서 현재 쌍의 넓이를 기록한 뒤 어느 포인터를 옮겨야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The shorter locker limits every narrower pair it is in, so it can't be part of a bigger poster and is safe to drop.",
+            "ko": "더 낮은 사물함은 자신이 들어가는 더 좁은 쌍의 높이를 모두 제한하므로, 더 큰 포스터의 일부가 될 수 없어 버려도 안전합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] > lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] > lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] > lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] > lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Dropping the taller locker keeps the shorter one, which caps every pair that follows; on [2,6,4,1,5,3,6,2,8] it returns 16 instead of 42.",
+            "ko": "더 높은 사물함을 버리면 뒤따르는 모든 쌍의 높이를 막는 낮은 사물함이 남습니다. [2,6,4,1,5,3,6,2,8]에서 42 대신 16을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            left += 1\n        return best\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            left++;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            left++;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            left++;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Always moving left keeps the last locker in every pair, so a best pair that doesn't use it is never seen; on [2,3,10,9,1] it misses the 9 between 10 and 9.",
+            "ko": "항상 왼쪽만 옮기면 모든 쌍에 마지막 사물함이 들어가므로, 그것을 쓰지 않는 최적의 쌍을 보지 못합니다. [2,3,10,9,1]에서 10과 9 사이의 9를 놓칩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-before-move",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, where in the loop should the area be recorded?",
+        "ko": "투 포인터 풀이에서 넓이는 반복문의 어디에서 기록해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Recording first counts every pair the pointers stand on, starting with the two ends.",
+            "ko": "먼저 기록하면 양 끝 쌍부터 포인터가 서는 모든 쌍을 셉니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Moving first skips the pair of the two ends; on [2,3] the pointers meet before any area is recorded, and it returns 0 instead of 2.",
+            "ko": "먼저 옮기면 양 끝 쌍을 건너뜁니다. [2,3]에서는 넓이를 기록하기 전에 포인터가 만나 2 대신 0을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                best = max(best, min(lockers[left], lockers[right]) * (right - left))\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else {\n                best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n                right--;\n            }\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else {\n                best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n                right--;\n            }\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                10
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            if (lockers[left] < lockers[right]) left++;\n            else {\n                best = max(best, min(lockers[left], lockers[right]) * (right - left));\n                right--;\n            }\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                11
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Recording only when the right pointer moves misses every pair where the left locker is shorter; on [2,3] it returns 0 instead of 2.",
+            "ko": "오른쪽 포인터를 옮길 때만 기록하면 왼쪽 사물함이 더 낮은 쌍을 모두 놓칩니다. [2,3]에서 2 대신 0을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-formula",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, how should the area of the current pair be computed?",
+        "ko": "투 포인터 풀이에서 현재 쌍의 넓이는 어떻게 계산해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The poster is as tall as the shorter locker and as wide as the distance between the two indices.",
+            "ko": "포스터의 높이는 더 낮은 사물함의 높이이고, 너비는 두 인덱스의 차이입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, max(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.max(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.max(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, max(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The poster can't be taller than the shorter locker; on [2,3] it returns 3 instead of 2.",
+            "ko": "포스터는 더 낮은 사물함보다 높을 수 없습니다. [2,3]에서 2 대신 3을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left + 1))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left + 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left + 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left + 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That counts lockers, not the distance between them; on [2,3] it returns 4 instead of 2.",
+            "ko": "사물함 사이의 거리가 아니라 사물함 수를 셉니다. [2,3]에서 2 대신 4를 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left - 1))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left - 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left - 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left - 1));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The width is the distance between the indices, not the number of lockers in between; on [2,3] it returns 0 instead of 2.",
+            "ko": "너비는 사이에 있는 사물함 수가 아니라 인덱스의 차이입니다. [2,3]에서 2 대신 0을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "start-pointers",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the two-pointer version, where should the two pointers start?",
+        "ko": "투 포인터 풀이에서 두 포인터는 어디에서 시작해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                4,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Starting at the first and last locker begins with the widest pair, and every pair the pointers skip is ruled out safely.",
+            "ko": "첫 사물함과 마지막 사물함에서 시작하면 가장 넓은 쌍부터 보고, 포인터가 건너뛰는 쌍은 모두 안전하게 제외됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 0, len(lockers) - 2\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 0, right = lockers.length - 2, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 0, right = lockers.length - 2, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 0, right = (int) lockers.size() - 2, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                4,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The last locker is never paired; in [2,6,4,1,5,3,6,2,8] the best poster uses it, and it returns 30 instead of 42.",
+            "ko": "마지막 사물함이 어떤 쌍에도 들어가지 않습니다. [2,6,4,1,5,3,6,2,8]의 최적 포스터는 그것을 쓰므로 42 대신 30을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def largestPosterArea(self, lockers: list[int]) -> int:\n        left, right = 1, len(lockers) - 1\n        best = 0\n        while left < right:\n            best = max(best, min(lockers[left], lockers[right]) * (right - left))\n            if lockers[left] < lockers[right]:\n                left += 1\n            else:\n                right -= 1\n        return best\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int largestPosterArea(int[] lockers) {\n        int left = 1, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    largestPosterArea(lockers) {\n        let left = 1, right = lockers.length - 1, best = 0;\n        while (left < right) {\n            best = Math.max(best, Math.min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                3,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int largestPosterArea(vector<int>& lockers) {\n        int left = 1, right = (int) lockers.size() - 1, best = 0;\n        while (left < right) {\n            best = max(best, min(lockers[left], lockers[right]) * (right - left));\n            if (lockers[left] < lockers[right]) left++;\n            else right--;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                4,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The first locker is never paired; on [2,3] the pointers start together and it returns 0 instead of 2.",
+            "ko": "첫 사물함이 어떤 쌍에도 들어가지 않습니다. [2,3]에서는 두 포인터가 같은 곳에서 시작해 2 대신 0을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "widest-only",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version returns the area between the first and last locker, reasoning that the widest pair must be the biggest. Which input breaks it?",
+        "ko": "어떤 풀이는 가장 넓은 쌍이 가장 클 것이라 보고 첫 사물함과 마지막 사물함 사이의 넓이를 반환합니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "lockers = [1,3,2,4]",
+            "ko": "lockers = [1,3,2,4]"
+          },
+          "explanation": {
+            "en": "The ends give 1 × 3 = 3, but the lockers of height 3 and 4 give 3 × 2 = 6.",
+            "ko": "양 끝은 1 × 3 = 3이지만, 높이 3과 4인 사물함은 3 × 2 = 6입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "lockers = [4,4,4,4]",
+            "ko": "lockers = [4,4,4,4]"
+          },
+          "explanation": {
+            "en": "All lockers are the same height, so the widest pair is the biggest: 4 × 3 = 12.",
+            "ko": "모든 사물함의 높이가 같아 가장 넓은 쌍이 가장 큽니다. 4 × 3 = 12입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "lockers = [9000,1,9000]",
+            "ko": "lockers = [9000,1,9000]"
+          },
+          "explanation": {
+            "en": "The two ends are the tallest lockers, so 9000 × 2 = 18000 is right.",
+            "ko": "양 끝이 가장 높은 사물함이므로 9000 × 2 = 18000이 맞습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "lockers = [2,3]",
+            "ko": "lockers = [2,3]"
+          },
+          "explanation": {
+            "en": "There is only one pair, the two ends, so 1 × 2 = 2 is right.",
+            "ko": "쌍이 양 끝 하나뿐이므로 1 × 2 = 2가 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop-on-equal",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A two-pointer version stops the loop as soon as the two pointed-at lockers are the same height, reasoning that moving either one can't help. Which input breaks it?",
+        "ko": "어떤 투 포인터 풀이는 두 포인터가 가리키는 사물함의 높이가 같아지면 어느 쪽을 옮겨도 소용없다고 보고 바로 반복을 멈춥니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "lockers = [2,900,900,2]",
+            "ko": "lockers = [2,900,900,2]"
+          },
+          "explanation": {
+            "en": "The ends are both 2, so it stops at 2 × 3 = 6 and never reaches the two 900s, whose poster is 900.",
+            "ko": "양 끝이 모두 2라 2 × 3 = 6에서 멈추고, 포스터가 900인 두 900에는 닿지 못합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "lockers = [4,4,4,4]",
+            "ko": "lockers = [4,4,4,4]"
+          },
+          "explanation": {
+            "en": "It stops at the ends with 4 × 3 = 12, and no narrower pair can beat it, so 12 is right.",
+            "ko": "양 끝에서 4 × 3 = 12로 멈추는데, 더 좁은 쌍은 이를 넘을 수 없으므로 12가 맞습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "lockers = [9000,1,9000]",
+            "ko": "lockers = [9000,1,9000]"
+          },
+          "explanation": {
+            "en": "It stops at the ends with 9000 × 2 = 18000, which is the answer.",
+            "ko": "양 끝에서 9000 × 2 = 18000으로 멈추는데, 이것이 답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "lockers = [3,5,3]",
+            "ko": "lockers = [3,5,3]"
+          },
+          "explanation": {
+            "en": "It stops at the ends with 3 × 2 = 6, and the pairs with the middle locker give only 3, so 6 is right.",
+            "ko": "양 끝에서 3 × 2 = 6으로 멈추는데, 가운데 사물함과의 쌍은 3뿐이므로 6이 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-pointer-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the two-pointer version, for n lockers?",
+        "ko": "사물함이 n개일 때 투 포인터 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each step moves one pointer inward, so the loop runs at most n - 1 times, and it keeps only two indices and the best area.",
+            "ko": "한 걸음마다 포인터 하나가 안쪽으로 움직이므로 반복은 많아야 n - 1번이고, 인덱스 두 개와 최대 넓이만 저장합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "O(n²) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is the cost of trying every pair; the pointers look at only n - 1 pairs.",
+            "ko": "모든 쌍을 시도할 때의 비용입니다. 포인터는 n - 1개의 쌍만 봅니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(1) extra memory",
+            "ko": "O(n log n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Nothing is sorted: the pointers walk the array as it is, so there is no log factor.",
+            "ko": "아무것도 정렬하지 않습니다. 포인터가 배열을 그대로 훑으므로 log 항이 없습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "O(n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The time is right, but no array, stack or set is built: two indices and the best area are all it keeps.",
+            "ko": "시간은 맞지만 배열, 스택, 집합을 만들지 않습니다. 인덱스 두 개와 최대 넓이만 저장합니다."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,642 @@
+{
+  "questions": [
+    {
+      "id": "single-pass-window",
+      "kind": "approach",
+      "prompt": {
+        "en": "feed can hold 80,000 episodes. Which approach finds the longest window with no repeated tag in a single pass over feed?",
+        "ko": "feed에는 에피소드가 최대 80,000개 들어갈 수 있습니다. 같은 태그가 반복되지 않는 가장 긴 구간을 feed를 한 번만 훑어서 찾는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Slide a window: remember the last index of each tag, and when the new tag was last seen inside the window, move the start just past that index",
+            "ko": "구간을 밀어 나간다: 태그마다 마지막으로 나온 인덱스를 기억하고, 새 태그가 구간 안에서 마지막으로 나왔다면 시작을 그 인덱스 바로 다음으로 옮긴다"
+          },
+          "explanation": {
+            "en": "The start only ever moves forward and each episode is read once, so one pass finds every window that could be the longest.",
+            "ko": "시작은 앞으로만 움직이고 에피소드를 한 번씩만 읽으므로, 한 번 훑는 동안 가장 길 수 있는 구간을 모두 확인합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "From every starting episode, extend a window with a set of tags until a tag repeats",
+            "ko": "모든 시작 에피소드에서 태그 집합으로 구간을 늘려 가다가 태그가 반복되면 멈춘다"
+          },
+          "explanation": {
+            "en": "That gives the right answer, but it reads the same episodes again from every start: up to 27 passes over each part of feed, not one.",
+            "ko": "답은 맞지만, 시작점마다 같은 에피소드를 다시 읽습니다. feed의 각 부분을 최대 27번 읽게 되어 한 번 훑는 방법이 아닙니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Count how many different tags feed has and return that number",
+            "ko": "feed에 서로 다른 태그가 몇 종류인지 세어 그 수를 반환한다"
+          },
+          "explanation": {
+            "en": "The different tags need not sit together: \"xyxzxw\" has four different tags, yet its longest window without a repeat is 3 (\"yxz\" or \"zxw\").",
+            "ko": "서로 다른 태그가 붙어 있다는 보장이 없습니다. \"xyxzxw\"에는 서로 다른 태그가 네 개 있지만, 반복 없는 가장 긴 구간은 3(\"yxz\" 또는 \"zxw\")입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Sort the tags, then find the longest run of different letters",
+            "ko": "태그를 정렬한 뒤 서로 다른 글자가 이어진 가장 긴 구간을 찾는다"
+          },
+          "explanation": {
+            "en": "Sorting destroys the viewing order, and a window is a run of consecutive episodes in that order.",
+            "ko": "정렬하면 시청 순서가 사라지는데, 구간은 바로 그 순서대로 연속된 에피소드들입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "jump-condition",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window that remembers each tag's last index, which test decides that the new tag forces the start to move?",
+        "ko": "태그마다 마지막 인덱스를 기억하는 슬라이딩 윈도우 풀이에서, 새 태그 때문에 시작을 옮겨야 하는지는 어떤 조건으로 판단해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The tag repeats only if its last index is inside the window, at start or after it; an older occurrence is already outside.",
+            "ko": "태그의 마지막 인덱스가 구간 안, 즉 start이거나 그 뒤일 때만 반복입니다. 그보다 앞서 나온 것은 이미 구간 밖입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) > start:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] > start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) > start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] > start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A tag last seen exactly at start is still inside the window: on \"zzzz\" the second \"z\" leaves the start at 0 and the answer comes out 2 instead of 1.",
+            "ko": "마지막으로 나온 위치가 정확히 start인 태그도 구간 안에 있습니다. \"zzzz\"에서 두 번째 \"z\"가 시작을 0에 그대로 두어 답이 1이 아니라 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if tag in last_seen:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] != -1) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag)) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] != -1) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Any earlier occurrence moves the start, even one before the window, so the start can move backward: on \"tmmzuxt\" the last \"t\" pulls it back to episode 2 and the answer comes out 6.",
+            "ko": "구간 앞에서 나왔던 것까지 시작을 옮겨서 시작이 뒤로 갈 수 있습니다. \"tmmzuxt\"에서 마지막 \"t\"가 시작을 2번째 에피소드로 되돌려 답이 6이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-start",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window that remembers each tag's last index, when the new tag was last seen inside the window, where should the start move?",
+        "ko": "태그마다 마지막 인덱스를 기억하는 슬라이딩 윈도우 풀이에서, 새 태그가 구간 안에서 마지막으로 나왔다면 시작을 어디로 옮겨야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Just past the earlier copy of the tag: that is the first start that leaves only one copy in the window.",
+            "ko": "앞서 나온 같은 태그의 바로 다음입니다. 구간에 그 태그가 하나만 남는 가장 앞선 시작입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag]\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag];\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag);\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag];\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Starting at the earlier copy keeps it in the window, so the window still holds the tag twice: on \"zzzz\" the answer comes out 2.",
+            "ko": "앞서 나온 태그에서 시작하면 그 태그가 구간에 남아 여전히 두 번 들어갑니다. \"zzzz\"에서 답이 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) >= start:\n                start = start + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] >= start) {\n                start = start + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = start + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] >= start) {\n                start = start + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "One step may not get past the earlier copy: on \"tmmzuxt\" the second \"m\" moves the start only to the first \"m\", and the answer comes out 6.",
+            "ko": "한 칸만 옮기면 앞서 나온 태그를 지나지 못할 수 있습니다. \"tmmzuxt\"에서 두 번째 \"m\"이 시작을 첫 번째 \"m\"까지만 옮겨 답이 6이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "step-order",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sliding window that remembers each tag's last index, each episode moves the start if needed, records the tag's index and updates the best length. In which order?",
+        "ko": "태그마다 마지막 인덱스를 기억하는 슬라이딩 윈도우 풀이에서, 에피소드마다 필요하면 시작을 옮기고, 태그의 인덱스를 기록하고, 가장 긴 길이를 갱신합니다. 어떤 순서여야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The start moves first, using the tag's previous index, so the length measured afterwards is that of a window with no repeat.",
+            "ko": "태그의 이전 인덱스로 시작을 먼저 옮기므로, 그 뒤에 잰 길이는 반복 없는 구간의 길이입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            best = max(best, i - start + 1)\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag] + 1\n            last_seen[tag] = i\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            best = Math.max(best, i - start + 1);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            best = Math.max(best, i - start + 1);\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            lastSeen.set(tag, i);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            best = max(best, i - start + 1);\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            lastSeen[tag] = i;\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The length is measured before the repeat is removed: on \"zzzz\" the window of two \"z\"s counts, and the answer comes out 2.",
+            "ko": "반복을 없애기 전에 길이를 잽니다. \"zzzz\"에서 \"z\" 두 개짜리 구간이 세어져 답이 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def longestGenreWindow(self, feed: str) -> int:\n        last_seen = {}\n        start = 0\n        best = 0\n        for i, tag in enumerate(feed):\n            last_seen[tag] = i\n            if last_seen.get(tag, -1) >= start:\n                start = last_seen[tag] + 1\n            best = max(best, i - start + 1)\n        return best\n",
+              "lines": [
+                6,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int longestGenreWindow(String feed) {\n        int[] lastSeen = new int[128];\n        java.util.Arrays.fill(lastSeen, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < feed.length(); i++) {\n            char tag = feed.charAt(i);\n            lastSeen[tag] = i;\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                7,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    /**\n     * @param {string} feed\n     * @return {number}\n     */\n    longestGenreWindow(feed) {\n        const lastSeen = new Map();\n        let start = 0;\n        let best = 0;\n        for (let i = 0; i < feed.length; i++) {\n            const tag = feed[i];\n            lastSeen.set(tag, i);\n            if (lastSeen.has(tag) && lastSeen.get(tag) >= start) {\n                start = lastSeen.get(tag) + 1;\n            }\n            best = Math.max(best, i - start + 1);\n        }\n        return best;\n    }\n}\n",
+              "lines": [
+                10,
+                16
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int longestGenreWindow(string feed) {\n        vector<int> lastSeen(256, -1);\n        int start = 0;\n        int best = 0;\n        for (int i = 0; i < (int) feed.size(); i++) {\n            unsigned char tag = feed[i];\n            lastSeen[tag] = i;\n            if (lastSeen[tag] >= start) {\n                start = lastSeen[tag] + 1;\n            }\n            best = max(best, i - start + 1);\n        }\n        return best;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Recording first overwrites the previous index with i, so every tag looks repeated, the start jumps past it, and every answer comes out 0.",
+            "ko": "먼저 기록하면 이전 인덱스가 i로 덮여 모든 태그가 반복된 것처럼 보이고, 시작이 그 뒤로 넘어가 답이 항상 0이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "restart-at-repeat",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution handles a repeated tag by starting a fresh window at that episode, forgetting the episodes before it. Which feed does it get wrong?",
+        "ko": "어떤 풀이는 태그가 반복되면 그 에피소드에서 새 구간을 시작하고 그 앞의 에피소드는 모두 버립니다. 이 풀이가 틀리는 feed는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "\"xyxz\"",
+            "ko": "\"xyxz\""
+          },
+          "explanation": {
+            "en": "At the second \"x\" it keeps only \"x\" and finds 2, but \"yxz\" has length 3: the episodes between the two copies belong to the next window.",
+            "ko": "두 번째 \"x\"에서 \"x\"만 남겨 2를 찾지만, \"yxz\"의 길이가 3입니다. 두 \"x\" 사이의 에피소드는 다음 구간에 들어가야 합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "\"zzzz\"",
+            "ko": "\"zzzz\""
+          },
+          "explanation": {
+            "en": "Every repeat is the episode right before, so nothing lies between the two copies and it finds 1, which is right.",
+            "ko": "반복될 때마다 바로 앞 에피소드와 같아서 두 태그 사이에 아무것도 없으므로, 올바른 답 1을 찾습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "\"mnop\"",
+            "ko": "\"mnop\""
+          },
+          "explanation": {
+            "en": "No tag repeats, so it never restarts and finds 4, which is right.",
+            "ko": "반복되는 태그가 없어 새로 시작하는 일이 없으므로, 올바른 답 4를 찾습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "\"tmmzuxt\"",
+            "ko": "\"tmmzuxt\""
+          },
+          "explanation": {
+            "en": "The two \"m\"s are adjacent, so restarting at the second loses nothing, and the last \"t\" is already outside the window: it finds 5, which is right.",
+            "ko": "두 \"m\"이 붙어 있어 두 번째에서 새로 시작해도 잃는 것이 없고, 마지막 \"t\"의 앞선 \"t\"는 이미 구간 밖이라 올바른 답 5를 찾습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "adjacent-only",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution checks each tag only against the one right before it, and counts the longest run in which no two neighbours match. Which feed does it get wrong?",
+        "ko": "어떤 풀이는 각 태그를 바로 앞 태그하고만 비교해, 이웃한 두 태그가 같지 않은 가장 긴 구간을 셉니다. 이 풀이가 틀리는 feed는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "\"xyzx\"",
+            "ko": "\"xyzx\""
+          },
+          "explanation": {
+            "en": "No two neighbours match, so it returns 4, but \"x\" appears twice in that window; the answer is 3.",
+            "ko": "이웃한 두 태그가 같은 곳이 없어 4를 반환하지만, 그 구간에는 \"x\"가 두 번 들어갑니다. 답은 3입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "\"zzzz\"",
+            "ko": "\"zzzz\""
+          },
+          "explanation": {
+            "en": "Every repeat is a neighbour, so it finds 1, which is right.",
+            "ko": "반복이 모두 이웃끼리라 올바른 답 1을 찾습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "\"ppq\"",
+            "ko": "\"ppq\""
+          },
+          "explanation": {
+            "en": "The only repeat is the neighbouring \"pp\", so it finds \"pq\", 2, which is right.",
+            "ko": "반복은 이웃한 \"pp\"뿐이라 \"pq\"의 길이 2를 찾고, 이것이 맞는 답입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "\"xxxyz\"",
+            "ko": "\"xxxyz\""
+          },
+          "explanation": {
+            "en": "The repeats are all neighbouring \"x\"s, so it finds \"xyz\", 3, which is right.",
+            "ko": "반복은 모두 이웃한 \"x\"끼리라 \"xyz\"의 길이 3을 찾고, 이것이 맞는 답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What is the time complexity of the sliding window that remembers each tag's last index, for a feed of n episodes?",
+        "ko": "에피소드가 n개인 feed에서, 태그마다 마지막 인덱스를 기억하는 슬라이딩 윈도우 풀이의 시간 복잡도는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n)",
+            "ko": "O(n)"
+          },
+          "explanation": {
+            "en": "Each episode is read once, and its lookup, jump and update are O(1); the start jumps directly instead of stepping.",
+            "ko": "에피소드를 한 번씩 읽고, 조회와 시작 이동과 갱신이 각각 O(1)입니다. 시작은 한 칸씩이 아니라 한 번에 건너뜁니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n²)",
+            "ko": "O(n²)"
+          },
+          "explanation": {
+            "en": "That is checking every window. Here the start only moves forward and each episode is handled once.",
+            "ko": "모든 구간을 확인할 때의 복잡도입니다. 이 풀이에서는 시작이 앞으로만 움직이고 에피소드마다 한 번만 처리합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n)",
+            "ko": "O(n log n)"
+          },
+          "explanation": {
+            "en": "Nothing is sorted or searched by halving; each step is a constant-time lookup.",
+            "ko": "정렬하거나 절반씩 나누어 찾는 단계가 없습니다. 매 단계는 상수 시간 조회입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "extra-memory",
+      "kind": "complexity",
+      "prompt": {
+        "en": "feed holds only lowercase English letters. How much extra memory does the sliding window that remembers each tag's last index use, for a feed of n episodes?",
+        "ko": "feed는 영어 소문자로만 이루어져 있습니다. 에피소드가 n개인 feed에서, 태그마다 마지막 인덱스를 기억하는 슬라이딩 윈도우 풀이는 추가 메모리를 얼마나 쓰나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(1)",
+            "ko": "O(1)"
+          },
+          "explanation": {
+            "en": "The table holds one index per tag, and there are at most 26 tags, however long feed is.",
+            "ko": "표에는 태그마다 인덱스 하나만 들어가고, feed가 아무리 길어도 태그는 최대 26종류입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n)",
+            "ko": "O(n)"
+          },
+          "explanation": {
+            "en": "The table is keyed by tag, not by episode: a repeated tag overwrites its own entry.",
+            "ko": "표의 키는 에피소드가 아니라 태그입니다. 반복된 태그는 자기 칸을 덮어씁니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n²)",
+            "ko": "O(n²)"
+          },
+          "explanation": {
+            "en": "No window is ever copied or stored; only the start, the best length and the table are kept.",
+            "ko": "구간을 복사하거나 저장하지 않습니다. 시작, 가장 긴 길이, 그리고 표만 둡니다."
+          }
+        }
+      ]
+    }
+  ]
+}

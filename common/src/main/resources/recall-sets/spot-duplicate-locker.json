@@ -1,0 +1,724 @@
+{
+  "questions": [
+    {
+      "id": "one-pass-lookup",
+      "kind": "approach",
+      "prompt": {
+        "en": "There can be 200,000 locker numbers, so comparing every pair is too slow. Which approach answers in a single pass over the array, without reordering it, using memory that grows with the number of lockers rather than the range of their values?",
+        "ko": "사물함 번호가 최대 200,000개라 모든 쌍을 비교하면 너무 느립니다. 배열의 순서를 바꾸지 않고, 번호 값의 범위가 아니라 사물함 수에 비례하는 메모리로 한 번만 훑어서 답하는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Keep a hash set of the numbers seen so far; a number already in it is a repeat",
+            "ko": "지금까지 본 번호를 해시 집합에 담고, 이미 들어 있는 번호가 나오면 중복으로 본다"
+          },
+          "explanation": {
+            "en": "Each lookup and insert is O(1) on average, so one pass finds the first repeat without touching the array's order.",
+            "ko": "조회와 삽입이 평균 O(1)이라 한 번 훑는 것으로 첫 중복을 찾고, 배열의 순서도 건드리지 않습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Sort the array, then compare each number with its neighbour",
+            "ko": "배열을 정렬한 뒤 각 번호를 이웃과 비교한다"
+          },
+          "explanation": {
+            "en": "That works, but sorting is O(n log n) on its own and reorders the array, which the question rules out.",
+            "ko": "답은 맞지만 정렬 자체가 O(n log n)이고 배열의 순서를 바꾸므로 문제의 조건에 어긋납니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Two nested loops comparing every pair",
+            "ko": "모든 쌍을 비교하는 이중 반복문"
+          },
+          "explanation": {
+            "en": "That is O(n²): about 20 billion pairs for 200,000 numbers.",
+            "ko": "O(n²)이라 번호 200,000개면 약 200억 개의 쌍을 비교해야 합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "A boolean array indexed by the locker number",
+            "ko": "사물함 번호를 인덱스로 쓰는 불리언 배열"
+          },
+          "explanation": {
+            "en": "Numbers run from -10^8 to 10^8, so the array needs over 200 million slots whatever the number of lockers, and negative numbers need an offset.",
+            "ko": "번호가 -10^8부터 10^8까지라 사물함 수와 상관없이 배열에 2억 개가 넘는 칸이 필요하고, 음수에는 오프셋도 더해야 합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "constant-memory",
+      "kind": "approach",
+      "prompt": {
+        "en": "Suppose you may reorder the array in place but use only O(1) extra memory, in O(n log n) time. Which approach fits?",
+        "ko": "배열을 제자리에서 재배치해도 되지만 추가 메모리는 O(1)만 쓰고 O(n log n) 시간 안에 답해야 한다고 합시다. 어떤 방법이 맞을까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Sort the array in place, then compare each number with the one before it",
+            "ko": "배열을 제자리에서 정렬한 뒤 각 번호를 바로 앞 번호와 비교한다"
+          },
+          "explanation": {
+            "en": "After sorting, equal numbers sit next to each other, so one scan of neighbours finds a repeat with no extra structure.",
+            "ko": "정렬하면 같은 번호가 서로 붙어 있으므로, 이웃끼리 한 번 비교하는 것으로 추가 자료구조 없이 중복을 찾습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Keep a hash set of the numbers seen so far",
+            "ko": "지금까지 본 번호를 해시 집합에 담는다"
+          },
+          "explanation": {
+            "en": "The set can grow to n numbers, which is O(n) extra memory.",
+            "ko": "집합에 번호가 n개까지 쌓이므로 추가 메모리가 O(n)입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Two nested loops comparing every pair",
+            "ko": "모든 쌍을 비교하는 이중 반복문"
+          },
+          "explanation": {
+            "en": "It uses O(1) memory but takes O(n²) time, far beyond O(n log n).",
+            "ko": "메모리는 O(1)이지만 시간이 O(n²)이라 O(n log n)을 크게 넘습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Compare each number with the next one, without sorting",
+            "ko": "정렬하지 않고 각 번호를 다음 번호와 비교한다"
+          },
+          "explanation": {
+            "en": "Without sorting, two equal numbers can be far apart: in [7,2,9,7] the two 7s are never neighbours.",
+            "ko": "정렬하지 않으면 같은 번호가 멀리 떨어져 있을 수 있습니다. [7,2,9,7]에서 두 7은 이웃이 아닙니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "check-before-add",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the hash set version, what should the loop do with each number?",
+        "ko": "해시 집합 풀이에서 반복문은 각 번호를 어떻게 처리해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            if number in seen:\n                return True\n            seen.add(number)\n        return False\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            if (seen.contains(number)) return true;\n            seen.add(number);\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            if (seen.has(number)) return true;\n            seen.add(number);\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            if (seen.count(number)) return true;\n            seen.insert(number);\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It checks the set first, so the set only holds earlier numbers, then adds the number so a later copy finds it.",
+            "ko": "먼저 집합을 확인하므로 집합에는 앞선 번호만 있고, 그다음 번호를 넣어 나중에 나오는 같은 번호가 찾을 수 있게 합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            seen.add(number)\n            if number in seen:\n                return True\n        return False\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            seen.add(number);\n            if (seen.contains(number)) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            seen.add(number);\n            if (seen.has(number)) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            seen.insert(number);\n            if (seen.count(number)) return true;\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Adding before checking means every number finds itself, so it returns true on the first number even for [11,22,33,44].",
+            "ko": "확인하기 전에 넣으면 모든 번호가 자기 자신을 찾으므로, [11,22,33,44]에서도 첫 번호에서 true를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            if number in seen:\n                return True\n        return False\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            if (seen.contains(number)) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            if (seen.has(number)) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            if (seen.count(number)) return true;\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Nothing is ever added, so the set stays empty and it returns false even for [7,2,9,7].",
+            "ko": "아무것도 넣지 않아 집합이 계속 비어 있으므로, [7,2,9,7]에서도 false를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "return-false-placement",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the hash set version, where does the method return false?",
+        "ko": "해시 집합 풀이에서 메서드는 어디에서 false를 반환해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            if number in seen:\n                return True\n            seen.add(number)\n        return False\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            if (seen.contains(number)) return true;\n            seen.add(number);\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            if (seen.has(number)) return true;\n            seen.add(number);\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            if (seen.count(number)) return true;\n            seen.insert(number);\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Only after the loop has seen every number without a repeat is false certain.",
+            "ko": "반복문이 중복 없이 모든 번호를 본 뒤에야 false가 확실합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            if number in seen:\n                return True\n            seen.add(number)\n            return False\n        return False\n",
+              "lines": [
+                4,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            if (seen.contains(number)) return true;\n            seen.add(number);\n            return false;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            if (seen.has(number)) return true;\n            seen.add(number);\n            return false;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                4,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            if (seen.count(number)) return true;\n            seen.insert(number);\n            return false;\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                5,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Returning false at the end of the loop body stops after the first number: [7,2,9,7] returns false before the second 7 is reached.",
+            "ko": "반복문 본문 끝에서 false를 반환하면 첫 번호만 보고 멈추므로, [7,2,9,7]에서 두 번째 7에 닿기 전에 false를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            if number in seen:\n                return True\n            seen.add(number)\n        return len(seen) == len(lockers)\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            if (seen.contains(number)) return true;\n            seen.add(number);\n        }\n        return seen.size() == lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            if (seen.has(number)) return true;\n            seen.add(number);\n        }\n        return seen.size === lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            if (seen.count(number)) return true;\n            seen.insert(number);\n        }\n        return seen.size() == lockers.size();\n    }\n};\n",
+              "lines": [
+                5,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Reaching the end of the loop already means no repeat, and then the set holds every number, so this returns true: [11,22,33,44] gives true.",
+            "ko": "반복문 끝에 닿았다면 이미 중복이 없다는 뜻이고 그때 집합에는 모든 번호가 들어 있으므로, 이 식은 true가 됩니다. [11,22,33,44]에서 true가 나옵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "size-comparison",
+      "kind": "boundary",
+      "prompt": {
+        "en": "A version adds every number to a set, then compares the set's size with the array's length. Which comparison is right?",
+        "ko": "어떤 풀이는 모든 번호를 집합에 넣은 뒤 집합의 크기를 배열의 길이와 비교합니다. 어떤 비교가 맞을까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            seen.add(number)\n        return len(seen) < len(lockers)\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            seen.add(number);\n        }\n        return seen.size() < lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            seen.add(number);\n        }\n        return seen.size < lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            seen.insert(number);\n        }\n        return seen.size() < lockers.size();\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A repeat collapses into one set entry, so the set is smaller than the array exactly when some number repeats.",
+            "ko": "중복된 번호는 집합에서 하나로 합쳐지므로, 어떤 번호가 반복될 때에만 집합이 배열보다 작아집니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            seen.add(number)\n        return len(seen) <= len(lockers)\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            seen.add(number);\n        }\n        return seen.size() <= lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            seen.add(number);\n        }\n        return seen.size <= lockers.length;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            seen.insert(number);\n        }\n        return seen.size() <= lockers.size();\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The set is never larger than the array, so <= is always true: [11,22,33,44] returns true.",
+            "ko": "집합은 배열보다 커질 수 없어 <=는 항상 참이므로, [11,22,33,44]에서 true를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def detectClash(self, lockers: list[int]) -> bool:\n        seen: set[int] = set()\n        for number in lockers:\n            seen.add(number)\n        return len(lockers) - len(seen) > 1\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean detectClash(int[] lockers) {\n        Set<Integer> seen = new HashSet<>();\n        for (int number : lockers) {\n            seen.add(number);\n        }\n        return lockers.length - seen.size() > 1;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    detectClash(lockers) {\n        const seen = new Set();\n        for (const number of lockers) {\n            seen.add(number);\n        }\n        return lockers.length - seen.size > 1;\n    }\n}\n",
+              "lines": [
+                4,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool detectClash(vector<int>& lockers) {\n        unordered_set<int> seen;\n        for (int number : lockers) {\n            seen.insert(number);\n        }\n        return lockers.size() - seen.size() > 1;\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "This needs at least two extra copies, so a single repeat like [7,2,9,7] (one number fewer in the set) returns false.",
+            "ko": "중복이 두 개 이상이어야 참이 되므로, 집합이 한 개만 작은 [7,2,9,7] 같은 경우에 false를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "unsorted-neighbours",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version compares each number with the next one in the array, without sorting first, and returns true when two neighbours are equal. Which input breaks it?",
+        "ko": "어떤 풀이는 먼저 정렬하지 않고 배열에서 각 번호를 다음 번호와 비교해, 이웃한 두 번호가 같으면 true를 반환합니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "lockers = [7,2,9,7]",
+            "ko": "lockers = [7,2,9,7]"
+          },
+          "explanation": {
+            "en": "The two 7s are three places apart and never neighbours, so it returns false instead of true.",
+            "ko": "두 7이 세 칸 떨어져 있어 이웃이 되지 않으므로, true 대신 false를 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "lockers = [4,4]",
+            "ko": "lockers = [4,4]"
+          },
+          "explanation": {
+            "en": "The two 4s are neighbours, so it returns true correctly.",
+            "ko": "두 4가 이웃해 있으므로 true를 올바르게 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "lockers = [11,22,33,44]",
+            "ko": "lockers = [11,22,33,44]"
+          },
+          "explanation": {
+            "en": "No number repeats, so no neighbours are equal and false is right.",
+            "ko": "반복되는 번호가 없어 같은 이웃도 없으므로 false가 맞습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "lockers = [6]",
+            "ko": "lockers = [6]"
+          },
+          "explanation": {
+            "en": "A single number has no neighbour to compare, and false is right.",
+            "ko": "번호가 하나뿐이라 비교할 이웃이 없고, false가 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-number-only",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version checks only whether the first number appears again later in the array. Which input breaks it?",
+        "ko": "어떤 풀이는 첫 번째 번호가 배열 뒤쪽에 다시 나오는지만 확인합니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "lockers = [3,8,1,8]",
+            "ko": "lockers = [3,8,1,8]"
+          },
+          "explanation": {
+            "en": "The repeat is 8, not the first number 3, so it returns false instead of true.",
+            "ko": "중복된 번호는 첫 번호 3이 아니라 8이므로, true 대신 false를 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "lockers = [7,2,9,7]",
+            "ko": "lockers = [7,2,9,7]"
+          },
+          "explanation": {
+            "en": "The repeated number is the first one, 7, so it returns true correctly.",
+            "ko": "반복되는 번호가 첫 번호 7이므로 true를 올바르게 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "lockers = [4,4,4]",
+            "ko": "lockers = [4,4,4]"
+          },
+          "explanation": {
+            "en": "The first 4 appears again right away, so true is right.",
+            "ko": "첫 번째 4가 바로 다시 나오므로 true가 맞습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "lockers = [-2,0,2]",
+            "ko": "lockers = [-2,0,2]"
+          },
+          "explanation": {
+            "en": "No number repeats, so false is right.",
+            "ko": "반복되는 번호가 없으므로 false가 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "set-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the hash set version, for n locker numbers?",
+        "ko": "사물함 번호가 n개일 때 해시 집합 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "Each number is looked up and added once at O(1) average, and with no repeat the set ends up holding all n numbers.",
+            "ko": "각 번호를 평균 O(1)에 한 번씩 조회하고 넣으며, 중복이 없으면 집합에 n개의 번호가 모두 담깁니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The time is right, but the set grows with the input: up to n numbers when none repeats.",
+            "ko": "시간은 맞지만 집합이 입력에 따라 커집니다. 중복이 없으면 n개까지 담깁니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "시간 O(n log n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "Nothing is sorted: a hash set's lookup and insert are O(1) on average, not O(log n).",
+            "ko": "정렬하는 부분이 없고, 해시 집합의 조회와 삽입은 O(log n)이 아니라 평균 O(1)입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(n) extra memory",
+            "ko": "시간 O(n²), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "The lookup doesn't scan the set; it hashes straight to the number, so the loop stays linear.",
+            "ko": "조회는 집합을 훑지 않고 해시로 바로 찾아가므로 반복문 전체가 선형입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorted-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the version that sorts the array in place and compares neighbours, for n locker numbers, not counting the sort's own working memory?",
+        "ko": "사물함 번호가 n개일 때, 배열을 제자리에서 정렬하고 이웃을 비교하는 풀이의 시간과 추가 메모리는 얼마인가요? 정렬 자체가 쓰는 작업 메모리는 세지 않습니다."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n log n) time, O(1) extra memory",
+            "ko": "시간 O(n log n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The sort costs O(n log n) and the neighbour scan O(n); the scan keeps only an index.",
+            "ko": "정렬에 O(n log n), 이웃 비교에 O(n)이 들고, 비교할 때는 인덱스 하나만 둡니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The scan is linear, but the comparison sort before it is O(n log n).",
+            "ko": "비교는 선형이지만 그 앞의 비교 정렬이 O(n log n)입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "시간 O(n log n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "The sort works in place and the scan stores nothing per number, so no extra array is needed.",
+            "ko": "정렬은 제자리에서 이루어지고 비교할 때 번호마다 저장하는 것이 없어 별도 배열이 필요 없습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "시간 O(n²), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "Each number is compared only with its neighbour, not with every other number.",
+            "ko": "각 번호는 모든 번호가 아니라 바로 이웃과만 비교합니다."
+          }
+        }
+      ]
+    }
+  ]
+}

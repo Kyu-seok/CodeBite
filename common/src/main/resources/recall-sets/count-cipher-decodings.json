@@ -1,0 +1,846 @@
+{
+  "questions": [
+    {
+      "id": "count-prefixes",
+      "kind": "approach",
+      "prompt": {
+        "en": "A string of up to 120 digits can have up to about two billion splits, so listing them one by one is too slow. Which approach counts them in a single left-to-right pass?",
+        "ko": "최대 120자리인 문자열은 분할이 20억 개 가까이 될 수 있어, 하나씩 나열하면 너무 느립니다. 왼쪽에서 오른쪽으로 한 번만 훑으면서 분할의 개수를 세는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Count the splits of each prefix: a one-digit last part adds the count for the prefix one shorter, and a two-digit last part from 10 to 26 adds the count for the prefix two shorter",
+            "ko": "각 접두사의 분할 수를 센다: 마지막 조각이 한 자리면 한 글자 짧은 접두사의 수를, 10에서 26 사이의 두 자리면 두 글자 짧은 접두사의 수를 더한다"
+          },
+          "explanation": {
+            "en": "Every split ends in a one-digit or a two-digit part, so each prefix's count is the sum of two earlier counts, and one pass fills them all in.",
+            "ko": "모든 분할은 한 자리 또는 두 자리 조각으로 끝나므로, 각 접두사의 수는 앞선 두 수의 합이고 한 번 훑으면 모두 채워집니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Backtrack through every split and count the ones that reach the end of the string",
+            "ko": "모든 분할을 백트래킹으로 따라가며 문자열 끝까지 닿는 것을 센다"
+          },
+          "explanation": {
+            "en": "It visits every split one at a time, so it does as much work as the answer is large: up to about two billion splits.",
+            "ko": "분할을 하나씩 모두 방문하므로 답이 큰 만큼 일을 합니다. 분할이 20억 개 가까이 될 수 있습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Count the positions k where a two-digit part from 10 to 26 fits, and return 2 to the power k",
+            "ko": "10에서 26 사이의 두 자리 조각이 들어갈 수 있는 위치의 수 k를 세어 2의 k제곱을 반환한다"
+          },
+          "explanation": {
+            "en": "Neighbouring two-digit parts overlap and can't both be taken: 111 has two such positions but only 3 splits, not 4.",
+            "ko": "이웃한 두 자리 조각은 서로 겹쳐서 함께 고를 수 없습니다. 111에는 그런 위치가 두 곳이지만 분할은 4개가 아니라 3개입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Go left to right, taking a two-digit part whenever it is from 10 to 26 and a one-digit part otherwise",
+            "ko": "왼쪽부터 두 자리 조각이 10에서 26 사이면 두 자리를, 아니면 한 자리를 떼어 간다"
+          },
+          "explanation": {
+            "en": "That greedy walk builds one split, not all of them: for 1234 it finds 12,3,4 and misses the other two.",
+            "ko": "이 탐욕적 방식은 분할 하나만 만들 뿐 전부를 세지 못합니다. 1234에서 12,3,4만 찾고 나머지 두 개를 놓칩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "time-and-memory",
+      "kind": "complexity",
+      "prompt": {
+        "en": "The prefix-count solution keeps only the counts for the last two prefixes. For a string of n digits, what are its time and extra memory?",
+        "ko": "접두사별 분할 수를 세는 풀이가 마지막 두 접두사의 수만 들고 있다고 합시다. 길이 n인 문자열에서 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "Each digit is looked at once with its neighbour, and only two counts are kept.",
+            "ko": "각 숫자를 바로 앞 숫자와 함께 한 번씩만 보고, 수는 두 개만 들고 있습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "A table of a count for every prefix would take O(n), but each step reads only the two latest counts, so the rest need not be kept.",
+            "ko": "모든 접두사의 수를 표로 두면 O(n)이지만, 각 단계는 최근 두 수만 읽으므로 나머지는 들고 있을 필요가 없습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "시간 O(n²), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "No step looks back over the whole prefix: it reads two digits and two counts.",
+            "ko": "어느 단계도 접두사 전체를 되돌아보지 않습니다. 숫자 두 개와 수 두 개만 읽습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(2ⁿ) time, O(n) extra memory",
+            "ko": "시간 O(2ⁿ), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "That is backtracking through every split; counting by prefix never lists a split.",
+            "ko": "그것은 모든 분할을 백트래킹하는 경우입니다. 접두사별로 세면 분할을 하나도 나열하지 않습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-digit-range",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the prefix-count solution, which test on the two-digit number pair (the previous digit and the current one) decides that the last part may be two digits long?",
+        "ko": "접두사별로 세는 풀이에서, 두 자리 수 pair(바로 앞 숫자와 현재 숫자)에 대해 어떤 조건이어야 마지막 조각을 두 자리로 둘 수 있을까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A two-digit part is a letter from 10 (J) to 26 (Z), both included, and from 10 up it can't start with 0.",
+            "ko": "두 자리 조각은 10(J)부터 26(Z)까지의 글자이고 양 끝을 포함하며, 10 이상이면 0으로 시작할 수 없습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 1 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 1 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 1 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 1 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "From 1 to 9 the pair starts with 0: it counts 01 to 09 as parts, so 101 gets 2 instead of 1.",
+            "ko": "1에서 9 사이면 pair가 0으로 시작합니다. 01부터 09까지를 조각으로 세게 되어, 101의 답이 1이 아니라 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair < 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair < 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair < 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair < 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It leaves out 26, which is Z, so 126 loses the split 1,26.",
+            "ko": "Z인 26을 빠뜨려서, 126에서 1,26 분할을 놓칩니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 < pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair > 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair > 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair > 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It leaves out 10, which is J, so 110 loses its only split 1,10 and returns 0.",
+            "ko": "J인 10을 빠뜨려서, 110의 유일한 분할 1,10을 놓치고 0을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-digit-zero",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the prefix-count solution, ways starts as the count for a one-digit last part. Which line sets it?",
+        "ko": "접두사별로 세는 풀이에서 ways는 마지막 조각이 한 자리인 경우의 수로 시작합니다. 이 값을 정하는 줄은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A one-digit part can be any digit but 0, and it extends every split of the prefix one shorter.",
+            "ko": "한 자리 조각은 0만 아니면 되고, 한 글자 짧은 접두사의 모든 분할 뒤에 붙습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = current;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = current;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = current;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It lets a lone 0 be a part, so 100 gets 2 instead of 0.",
+            "ko": "0 하나를 조각으로 허용해서, 100의 답이 0이 아니라 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i - 1] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i - 1) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i - 1] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i - 1] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It checks the previous digit instead of the current one, so in 110 the final 0 is still counted as a part of its own.",
+            "ko": "현재 숫자가 아니라 앞 숫자를 확인해서, 110의 마지막 0을 여전히 혼자인 조각으로 셉니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = before if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? before : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? before : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? before : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                6,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A one-digit part extends the prefix one shorter, whose count is current; before is the prefix two shorter, so 1234 gets 2 instead of 3.",
+            "ko": "한 자리 조각은 한 글자 짧은 접두사 뒤에 붙고, 그 수는 current입니다. before는 두 글자 짧은 접두사라서 1234의 답이 3이 아니라 2가 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shift-order",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the prefix-count solution with two counts, before (the prefix two shorter) and current (the prefix one shorter), how should the end of each step move them forward?",
+        "ko": "before(두 글자 짧은 접두사)와 current(한 글자 짧은 접두사) 두 수를 쓰는 풀이에서, 각 단계의 끝에서 두 수를 어떻게 한 칸 옮겨야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                14
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                9,
+                15
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The old current becomes the new before, and only then does current take the new count.",
+            "ko": "기존 current가 새 before가 되고, 그다음에야 current가 새 수를 받습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            current = ways\n            before = current\n        return current\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n            before = current;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n            before = current;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                14
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n            before = current;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                9,
+                15
+              ]
+            }
+          },
+          "explanation": {
+            "en": "current is overwritten first, so before gets the new count too and the old one is lost: 1234 gets more than 3.",
+            "ko": "current를 먼저 덮어써서 before도 새 수를 받고 기존 수는 사라집니다. 1234의 답이 3보다 커집니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            current = ways\n        return current\n",
+              "lines": [
+                10,
+                12
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                13
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                8,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                9,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "before stays 1 for good, so a two-digit part always adds 1 instead of the count two prefixes back: 1111 gets 4 instead of 5.",
+            "ko": "before가 계속 1로 남아서, 두 자리 조각이 두 칸 앞의 수 대신 항상 1을 더합니다. 1111의 답이 5가 아니라 4가 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "starting-counts",
+      "kind": "boundary",
+      "prompt": {
+        "en": "The prefix-count solution has already returned 0 when the first digit is 0, and its loop starts at the second digit. What should before and current start as?",
+        "ko": "접두사별로 세는 풀이는 첫 숫자가 0이면 이미 0을 반환했고, 반복문은 두 번째 숫자부터 시작합니다. before와 current는 어떤 값으로 시작해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "current is the one-digit prefix, which has 1 split; before is the empty prefix, also 1 split, so a two-digit first part counts once.",
+            "ko": "current는 한 자리 접두사로 분할이 1개이고, before는 빈 접두사로 역시 분할이 1개라서 두 자리 첫 조각이 한 번 세어집니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 0, 1\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 0, current = 1;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 0, current = 1;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 0, current = 1;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The empty prefix has one split, the empty one; with 0 a two-digit first part is never counted, so 1234 gets 2 instead of 3.",
+            "ko": "빈 접두사도 빈 분할 하나가 있습니다. 0으로 두면 두 자리 첫 조각이 세어지지 않아 1234의 답이 3이 아니라 2가 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 1, 0\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 1, current = 0;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 1, current = 0;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 1, current = 0;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The first digit is not 0 here, so it alone is 1 split; starting at 0 loses every split that begins with a one-digit part, and 1234 gets 1.",
+            "ko": "여기서 첫 숫자는 0이 아니므로 그 하나로 분할 1개입니다. 0으로 시작하면 한 자리 조각으로 시작하는 분할을 모두 잃어 1234의 답이 1이 됩니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def countDecodings(self, digits: str) -> int:\n        if not digits or digits[0] == \"0\":\n            return 0\n        before, current = 0, 0\n        for i in range(1, len(digits)):\n            ways = current if digits[i] != \"0\" else 0\n            pair = int(digits[i - 1:i + 1])\n            if 10 <= pair <= 26:\n                ways += before\n            before = current\n            current = ways\n        return current\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int countDecodings(String digits) {\n        if (digits.isEmpty() || digits.charAt(0) == '0') return 0;\n        int before = 0, current = 0;\n        for (int i = 1; i < digits.length(); i++) {\n            int ways = digits.charAt(i) != '0' ? current : 0;\n            int pair = Integer.parseInt(digits.substring(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    countDecodings(digits) {\n        if (digits.length === 0 || digits[0] === \"0\") return 0;\n        let before = 0, current = 0;\n        for (let i = 1; i < digits.length; i++) {\n            let ways = digits[i] !== \"0\" ? current : 0;\n            const pair = Number(digits.slice(i - 1, i + 1));\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int countDecodings(string digits) {\n        if (digits.empty() || digits[0] == '0') return 0;\n        int before = 0, current = 0;\n        for (size_t i = 1; i < digits.size(); i++) {\n            int ways = digits[i] != '0' ? current : 0;\n            int pair = (digits[i - 1] - '0') * 10 + (digits[i] - '0');\n            if (pair >= 10 && pair <= 26) ways += before;\n            before = current;\n            current = ways;\n        }\n        return current;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "With both 0 nothing is ever added, so every string gets 0.",
+            "ko": "둘 다 0이면 아무것도 더해지지 않아 모든 문자열의 답이 0이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "leading-zero",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version of the prefix-count solution leaves out the check that returns 0 when the first digit is 0, and starts both counts at 1. Which input does it get wrong?",
+        "ko": "접두사별로 세는 풀이에서 첫 숫자가 0이면 0을 반환하는 확인을 빼고 두 수를 모두 1로 시작했습니다. 이 풀이가 틀리는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "06",
+            "ko": "06"
+          },
+          "explanation": {
+            "en": "The loop never checks the first digit, so the lone 0 counts as a part: it returns 1 instead of 0.",
+            "ko": "반복문은 첫 숫자를 확인하지 않아 0 하나를 조각으로 칩니다. 0이 아니라 1을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "100",
+            "ko": "100"
+          },
+          "explanation": {
+            "en": "Its first digit is 1, and every later 0 is checked in the loop, so it still returns 0.",
+            "ko": "첫 숫자가 1이고 뒤의 0은 반복문에서 모두 확인되므로, 여전히 0을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "1234",
+            "ko": "1234"
+          },
+          "explanation": {
+            "en": "There is no 0 in it, so the missing check never matters: it returns 3.",
+            "ko": "0이 없으므로 빠진 확인이 문제가 되지 않습니다. 3을 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "110",
+            "ko": "110"
+          },
+          "explanation": {
+            "en": "Its first digit is 1, so the check would not have returned anyway: it returns 1.",
+            "ko": "첫 숫자가 1이라 그 확인이 있어도 반환하지 않았을 것입니다. 1을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pair-second-digit",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version decides a two-digit part is allowed whenever the previous digit is 1 or 2, without looking at the current digit. Which input does it get wrong?",
+        "ko": "앞 숫자가 1이나 2이기만 하면 현재 숫자는 보지 않고 두 자리 조각을 허용하는 풀이가 있습니다. 이 풀이가 틀리는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "129",
+            "ko": "129"
+          },
+          "explanation": {
+            "en": "It takes 29 as a part although 29 > 26, so it returns 3 instead of 2.",
+            "ko": "29 > 26인데도 29를 조각으로 받아서, 2가 아니라 3을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "1226",
+            "ko": "1226"
+          },
+          "explanation": {
+            "en": "Its pairs 12, 22 and 26 are all from 10 to 26, so the shortcut gives the right answer.",
+            "ko": "pair인 12, 22, 26이 모두 10에서 26 사이라서 이 지름길로도 답이 맞습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "110",
+            "ko": "110"
+          },
+          "explanation": {
+            "en": "11 and 10 are both allowed, and the lone 0 is still refused as a one-digit part, so it returns 1.",
+            "ko": "11과 10은 모두 허용되고, 0 하나는 한 자리 조각으로 여전히 거부되므로 1을 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "301",
+            "ko": "301"
+          },
+          "explanation": {
+            "en": "Neither 30 nor 01 starts with 1 or 2, so no two-digit part is taken, and it returns 0 like the right solution.",
+            "ko": "30과 01 모두 1이나 2로 시작하지 않아 두 자리 조각을 받지 않고, 올바른 풀이처럼 0을 반환합니다."
+          }
+        }
+      ]
+    }
+  ]
+}

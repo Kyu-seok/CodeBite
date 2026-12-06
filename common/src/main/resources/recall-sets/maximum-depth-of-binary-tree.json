@@ -1,0 +1,800 @@
+{
+  "questions": [
+    {
+      "id": "recursive-without-queue",
+      "kind": "approach",
+      "prompt": {
+        "en": "The tree can hold 8,000 nodes. Which approach finds its maximum depth visiting each node once, with no queue?",
+        "ko": "트리에는 노드가 최대 8,000개 있습니다. 각 노드를 한 번씩만 방문하면서, 큐 없이 최대 깊이를 구하는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Recurse: an empty tree has depth 0, any other tree 1 more than the deeper of its two subtrees",
+            "ko": "재귀: 빈 트리의 깊이는 0이고, 그 밖의 트리는 두 서브트리 중 더 깊은 쪽보다 1 깊다"
+          },
+          "explanation": {
+            "en": "Each call does constant work besides its two recursive calls, so every node is visited once, and the call stack takes the place of a queue.",
+            "ko": "각 호출은 두 재귀 호출 말고는 상수 시간만 쓰므로 모든 노드를 한 번씩 방문하고, 호출 스택이 큐 역할을 대신합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Count the nodes n and return ⌊log₂ n⌋ + 1",
+            "ko": "노드 수 n을 세어 ⌊log₂ n⌋ + 1을 반환한다"
+          },
+          "explanation": {
+            "en": "That is the depth only of a complete tree; for [4,null,2,null,7] it gives 2, but the path 4 -> 2 -> 7 has 3 nodes.",
+            "ko": "완전 이진 트리에서만 맞는 깊이입니다. [4,null,2,null,7]에서는 2가 나오지만 경로 4 -> 2 -> 7의 노드는 3개입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "From each leaf, walk up to the root and keep the longest walk",
+            "ko": "각 리프에서 루트까지 거슬러 올라가며 가장 긴 경로를 고른다"
+          },
+          "explanation": {
+            "en": "A node has no link to its parent, so there is no way to walk up; and walking up from every leaf would revisit the nodes near the root many times.",
+            "ko": "노드에는 부모로 가는 링크가 없어 거슬러 올라갈 수 없고, 리프마다 올라간다면 루트 근처의 노드를 여러 번 다시 방문합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Follow left children from the root and count the nodes until a null",
+            "ko": "루트에서 왼쪽 자식만 따라가며 null이 나올 때까지 노드를 센다"
+          },
+          "explanation": {
+            "en": "The longest path can go right; for [4,null,2,null,7] this counts only the root and returns 1.",
+            "ko": "가장 긴 경로는 오른쪽으로 갈 수도 있습니다. [4,null,2,null,7]에서는 루트만 세어 1을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "level-by-level-queue",
+      "kind": "approach",
+      "prompt": {
+        "en": "Suppose the depth must be found without recursion, with a queue. Which approach returns it?",
+        "ko": "재귀 없이 큐를 써서 깊이를 구해야 한다고 해 봅시다. 깊이를 반환하는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Visit the tree level by level, the queue holding one whole level at a time, and count the levels",
+            "ko": "트리를 한 층씩 방문하되 큐에 한 번에 한 층 전체를 담고, 층의 수를 센다"
+          },
+          "explanation": {
+            "en": "Each level is one node further from the root, so the number of levels is the number of nodes on the longest path.",
+            "ko": "층이 하나 내려갈 때마다 루트에서 노드가 하나씩 멀어지므로, 층의 수가 가장 긴 경로 위의 노드 수입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Pop nodes one at a time and add one for every node popped",
+            "ko": "노드를 하나씩 꺼내며 꺼낼 때마다 1을 더한다"
+          },
+          "explanation": {
+            "en": "That counts every node in the tree: for [8,5,12,null,null,9,17] it returns 5, not 3.",
+            "ko": "트리의 모든 노드를 세게 됩니다. [8,5,12,null,null,9,17]에서 3이 아니라 5를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Add one each time a popped node has at least one child",
+            "ko": "꺼낸 노드에 자식이 하나라도 있을 때마다 1을 더한다"
+          },
+          "explanation": {
+            "en": "That counts the nodes that aren't leaves, not levels: two nodes on one level both count, and the leaves at the bottom are never counted.",
+            "ko": "층이 아니라 리프가 아닌 노드를 세게 됩니다. 한 층의 두 노드가 모두 세어지고, 맨 아래 리프는 세어지지 않습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Enqueue only each node's left child and count the nodes popped",
+            "ko": "각 노드의 왼쪽 자식만 큐에 넣고 꺼낸 노드 수를 센다"
+          },
+          "explanation": {
+            "en": "The longest path can go right; for [4,null,2,null,7] only the root is ever popped, so it returns 1.",
+            "ko": "가장 긴 경로는 오른쪽으로 갈 수도 있습니다. [4,null,2,null,7]에서는 루트만 꺼내져 1을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-tree-base",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the recursive version, what should the base case be?",
+        "ko": "재귀 풀이에서 기저 사례는 어떻게 되어야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                11,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                1,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                9,
+                12
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        return 1 + max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                2,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "An empty tree has no nodes, so its depth is 0, and a leaf then gets 1 + max(0, 0) = 1.",
+            "ko": "빈 트리에는 노드가 없으니 깊이가 0이고, 그러면 리프는 1 + max(0, 0) = 1이 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 1\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                11,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 1;\n        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                1,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 1;\n        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                9,
+                12
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 1;\n        return 1 + max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                2,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That counts one node too many on every path: the empty tree returns 1 instead of 0, and [7] returns 2.",
+            "ko": "모든 경로에서 노드를 하나 더 세게 됩니다. 빈 트리에서 0 대신 1을, [7]에서 2를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return -1\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                11,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return -1;\n        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                1,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return -1;\n        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                9,
+                12
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return -1;\n        return 1 + max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                2,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That counts the edges on the path, not its nodes: [7] returns 0 instead of 1, and the empty tree returns -1.",
+            "ko": "경로 위의 노드가 아니라 간선을 세게 됩니다. [7]에서 1 대신 0을, 빈 트리에서 -1을 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root.left is None and root.right is None:\n            return 1\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                11,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root.left == null && root.right == null) return 1;\n        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                1,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root.left === null && root.right === null) return 1;\n        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                9,
+                12
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root->left == nullptr && root->right == nullptr) return 1;\n        return 1 + max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                2,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A leaf does return 1, but the call still reaches null: on the empty tree, and on the missing child of a node with one child, reading root's children fails.",
+            "ko": "리프는 1을 반환하지만 호출은 여전히 null에 닿습니다. 빈 트리나 자식이 하나뿐인 노드의 없는 자식에서 root의 자식을 읽다가 실패합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "combine-subtrees",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the recursive version, how should a node combine its two subtrees' depths?",
+        "ko": "재귀 풀이에서 한 노드는 두 서브트리의 깊이를 어떻게 합쳐야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                13,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        return 1 + max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                3,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The longest path through this node goes down its deeper subtree, and the node itself adds one more.",
+            "ko": "이 노드를 지나는 가장 긴 경로는 더 깊은 서브트리로 내려가고, 노드 자신이 하나를 더합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return 1 + min(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                13,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        return 1 + Math.min(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        return 1 + Math.min(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        return 1 + min(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                3,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That follows the shallower subtree, the depth to the nearest leaf: for [8,5,12,null,null,9,17] it returns 2 through the leaf 5.",
+            "ko": "더 얕은 서브트리, 즉 가장 가까운 리프까지의 깊이를 따라갑니다. [8,5,12,null,null,9,17]에서 리프 5를 거쳐 2를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return max(self.maxDepth(root.left), self.maxDepth(root.right))\n",
+              "lines": [
+                13,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        return Math.max(maxDepth(root.left), maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        return Math.max(this.maxDepth(root.left), this.maxDepth(root.right));\n    }\n}\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        return max(maxDepth(root->left), maxDepth(root->right));\n    }\n};\n",
+              "lines": [
+                3,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "No node ever counts itself, so every answer comes out 0.",
+            "ko": "어떤 노드도 자기 자신을 세지 않아 모든 답이 0이 됩니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        return 1 + self.maxDepth(root.left)\n",
+              "lines": [
+                13,
+                15
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        return 1 + maxDepth(root.left);\n    }\n}\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        return 1 + this.maxDepth(root.left);\n    }\n}\n",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        return 1 + maxDepth(root->left);\n    }\n};\n",
+              "lines": [
+                3,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That ignores every right subtree: for [4,null,2,null,7] it returns 1.",
+            "ko": "모든 오른쪽 서브트리를 무시합니다. [4,null,2,null,7]에서 1을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "count-each-level",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the level-by-level version with a queue, where should depth go up by one?",
+        "ko": "큐로 한 층씩 방문하는 풀이에서 depth는 어디에서 1 늘어나야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "from collections import deque\nfrom typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        depth = 0\n        queue = deque([root])\n        while queue:\n            depth += 1\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n        return depth\n",
+              "lines": [
+                17,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        int depth = 0;\n        Deque<TreeNode> queue = new ArrayDeque<>();\n        queue.add(root);\n        while (!queue.isEmpty()) {\n            depth++;\n            for (int size = queue.size(); size > 0; size--) {\n                TreeNode node = queue.poll();\n                if (node.left != null) queue.add(node.left);\n                if (node.right != null) queue.add(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                6,
+                12
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        let depth = 0;\n        const queue = [root];\n        while (queue.length > 0) {\n            depth++;\n            for (let size = queue.length; size > 0; size--) {\n                const node = queue.shift();\n                if (node.left !== null) queue.push(node.left);\n                if (node.right !== null) queue.push(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                13,
+                19
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        int depth = 0;\n        queue<TreeNode*> q;\n        q.push(root);\n        while (!q.empty()) {\n            depth++;\n            for (int size = q.size(); size > 0; size--) {\n                TreeNode* node = q.front();\n                q.pop();\n                if (node->left != nullptr) q.push(node->left);\n                if (node->right != nullptr) q.push(node->right);\n            }\n        }\n        return depth;\n    }\n};\n",
+              "lines": [
+                7,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Once at the start of each level, before its nodes are popped: the levels counted are the nodes on the longest path.",
+            "ko": "각 층을 시작할 때, 그 층의 노드를 꺼내기 전에 한 번 늘어납니다. 센 층의 수가 가장 긴 경로 위의 노드 수입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from collections import deque\nfrom typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        depth = 0\n        queue = deque([root])\n        while queue:\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                depth += 1\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n        return depth\n",
+              "lines": [
+                17,
+                22
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        int depth = 0;\n        Deque<TreeNode> queue = new ArrayDeque<>();\n        queue.add(root);\n        while (!queue.isEmpty()) {\n            for (int size = queue.size(); size > 0; size--) {\n                TreeNode node = queue.poll();\n                depth++;\n                if (node.left != null) queue.add(node.left);\n                if (node.right != null) queue.add(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                6,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        let depth = 0;\n        const queue = [root];\n        while (queue.length > 0) {\n            for (let size = queue.length; size > 0; size--) {\n                const node = queue.shift();\n                depth++;\n                if (node.left !== null) queue.push(node.left);\n                if (node.right !== null) queue.push(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                13,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        int depth = 0;\n        queue<TreeNode*> q;\n        q.push(root);\n        while (!q.empty()) {\n            for (int size = q.size(); size > 0; size--) {\n                TreeNode* node = q.front();\n                q.pop();\n                depth++;\n                if (node->left != nullptr) q.push(node->left);\n                if (node->right != nullptr) q.push(node->right);\n            }\n        }\n        return depth;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That counts every node popped, so for [8,5,12,null,null,9,17] it returns 5, not 3.",
+            "ko": "꺼낸 노드를 모두 세므로 [8,5,12,null,null,9,17]에서 3이 아니라 5를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "from collections import deque\nfrom typing import Optional\n\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nclass Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        if root is None:\n            return 0\n        depth = 0\n        queue = deque([root])\n        while queue:\n            for _ in range(len(queue)):\n                node = queue.popleft()\n                if node.left or node.right:\n                    depth += 1\n                if node.left:\n                    queue.append(node.left)\n                if node.right:\n                    queue.append(node.right)\n        return depth\n",
+              "lines": [
+                17,
+                23
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int maxDepth(TreeNode root) {\n        if (root == null) return 0;\n        int depth = 0;\n        Deque<TreeNode> queue = new ArrayDeque<>();\n        queue.add(root);\n        while (!queue.isEmpty()) {\n            for (int size = queue.size(); size > 0; size--) {\n                TreeNode node = queue.poll();\n                if (node.left != null || node.right != null) depth++;\n                if (node.left != null) queue.add(node.left);\n                if (node.right != null) queue.add(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                6,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class TreeNode {\n    constructor(val = 0, left = null, right = null) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\n\nclass Solution {\n    maxDepth(root) {\n        if (root === null) return 0;\n        let depth = 0;\n        const queue = [root];\n        while (queue.length > 0) {\n            for (let size = queue.length; size > 0; size--) {\n                const node = queue.shift();\n                if (node.left !== null || node.right !== null) depth++;\n                if (node.left !== null) queue.push(node.left);\n                if (node.right !== null) queue.push(node.right);\n            }\n        }\n        return depth;\n    }\n}\n",
+              "lines": [
+                13,
+                18
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    int maxDepth(TreeNode* root) {\n        if (root == nullptr) return 0;\n        int depth = 0;\n        queue<TreeNode*> q;\n        q.push(root);\n        while (!q.empty()) {\n            for (int size = q.size(); size > 0; size--) {\n                TreeNode* node = q.front();\n                q.pop();\n                if (node->left != nullptr || node->right != nullptr) depth++;\n                if (node->left != nullptr) q.push(node->left);\n                if (node->right != nullptr) q.push(node->right);\n            }\n        }\n        return depth;\n    }\n};\n",
+              "lines": [
+                7,
+                13
+              ]
+            }
+          },
+          "explanation": {
+            "en": "That counts the nodes with a child: [7] returns 0, and two such nodes on one level count twice.",
+            "ko": "자식이 있는 노드를 셉니다. [7]에서 0을 반환하고, 한 층에 그런 노드가 둘이면 두 번 셉니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "left-spine-only",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version returns 1 + the depth of the left subtree only, never looking right. On which tree does it return a wrong depth?",
+        "ko": "왼쪽 서브트리의 깊이에만 1을 더해 반환하고 오른쪽은 보지 않는 풀이가 있습니다. 어떤 트리에서 틀린 깊이를 반환할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "[4,null,2,null,7]",
+            "ko": "[4,null,2,null,7]"
+          },
+          "explanation": {
+            "en": "The only path goes right, 4 -> 2 -> 7; the version sees no left child at the root and returns 1 instead of 3.",
+            "ko": "유일한 경로 4 -> 2 -> 7은 오른쪽으로 내려갑니다. 이 풀이는 루트에서 왼쪽 자식이 없으니 3 대신 1을 반환합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "[1,2,null,3]",
+            "ko": "[1,2,null,3]"
+          },
+          "explanation": {
+            "en": "The path 1 -> 2 -> 3 goes left all the way, so following left children finds all 3 nodes.",
+            "ko": "경로 1 -> 2 -> 3이 끝까지 왼쪽으로 내려가므로, 왼쪽 자식만 따라가도 노드 3개를 모두 찾습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "[1,2,3,4,5,6,7]",
+            "ko": "[1,2,3,4,5,6,7]"
+          },
+          "explanation": {
+            "en": "Every leaf of this full tree is at depth 3, so the left side is as deep as any other and the answer is right.",
+            "ko": "이 포화 트리의 리프는 모두 깊이 3에 있어 왼쪽도 다른 쪽만큼 깊고, 답이 맞습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "[5,3,8,1]",
+            "ko": "[5,3,8,1]"
+          },
+          "explanation": {
+            "en": "The deepest path, 5 -> 3 -> 1, goes left, so following left children finds depth 3, which is right.",
+            "ko": "가장 깊은 경로 5 -> 3 -> 1이 왼쪽으로 내려가므로, 왼쪽 자식만 따라가도 깊이 3을 찾아 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "assumes-complete-tree",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version counts the tree's nodes n and returns ⌊log₂ n⌋ + 1, as if every level were full. On which tree does it return a wrong depth?",
+        "ko": "모든 층이 꽉 찬 것처럼 트리의 노드 수 n을 세어 ⌊log₂ n⌋ + 1을 반환하는 풀이가 있습니다. 어떤 트리에서 틀린 깊이를 반환할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "[4,null,2,null,7]",
+            "ko": "[4,null,2,null,7]"
+          },
+          "explanation": {
+            "en": "Its 3 nodes form one path of depth 3, but ⌊log₂ 3⌋ + 1 = 2.",
+            "ko": "노드 3개가 깊이 3인 경로 하나를 이루지만 ⌊log₂ 3⌋ + 1 = 2입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "[2,1,3]",
+            "ko": "[2,1,3]"
+          },
+          "explanation": {
+            "en": "3 nodes on two full levels: ⌊log₂ 3⌋ + 1 = 2 is the depth.",
+            "ko": "노드 3개가 꽉 찬 두 층을 이루어 ⌊log₂ 3⌋ + 1 = 2가 깊이입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "[1,2,3,4,5,6,7]",
+            "ko": "[1,2,3,4,5,6,7]"
+          },
+          "explanation": {
+            "en": "7 nodes on three full levels: ⌊log₂ 7⌋ + 1 = 3 is the depth.",
+            "ko": "노드 7개가 꽉 찬 세 층을 이루어 ⌊log₂ 7⌋ + 1 = 3이 깊이입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "[7]",
+            "ko": "[7]"
+          },
+          "explanation": {
+            "en": "One node: ⌊log₂ 1⌋ + 1 = 1 is the depth.",
+            "ko": "노드가 하나이니 ⌊log₂ 1⌋ + 1 = 1이 깊이입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "recursion-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "With n nodes and a tree of height h, what are the time and extra memory of the recursive version?",
+        "ko": "노드가 n개이고 트리의 높이가 h일 때, 재귀 풀이의 시간과 추가 메모리는 어떻게 되나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(h) extra memory, which is O(n) when the tree is one long path",
+            "ko": "O(n) 시간, O(h) 추가 메모리이며, 트리가 긴 경로 하나이면 O(n)"
+          },
+          "explanation": {
+            "en": "Every node is visited once, and the call stack holds one frame per node on the current path, at most h of them.",
+            "ko": "모든 노드를 한 번씩 방문하고, 호출 스택에는 현재 경로 위의 노드마다 프레임이 하나씩, 많아야 h개 쌓입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "No array is allocated, but each recursive call waiting on its subtree keeps a stack frame: up to h of them at once.",
+            "ko": "배열을 만들지는 않지만, 서브트리를 기다리는 재귀 호출마다 스택 프레임이 남아 한 번에 최대 h개가 쌓입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(log n) extra memory",
+            "ko": "O(n log n) 시간, O(log n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each node is visited once, not log n times; and the stack is as deep as the tree, which on a single path is n, not log n.",
+            "ko": "각 노드는 log n번이 아니라 한 번 방문하고, 스택은 트리만큼 깊어 경로 하나뿐인 트리에서는 log n이 아니라 n입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(h) extra memory",
+            "ko": "O(n²) 시간, O(h) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each subtree's depth is computed once and returned to its parent, never recomputed, so the time is linear.",
+            "ko": "각 서브트리의 깊이는 한 번만 계산되어 부모에게 반환되고 다시 계산되지 않으므로, 시간은 선형입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "queue-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "With n nodes and at most w nodes on any one level, what are the time and extra memory of the level-by-level version with a queue?",
+        "ko": "노드가 n개이고 한 층의 노드가 많아야 w개일 때, 큐로 한 층씩 방문하는 풀이의 시간과 추가 메모리는 어떻게 되나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(w) extra memory",
+            "ko": "O(n) 시간, O(w) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Every node is enqueued and dequeued once, and the queue holds at most about one level, w nodes, plus the children of that level popped so far.",
+            "ko": "모든 노드가 한 번씩 큐에 들어갔다 나오고, 큐에는 많아야 대략 한 층, 즉 w개의 노드와 그 층에서 지금까지 꺼낸 노드의 자식들이 담깁니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The queue holds a whole level at once; the last level of a full tree has about n/2 nodes.",
+            "ko": "큐에는 한 층 전체가 한꺼번에 담깁니다. 포화 트리의 마지막 층에는 노드가 약 n/2개 있습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n·w) time, O(w) extra memory",
+            "ko": "O(n·w) 시간, O(w) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each level's loop runs once per node of that level, so over all levels the loops add up to n, not n·w.",
+            "ko": "각 층의 반복은 그 층의 노드 수만큼 돌므로, 모든 층을 합치면 n·w가 아니라 n번입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(h) extra memory, h being the height",
+            "ko": "O(n) 시간, O(h) 추가 메모리 (h는 높이)"
+          },
+          "explanation": {
+            "en": "That is the recursive version's stack; the queue holds a level, not a path, so its size follows the width.",
+            "ko": "그것은 재귀 풀이의 스택입니다. 큐에는 경로가 아니라 한 층이 담기므로 크기가 높이가 아니라 너비를 따릅니다."
+          }
+        }
+      ]
+    }
+  ]
+}
