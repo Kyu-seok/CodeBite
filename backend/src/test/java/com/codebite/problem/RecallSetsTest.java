@@ -33,6 +33,20 @@ class RecallSetsTest {
     }
 
     @Test
+    void aFileOfTheWrongShapeFailsStartup() {
+        assertThatThrownBy(() -> new RecallSets("classpath:recall-set-fixtures/wrong-shape/"))
+                .hasMessageContaining("recall-sets/pair-sum.json");
+    }
+
+    @Test
+    void aLoadedSetIsServedParsed() {
+        RecallSets recallSets = new RecallSets("classpath:recall-set-fixtures/valid/");
+
+        assertThat(recallSets.set("pair-sum").orElseThrow().questions()).isEmpty();
+        assertThat(recallSets.set("two-sum")).isEmpty();
+    }
+
+    @Test
     void noDirectoryMeansNoRecallSets() {
         assertThat(new RecallSets("classpath:recall-set-fixtures/none/").slugs()).isEmpty();
     }

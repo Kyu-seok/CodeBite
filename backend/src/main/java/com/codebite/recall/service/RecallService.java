@@ -5,6 +5,7 @@ import com.codebite.common.exception.ResourceNotFoundException;
 import com.codebite.common.exception.UnsupportedValueException;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.repository.ProblemRepository;
+import com.codebite.problem.service.RecallSet;
 import com.codebite.problem.service.RecallSets;
 import com.codebite.progress.UserProgress;
 import com.codebite.recall.dto.RecallAnswerRequest;
@@ -236,7 +237,7 @@ public class RecallService {
     }
 
     private RecallSet recallSet(Problem problem) {
-        return recallSets.of(problem.getSlug()).map(RecallSet::from)
+        return recallSets.set(problem.getSlug())
                 .orElseThrow(() -> new ResourceNotFoundException("error.recall.noSet", problem.getSlug()));
     }
 

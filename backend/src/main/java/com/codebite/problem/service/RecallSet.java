@@ -1,10 +1,6 @@
-package com.codebite.recall.service;
+package com.codebite.problem.service;
 
-import com.codebite.problem.service.RecallSets;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -16,8 +12,6 @@ import java.util.Optional;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record RecallSet(List<Question> questions) {
-
-    private static final ObjectMapper JSON = new ObjectMapper();
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Question(String id, String kind, Map<String, String> prompt, List<Choice> choices) {
@@ -41,14 +35,6 @@ public record RecallSet(List<Question> questions) {
     /** A complete {@code Solution} class, and the 1-based inclusive line range of it the page shows. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Snippet(String source, List<Integer> lines) {
-    }
-
-    public static RecallSet from(JsonNode json) {
-        try {
-            return JSON.treeToValue(json, RecallSet.class);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Recall Set does not have the expected shape: " + e.getOriginalMessage(), e);
-        }
     }
 
     public Optional<Question> question(String questionId) {

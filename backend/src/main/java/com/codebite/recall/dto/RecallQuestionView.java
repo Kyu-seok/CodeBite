@@ -1,6 +1,6 @@
 package com.codebite.recall.dto;
 
-import com.codebite.recall.service.RecallSet;
+import com.codebite.problem.service.RecallSet;
 
 import java.util.List;
 import java.util.Map;
