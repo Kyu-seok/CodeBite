@@ -478,8 +478,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "s = \"BBBBBBA\", k = 0",
-            "ko": "s = \"BBBBBBA\", k = 0"
+            "en": "s = \"CCCCCCD\", k = 0",
+            "ko": "s = \"CCCCCCD\", k = 0"
           },
           "explanation": {
             "en": "With k = 0 nothing can be replaced, so the longest existing run, 6, is the answer.",

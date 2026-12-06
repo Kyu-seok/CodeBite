@@ -446,8 +446,8 @@
             "ko": "[[5,8],[1,3]]"
           },
           "explanation": {
-            "en": "Taken in the given order, [1,3] can't join [5,8] and is appended after it: [[5,8],[1,3]] isn't sorted by start.",
-            "ko": "주어진 순서대로 보면 [1,3]은 [5,8]에 합쳐지지 못하고 그 뒤에 붙어, 시작 시각 순서가 아닌 [[5,8],[1,3]]이 나옵니다."
+            "en": "Taken in the given order, [1,3] starts before [5,8] ends, so it joins that window, which stays [5,8]: it returns [[5,8]] instead of [[1,3],[5,8]], losing minutes 1 to 3.",
+            "ko": "주어진 순서대로 보면 [1,3]은 [5,8]이 끝나기 전에 시작하므로 그 구간에 합쳐지고, 구간은 [5,8] 그대로입니다. [[1,3],[5,8]] 대신 [[5,8]]을 반환해 1분부터 3분까지를 잃습니다."
           }
         },
         {
