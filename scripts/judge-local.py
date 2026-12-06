@@ -8,6 +8,7 @@ expected output is an Unjudged Case and only has to run.
 
 Usage (scripts/judge-local.sh does the export from the local database):
   python3 -I scripts/judge-local.py <repo root> <cases.json> <slug> [--languages python,java,javascript,cpp]
+                                     [--solution <file>]   # with one language: that file, not the reference
 
 cases.json is a list of {"input": ..., "expected_output": ...} in order_index order.
 Exits 0 when every Language asked for was Accepted, 1 when a case failed, 2 when a toolchain or a
@@ -114,16 +115,17 @@ def last_line(text):
     return text.splitlines()[-1][:200] if text else ""
 
 
-def judge(root, slug, language, cases):
-    """'ACCEPTED' or a one-line failure; raises Missing."""
+def judge(root, slug, language, cases, solution=None):
+    """'ACCEPTED' or a one-line failure; raises Missing. solution, a file, stands in for the reference solution."""
     if not cases:
         return "NO_TEST_CASES: no Test Cases to judge"
     driver = root / "common/src/main/resources/drivers" / slug / f"{language}.{LANGUAGES[language]}"
     if not driver.exists():
         return f"NO_DRIVER: {driver.relative_to(root)} doesn't exist"
-    solution = root / "scripts/replay-solutions" / f"{slug}.{LANGUAGES[language]}"
-    if not solution.exists():
-        raise Missing(f"no reference solution at {solution.relative_to(root)}")
+    if solution is None:
+        solution = root / "scripts/replay-solutions" / f"{slug}.{LANGUAGES[language]}"
+        if not solution.exists():
+            raise Missing(f"no reference solution at {solution.relative_to(root)}")
     source = assemble(root, slug, language, solution.read_text())
     with tempfile.TemporaryDirectory(prefix="judge-local-") as tmp:
         workdir = Path(tmp)
@@ -144,17 +146,20 @@ def main():
     ap.add_argument("cases", type=Path)
     ap.add_argument("slug")
     ap.add_argument("--languages", default=",".join(LANGUAGES))
+    ap.add_argument("--solution", type=Path, help="judge this file in place of the reference solution (one language only)")
     args = ap.parse_args()
     languages = args.languages.split(",")
     unknown = [language for language in languages if language not in LANGUAGES]
     if unknown:
         ap.error(f"unknown language {', '.join(unknown)}; one of {', '.join(LANGUAGES)}")
+    if args.solution and len(languages) != 1:
+        ap.error("--solution takes exactly one language in --languages")
     cases = json.loads(args.cases.read_text())
     print(f"== {len(cases)} Test Cases", flush=True)
     failed = missing = False
     for language in languages:
         try:
-            outcome = judge(args.root, args.slug, language, cases)
+            outcome = judge(args.root, args.slug, language, cases, args.solution)
         except Missing as e:
             outcome, missing = f"NOT JUDGED: {e}", True
         failed |= not outcome.startswith(("ACCEPTED", "NOT JUDGED"))
