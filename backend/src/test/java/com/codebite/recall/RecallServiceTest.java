@@ -26,7 +26,7 @@ import com.codebite.recall.service.ChoiceTokens;
 import com.codebite.recall.service.RecallService;
 import com.codebite.review.dto.DueReviewItem;
 import com.codebite.review.dto.ReviewHistoryItem;
-import com.codebite.review.dto.ReviewSource;
+import com.codebite.review.entity.ReviewSource;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.repository.ProblemReviewStateRepository;
@@ -429,6 +429,30 @@ class RecallServiceTest {
             assertTrue(recalls.answer(PILOT, user.getId(), second.recallId(), questionId,
                     token(second.recallId(), questionId, choice(questionId, true))).right());
         }
+    }
+
+    @Test
+    void aUserCanRecallOnlyASolvedProblemWithARecallSet() {
+        assertFalse(recalls.canRecall(PILOT, user.getId()));
+        submit(PILOT, "python", SubmissionStatus.WRONG_ANSWER);
+        assertFalse(recalls.canRecall(PILOT, user.getId()));
+        solve(WITHOUT_SET, "python");
+        assertFalse(recalls.canRecall(WITHOUT_SET, user.getId()));
+
+        solve(PILOT, "python");
+        assertTrue(recalls.canRecall(PILOT, user.getId()));
+    }
+
+    @Test
+    void anAdminCanRecallAnyProblemWithARecallSet_asAPreview() {
+        User admin = new User();
+        admin.setUsername("admin");
+        admin.setEmail("admin@test.com");
+        admin.setRole(Role.ADMIN);
+        Long adminId = userRepository.save(admin).getId(); // never Solved anything
+
+        assertTrue(recalls.canRecall(PILOT, adminId));
+        assertFalse(recalls.canRecall(WITHOUT_SET, adminId));
     }
 
     // --- helpers ---

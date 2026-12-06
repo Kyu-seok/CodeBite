@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -110,6 +111,16 @@ class RecallEndpointTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(shown).contains(JsonPath.<String>read(feedback, "$.rightChoiceId"));
+    }
+
+    @Test
+    void theBackendSaysWhetherTheSignedInUserCanRecall() throws Exception {
+        mockMvc.perform(get("/api/problems/snack-drawer-pair/recalls/available")
+                        .header("Authorization", "Bearer " + solvedPilotUserToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canRecall").value(true));
+        mockMvc.perform(get("/api/problems/snack-drawer-pair/recalls/available"))
+                .andExpect(status().isUnauthorized());
     }
 
     private List<String> pilotChoiceIds() {

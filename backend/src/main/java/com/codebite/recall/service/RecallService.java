@@ -108,7 +108,7 @@ public class RecallService {
         Problem problem = problem(slug);
         RecallSet set = recallSet(problem);
         boolean preview = isAdmin(userId);
-        if (!preview && !userProgress.solvedProblemIds(userId).contains(problem.getId())) {
+        if (!preview && !solved(userId, problem)) {
             throw new InvalidStateException("error.recall.notSolved", problem.getSlug());
         }
 
@@ -124,6 +124,20 @@ public class RecallService {
         Optional<Submission> accepted = latestAccepted(userId, problem.getId());
         return new RecallResponse(recallId, accepted.map(Submission::getLanguage).orElse(DEFAULT_LANGUAGE),
                 questions, preview, accepted.map(Submission::getId).orElse(null));
+    }
+
+    /**
+     * Whether {@link #start} would start a Recall for the user: the problem has a Recall Set, and
+     * the user has Solved it ({@code UserProgress}'s rule) or is an ADMIN, whose Recall is a preview.
+     */
+    @Transactional(readOnly = true)
+    public boolean canRecall(String slug, Long userId) {
+        Problem problem = problem(slug);
+        return recallSets.has(problem.getSlug()) && (isAdmin(userId) || solved(userId, problem));
+    }
+
+    private boolean solved(Long userId, Problem problem) {
+        return userProgress.solvedProblemIds(userId).contains(problem.getId());
     }
 
     /**

@@ -2,6 +2,7 @@ package com.codebite.review.entity;
 
 import com.codebite.problem.entity.Problem;
 import com.codebite.submission.entity.Submission;
+import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -85,6 +86,21 @@ public class Review {
     /** This Review as the Review Schedule replays it. */
     public com.codebite.review.schedule.Review scheduled() {
         return new com.codebite.review.schedule.Review(confidence, reviewedAt);
+    }
+
+    /** Where this Review came from: a submission rated, or a Recall confirmed. */
+    public ReviewSource source() {
+        return submission == null ? ReviewSource.RECALL : ReviewSource.SUBMISSION;
+    }
+
+    /** What a history line shows of the submission rated; every field null for a Review from a Recall. */
+    public record Rated(Long submissionId, String language, SubmissionStatus status, Integer solveTimeSeconds) {
+    }
+
+    public Rated rated() {
+        return submission == null ? new Rated(null, null, null, null)
+                : new Rated(submission.getId(), submission.getLanguage(), submission.getStatus(),
+                        submission.getSolveTimeSeconds());
     }
 
     /** Whether this is the Review of the submission with {@code submissionId}. */
