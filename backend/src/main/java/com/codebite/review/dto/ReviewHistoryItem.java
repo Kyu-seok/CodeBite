@@ -2,6 +2,7 @@ package com.codebite.review.dto;
 
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.review.entity.Confidence;
+import com.codebite.review.entity.ReviewSource;
 import com.codebite.submission.entity.SubmissionStatus;
 
 import java.time.Instant;

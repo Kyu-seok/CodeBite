@@ -23,6 +23,11 @@ export interface RecallQuestion {
   choices: RecallChoice[];
 }
 
+/** GET /problems/{slug}/recalls/available: a Recall Set, and the problem Solved or the user an ADMIN (a preview). */
+export interface RecallAvailability {
+  canRecall: boolean;
+}
+
 /** POST /problems/{slug}/recalls */
 export interface RecallStart {
   /** Null in a preview. */

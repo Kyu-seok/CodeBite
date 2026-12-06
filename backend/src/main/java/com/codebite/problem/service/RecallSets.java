@@ -22,8 +22,8 @@ import java.util.TreeSet;
 
 /**
  * Every problem's Recall Set (GLOSSARY.md, ADR 0016), read once from {@code recall-sets/<slug>.json}
- * on the classpath and keyed by the Slug it is filed under. A file that doesn't parse fails startup
- * rather than a request. What a well-formed one holds is {@code RecallSetsAreWellFormedTest}'s.
+ * on the classpath and keyed by the Slug it is filed under. A file that doesn't parse, or doesn't
+ * parse into a {@link RecallSet}, fails startup rather than a request. What a well-formed one holds is {@code RecallSetsAreWellFormedTest}'s.
  */
 @Component
 public class RecallSets {
@@ -33,6 +33,7 @@ public class RecallSets {
     private static final String SUFFIX = ".json";
 
     private final Map<String, JsonNode> bySlug = new HashMap<>();
+    private final Map<String, RecallSet> parsedBySlug = new HashMap<>();
 
     public RecallSets() {
         this("classpath:");
@@ -44,11 +45,14 @@ public class RecallSets {
         for (Resource resource : find(root + DIRECTORY + "*" + SUFFIX)) {
             String filename = resource.getFilename();
             if (filename == null) continue;
+            String slug = filename.substring(0, filename.length() - SUFFIX.length());
             try {
-                bySlug.put(filename.substring(0, filename.length() - SUFFIX.length()), json.readTree(read(resource)));
+                JsonNode tree = json.readTree(read(resource));
+                parsedBySlug.put(slug, json.treeToValue(tree, RecallSet.class));
+                bySlug.put(slug, tree);
             } catch (JsonProcessingException e) {
-                throw new IllegalStateException("Recall Set is not valid JSON: " + DIRECTORY + filename
-                        + ": " + e.getOriginalMessage(), e);
+                throw new IllegalStateException("Recall Set is not valid JSON or not of a Recall Set's shape: "
+                        + DIRECTORY + filename + ": " + e.getOriginalMessage(), e);
             }
         }
         log.info("Loaded {} recall sets", bySlug.size());
@@ -58,7 +62,12 @@ public class RecallSets {
         return bySlug.containsKey(slug);
     }
 
-    /** The Recall Set filed under {@code slug}, as a copy of its JSON. */
+    /** The Recall Set filed under {@code slug}, as parsed at startup. */
+    public Optional<RecallSet> set(String slug) {
+        return Optional.ofNullable(parsedBySlug.get(slug));
+    }
+
+    /** The Recall Set filed under {@code slug}, as a copy of its JSON, for a check of the file itself. */
     public Optional<JsonNode> of(String slug) {
         return Optional.ofNullable(bySlug.get(slug)).map(JsonNode::deepCopy);
     }

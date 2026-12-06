@@ -4,6 +4,7 @@ import com.codebite.auth.jwt.JwtUserPrincipal;
 import com.codebite.recall.dto.FinishRecallRequest;
 import com.codebite.recall.dto.RecallAnswerRequest;
 import com.codebite.recall.dto.RecallAnswerResponse;
+import com.codebite.recall.dto.RecallAvailability;
 import com.codebite.recall.dto.RecallPreviewAnswerRequest;
 import com.codebite.recall.dto.RecallResponse;
 import com.codebite.recall.service.RecallService;
@@ -12,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,8 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Recalls on a problem, under its Slug (or a Former Slug): start, answer, finish, and an ADMIN's
- * preview answers. JWT required.
+ * Recalls on a problem, under its Slug (or a Former Slug): whether the user can start one, start,
+ * answer, finish, and an ADMIN's preview answers. JWT required.
  */
 @RestController
 @RequestMapping("/api/problems/{slug}/recalls")
@@ -30,6 +32,14 @@ public class RecallController {
 
     public RecallController(RecallService recallService) {
         this.recallService = recallService;
+    }
+
+    /** Whether a start would succeed: a Recall Set, and the problem Solved or the user an ADMIN (a preview). */
+    @GetMapping("/available")
+    public ResponseEntity<RecallAvailability> available(
+            @PathVariable String slug,
+            @AuthenticationPrincipal JwtUserPrincipal principal) {
+        return ResponseEntity.ok(new RecallAvailability(recallService.canRecall(slug, principal.id())));
     }
 
     @PostMapping

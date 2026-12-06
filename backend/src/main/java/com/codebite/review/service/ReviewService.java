@@ -13,7 +13,6 @@ import com.codebite.profile.dto.ActivityDay;
 import com.codebite.review.dto.DueReviewItem;
 import com.codebite.review.dto.RatingHistoryItem;
 import com.codebite.review.dto.ReviewHistoryItem;
-import com.codebite.review.dto.ReviewSource;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.dto.ReviewStatsResponse;
 import com.codebite.review.dto.TagConfidenceItem;
@@ -82,7 +81,6 @@ public class ReviewService {
                 })
                 .orElseGet(() -> Review.ofSubmission(submission, confidence, now));
         if (notes != null) {
-            review.setNotes(notes);
             submission.setNotes(notes);
             submissionRepository.save(submission);
         }
@@ -147,22 +145,22 @@ public class ReviewService {
 
     /** A Review from a Recall has no submission: its submission fields are null. */
     private ReviewHistoryItem toHistoryItem(Review r) {
-        Submission s = r.getSubmission();
+        Review.Rated rated = r.rated();
         Problem p = r.getProblem();
         List<String> tagSlugs = p.getTags().stream().map(Tag::getSlug).sorted().toList();
         return new ReviewHistoryItem(
-                s == null ? null : s.getId(),
+                rated.submissionId(),
                 p.getSlug(),
                 p.getTitle(),
                 p.getProblemNumber(),
                 p.getDifficulty(),
                 tagSlugs,
-                s == null ? null : s.getLanguage(),
-                s == null ? null : s.getStatus(),
+                rated.language(),
+                rated.status(),
                 r.getConfidence(),
                 r.getReviewedAt(),
-                s == null ? null : s.getSolveTimeSeconds(),
-                s == null ? ReviewSource.RECALL : ReviewSource.SUBMISSION
+                rated.solveTimeSeconds(),
+                r.source()
         );
     }
 
@@ -173,15 +171,8 @@ public class ReviewService {
         return reviewRepository
                 .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problem.getId())
                 .stream()
-                .map(r -> {
-                    Submission s = r.getSubmission(); // null for a Review from a Recall
-                    return new RatingHistoryItem(
-                            s == null ? null : s.getId(),
-                            r.getConfidence(),
-                            r.getReviewedAt(),
-                            s == null ? null : s.getLanguage(),
-                            s == null ? null : s.getStatus());
-                })
+                .map(r -> new RatingHistoryItem(r.rated().submissionId(), r.getConfidence(), r.getReviewedAt(),
+                        r.rated().language(), r.rated().status()))
                 .toList();
     }
 

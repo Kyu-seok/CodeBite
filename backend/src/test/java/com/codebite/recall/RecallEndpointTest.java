@@ -6,6 +6,7 @@ import com.codebite.judge.grader.Verdict;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.problem.repository.TestCaseRepository;
+import com.codebite.problem.service.RecallSets;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.repository.SubmissionRepository;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,6 +44,7 @@ class RecallEndpointTest {
     @Autowired TestCaseRepository testCaseRepository;
     @Autowired SubmissionRepository submissionRepository;
     @Autowired JwtTokenProvider jwtTokenProvider;
+    @Autowired RecallSets recallSets;
 
     @Test
     void startingARecallNeedsAJwt() throws Exception {
@@ -61,6 +65,67 @@ class RecallEndpointTest {
                 .andExpect(jsonPath("$.questions[0].choices[0].id").isString())
                 .andExpect(jsonPath("$.questions[0].choices[0].right").doesNotExist())
                 .andExpect(jsonPath("$.questions[0].choices[0].explanation").doesNotExist());
+    }
+
+    @Test
+    void noResponseBeforeAnAnswerNamesTheSetsChoiceIds_andTheIdsItGivesAreAnswerable() throws Exception {
+        String token = solvedPilotUserToken();
+        String started = mockMvc.perform(post("/api/problems/snack-drawer-pair/recalls")
+                        .header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getContentAsString();
+        Number recallId = JsonPath.read(started, "$.recallId");
+        String questionId = JsonPath.read(started, "$.questions[0].id");
+        List<String> shown = JsonPath.read(started, "$.questions[0].choices[*].id");
+
+        assertThat(JsonPath.<List<String>>read(started, "$.questions[*].choices[*].id"))
+                .doesNotContainAnyElementsOf(pilotChoiceIds());
+        String feedback = mockMvc.perform(post("/api/problems/snack-drawer-pair/recalls/" + recallId + "/answers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"questionId\":\"" + questionId + "\",\"choiceId\":\"" + shown.get(0) + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(shown).contains(JsonPath.<String>read(feedback, "$.rightChoiceId"));
+    }
+
+    @Test
+    void aPreviewNamesNoneOfTheSetsChoiceIdsEither() throws Exception {
+        User admin = new User();
+        admin.setUsername("recall-endpoint-admin");
+        admin.setEmail("recall-endpoint-admin@test.com");
+        admin.setRole(Role.ADMIN);
+        String token = jwtTokenProvider.generateToken(userRepository.save(admin));
+        String started = mockMvc.perform(post("/api/problems/snack-drawer-pair/recalls")
+                        .header("Authorization", "Bearer " + token))
+                .andReturn().getResponse().getContentAsString();
+        String questionId = JsonPath.read(started, "$.questions[0].id");
+        List<String> shown = JsonPath.read(started, "$.questions[0].choices[*].id");
+
+        assertThat(JsonPath.<List<String>>read(started, "$.questions[*].choices[*].id"))
+                .doesNotContainAnyElementsOf(pilotChoiceIds());
+        String feedback = mockMvc.perform(post("/api/problems/snack-drawer-pair/recalls/preview/answers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"questionIds\":[\"" + questionId + "\"],\"answers\":[{\"questionId\":\""
+                                + questionId + "\",\"choiceId\":\"" + shown.get(0) + "\"}]}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(shown).contains(JsonPath.<String>read(feedback, "$.rightChoiceId"));
+    }
+
+    @Test
+    void theBackendSaysWhetherTheSignedInUserCanRecall() throws Exception {
+        mockMvc.perform(get("/api/problems/snack-drawer-pair/recalls/available")
+                        .header("Authorization", "Bearer " + solvedPilotUserToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canRecall").value(true));
+        mockMvc.perform(get("/api/problems/snack-drawer-pair/recalls/available"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private List<String> pilotChoiceIds() {
+        return recallSets.set("snack-drawer-pair").orElseThrow().questions().stream()
+                .flatMap(q -> q.choices().stream()).map(c -> c.id()).toList();
     }
 
     @Test

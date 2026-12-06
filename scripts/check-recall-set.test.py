@@ -19,7 +19,8 @@ DRIVERS = {
     "cpp.cpp": "#include <iostream>\nusing namespace std;\n\n{USER_CODE}\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n"
                "    cout << Solution().add(a, b) << endl;\n    return 0;\n}\n",
 }
-CASES = [{"input": "1\n2", "expected_output": "3"}, {"input": "5\n0", "expected_output": "5"}]
+CASES = [{"input": "1\n2", "expected_output": "3", "sample": True},
+         {"input": "5\n0", "expected_output": "5", "sample": False}]
 
 
 def snippets(expr):
@@ -81,6 +82,24 @@ class CheckRecallSet(unittest.TestCase):
         for c in ("a-plus-b", "a-minus-b", "a-times-b"):
             self.assertRegex(r.stdout, rf"the-sum/{c}\s+python\s")
         self.assertNotIn("which-op", r.stdout)
+
+    def test_a_sample_case_failure_shows_expected_and_got(self):
+        r = self.check(recall_set("a + b", {"a-times-b": "a * b"}))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"the-sum/a-times-b\s+python\s+ok.*on test case 1: expected '3', got '2'")
+
+    def test_a_hidden_case_failure_shows_its_index_only(self):
+        r = self.check(recall_set("a + b", {"seven-on-zero": "a + b if b else 7"}))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        line = next(l for l in r.stdout.splitlines() if "seven-on-zero" in l)
+        self.assertTrue(line.endswith("on test case 2"), line)
+        self.assertNotIn("7", line.split("on test case")[1])
+
+    def test_a_right_choice_failing_a_hidden_case_shows_its_index_only(self):
+        r = self.check(recall_set("a + b if b else 7", {"a-times-b": "a * b"}))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"choice a-plus-b, python: the right choice failed: WRONG_ANSWER on test case 2$")
+        self.assertNotIn("got '7'", r.stdout)
 
     def test_a_wrong_choice_that_passes_every_case_fails_the_set(self):
         r = self.check(recall_set("a + b", {**VALID, "b-plus-a": "b + a"}))

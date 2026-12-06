@@ -13,6 +13,7 @@ import Spinner from "@/components/ui/Spinner";
 import { CONFIDENCE_ORDER, useConfidenceLabel } from "@/lib/confidenceColors";
 import { cn, focusRing } from "@/lib/utils";
 import type { RecallChoice } from "@/types/recall";
+import type { ProblemLocationState } from "@/pages/problem/ProblemDetailPage";
 import {
   answered,
   chooseConfidence,
@@ -35,6 +36,11 @@ type StartError = "notSolved" | "noSet" | "failed";
  * A Recall (ADR 0016): the questions one at a time, feedback after each, then the score and the
  * suggested Confidence to confirm. What is shown when is `recallSession`'s; this only draws it.
  */
+/** What a link into a Recall carries: the page it was opened from, which the Recall goes back to. `RecallLink` writes it. */
+export interface RecallLocationState {
+  from?: string;
+}
+
 export default function RecallPage() {
   const { slug } = useParams<{ slug: string }>();
   const { t, i18n } = useTranslation("problem");
@@ -64,7 +70,7 @@ export default function RecallPage() {
   }, [slug, attempt]);
 
   // Started from the Due list, a Recall goes back there; from the problem page, back to the problem.
-  const returnTo = (location.state as { from?: string } | null)?.from ?? `/problems/${slug}`;
+  const returnTo = (location.state as RecallLocationState | null)?.from ?? `/problems/${slug}`;
   const backLabel = returnTo.startsWith("/problems/") ? t("recall.back") : t("recall.backToDue");
   const text = (localizedText: Record<string, string>) => localized(localizedText, i18n.language);
 
@@ -379,7 +385,7 @@ function EndCard({
   confidence: string;
   suggested: string;
   /** Where the learner's own Accepted code opens; null when there is none. */
-  ownCode: { to: string; state: { openSubmission: number } } | null;
+  ownCode: { to: string; state: ProblemLocationState } | null;
   /** A preview makes no Review: no confirm, only the way back. */
   preview: boolean;
   returnTo: string;

@@ -70,8 +70,11 @@ class ReviewsMoveToTheirOwnTableTest {
         assertEquals(DayRuns.longest(daysBefore), DayRuns.longest(daysAfter));
         assertEquals(DayRuns.current(daysBefore, LocalDate.of(2026, 3, 19)),
                 DayRuns.current(daysAfter, LocalDate.of(2026, 3, 19)));
-        assertEquals(List.of("first try", "remembered"), database.strings(
-                "SELECT notes FROM reviews WHERE user_id = ? AND notes IS NOT NULL ORDER BY reviewed_at", user));
+        assertEquals(List.of("a note without a rating", "first try", "remembered"), database.strings(
+                "SELECT notes FROM submissions WHERE user_id = ? AND notes IS NOT NULL ORDER BY notes", user));
+        assertEquals(List.of("0"), database.strings( // a submission's note is the only note
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = 'reviews' "
+                        + "AND LOWER(COLUMN_NAME) = 'notes'"));
         assertEquals(List.of("1"), database.strings(
                 "SELECT COUNT(*) FROM reviews WHERE user_id = ?", otherUser));
     }

@@ -7,7 +7,7 @@ description: Write a CodeBite problem's Recall Set (its multiple-choice Recall Q
 
 A **Recall Set** (GLOSSARY.md) is `common/src/main/resources/recall-sets/<slug>.json`, filed under the problem's current Slug. Its format is the class comment of `backend/src/test/java/com/codebite/problem/RecallSetsAreWellFormedTest.java`; `common/src/main/resources/recall-sets/snack-drawer-pair.json` is the worked example, and its wording and Korean style are the ones to match. Why the answers are proven by running them: docs/adr/0016.
 
-A user sees 3 or 4 of the set's questions in a Recall, one at a time, the choices shuffled, and right after each answer the explanation of the choice they picked. Every question therefore stands alone, and every choice's explanation makes sense read on its own.
+A user sees 4 of the set's questions in a Recall, one at a time, the choices shuffled, and right after each answer the explanation of the choice they picked. Every question therefore stands alone, and every choice's explanation makes sense read on its own.
 
 ## 1. Read the problem
 
@@ -20,7 +20,7 @@ Done when you can state the approach the reference solution takes, its time and 
 
 Write 6 to 10 questions, covering all four kinds: `approach`, `boundary`, `edge-case`, `complexity`. Why questions ("why does the greedy choice work") are not written yet.
 
-- **Ids.** Each question's `id` is a short hand-written slug of what it asks (`check-before-store`, `loop-bound`); each choice's `id` is a short slug of what it says (`hash-map`, `from-self`). Users' answer history is filed under the question's id: rewording a question keeps it, changing what it asks gives it a new one.
+- **Ids.** Each question's `id` is a short hand-written slug of what it asks (`check-before-store`, `loop-bound`); each choice's `id` is neutral, `a`, `b`, `c`, `d` in the order written, never a slug of what it says (`stops-early` gives the answer away wherever an id shows; the page itself gets opaque tokens). The first two sets predate this. Users' answer history is filed under the question's id: rewording a question keeps it, changing what it asks gives it a new one.
 - **Approach.** Name the constraint that leaves exactly one choice right: the input size against a time limit, a memory bound, sorted input, original indices kept. Two approaches that would both pass the Test Cases make one of them a right answer marked wrong, so the prompt rules the other out by name ("in a single pass", "with O(1) extra memory"). Never ask for "the best" or "the most efficient" approach.
 - **Boundary.** Code choices that differ in exactly one detail of the right approach: one loop bound, one comparison, one initial value, one step moved. The prompt says which version of the solution and which detail it asks about.
 - **Edge case.** A naive version described in the prompt in a sentence, and the input that breaks it; text choices, with the wrong ones being inputs that version handles.
@@ -44,4 +44,4 @@ Run both, fix what they report, and rerun until both pass:
 
 Done when the script prints `check-recall-set: <slug> passes` (exit 0, no `NOT JUDGED`) and the test is green. Then `scripts/dev-branch-servers.sh drop`.
 
-Commit `feat(recall): Recall Set for <slug>`. The PR body shows the script's whole output in a code block under Evidence, with the test's result line, so the reviewer judges only the questions' wording. A failing case's line ends `expected '…', got '…'`: a sample case (the ones `problem-text.sh` lists) keeps it, a hidden case's line ends at `on test case N`.
+Commit `feat(recall): Recall Set for <slug>`. The PR body shows the script's whole output in a code block under Evidence, with the test's result line, so the reviewer judges only the questions' wording; the script names a hidden Test Case by its index only, so the output goes in as it is.

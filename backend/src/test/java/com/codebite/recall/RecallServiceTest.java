@@ -10,6 +10,7 @@ import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.TestCase;
 import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.problem.repository.TestCaseRepository;
+import com.codebite.problem.service.RecallSet;
 import com.codebite.problem.service.RecallSets;
 import com.codebite.progress.UserProgress;
 import com.codebite.recall.dto.RecallAnswerRequest;
@@ -21,10 +22,11 @@ import com.codebite.recall.entity.Recall;
 import com.codebite.recall.entity.RecallAnswer;
 import com.codebite.recall.repository.RecallAnswerRepository;
 import com.codebite.recall.repository.RecallRepository;
+import com.codebite.recall.service.ChoiceTokens;
 import com.codebite.recall.service.RecallService;
 import com.codebite.review.dto.DueReviewItem;
 import com.codebite.review.dto.ReviewHistoryItem;
-import com.codebite.review.dto.ReviewSource;
+import com.codebite.review.entity.ReviewSource;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.repository.ProblemReviewStateRepository;
@@ -87,6 +89,7 @@ class RecallServiceTest {
     @Autowired RecallAnswerRepository recallAnswerRepository;
     @Autowired ReviewRepository reviewRepository;
     @Autowired ProblemReviewStateRepository stateRepository;
+    @Autowired ChoiceTokens tokens;
 
     final MovableClock clock = new MovableClock(Instant.parse("2026-03-02T12:00:00Z"));
     final SimpleMeterRegistry meters = new SimpleMeterRegistry();
@@ -99,7 +102,7 @@ class RecallServiceTest {
         reviews = new ReviewService(stateRepository, problemRepository, submissionRepository, reviewRepository,
                 recallSets, clock);
         recalls = new RecallService(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
-                recallRepository, recallAnswerRepository, reviews, clock, meters, new Random(7));
+                recallRepository, recallAnswerRepository, reviews, clock, meters, tokens, new Random(7));
         user = new User();
         user.setUsername("recaller");
         user.setEmail("recaller@test.com");
@@ -168,10 +171,11 @@ class RecallServiceTest {
         String questionId = started.questions().get(0).id();
         String wrong = choice(questionId, false);
 
-        RecallAnswerResponse feedback = recalls.answer(PILOT, user.getId(), started.recallId(), questionId, wrong);
+        RecallAnswerResponse feedback = recalls.answer(PILOT, user.getId(), started.recallId(), questionId,
+                token(started.recallId(), questionId, wrong));
 
         assertFalse(feedback.right());
-        assertEquals(choice(questionId, true), feedback.rightChoiceId());
+        assertEquals(token(started.recallId(), questionId, choice(questionId, true)), feedback.rightChoiceId());
         assertEquals(explanation(questionId, wrong), feedback.explanation());
         assertNull(feedback.result()); // not the last question
     }
@@ -191,7 +195,8 @@ class RecallServiceTest {
         recall(0); // every question answered, never confirmed
         RecallResponse halfway = recalls.start(PILOT, user.getId());
         String questionId = halfway.questions().get(0).id();
-        recalls.answer(PILOT, user.getId(), halfway.recallId(), questionId, choice(questionId, true));
+        recalls.answer(PILOT, user.getId(), halfway.recallId(), questionId,
+                token(halfway.recallId(), questionId, choice(questionId, true)));
 
         assertTrue(reviews.getReviewState(PILOT, user.getId()).isEmpty());
         assertEquals(0, reviews.getStats(user.getId()).totalReviews());
@@ -263,10 +268,10 @@ class RecallServiceTest {
         for (int i = 0; i < questionIds.size(); i++) {
             String questionId = questionIds.get(i);
             String picked = choice(questionId, i != 0); // the first one wrong
-            given.add(new RecallAnswerRequest(questionId, picked));
+            given.add(new RecallAnswerRequest(questionId, tokens.forPreview(adminId).token(questionId, picked)));
             feedback = recalls.previewAnswer(PILOT, adminId, new RecallPreviewAnswerRequest(questionIds, given));
             assertEquals(i != 0, feedback.right());
-            assertEquals(choice(questionId, true), feedback.rightChoiceId());
+            assertEquals(tokens.forPreview(adminId).token(questionId, choice(questionId, true)), feedback.rightChoiceId());
             assertEquals(explanation(questionId, picked), feedback.explanation());
             assertEquals(i == questionIds.size() - 1, feedback.result() != null);
         }
@@ -330,8 +335,8 @@ class RecallServiceTest {
         String first = started.questions().get(0).id();
         String second = started.questions().get(1).id();
 
-        recalls.answer(PILOT, user.getId(), started.recallId(), first, choice(first, true));
-        recalls.answer(PILOT, user.getId(), started.recallId(), second, choice(second, false));
+        recalls.answer(PILOT, user.getId(), started.recallId(), first, token(started.recallId(), first, choice(first, true)));
+        recalls.answer(PILOT, user.getId(), started.recallId(), second, token(started.recallId(), second, choice(second, false)));
 
         assertEquals(1.0, answers(first, "right"));
         assertEquals(0.0, answers(first, "wrong"));
@@ -386,7 +391,8 @@ class RecallServiceTest {
         recall(0);
         RecallResponse halfway = recalls.start(PILOT, user.getId());
         String missed = halfway.questions().get(0).id();
-        recalls.answer(PILOT, user.getId(), halfway.recallId(), missed, choice(missed, false));
+        recalls.answer(PILOT, user.getId(), halfway.recallId(), missed,
+                token(halfway.recallId(), missed, choice(missed, false)));
 
         for (long seed = 1; seed <= 5; seed++) {
             assertEquals(missed, questionIds(startWithSeed(seed)).get(0), "seed " + seed);
@@ -420,21 +426,57 @@ class RecallServiceTest {
                         .anyMatch(e -> firstOrders.containsKey(e.getKey()) && !firstOrders.get(e.getKey()).equals(e.getValue())),
                 "no shared question shows its choices in another order: " + firstOrders + " / " + secondOrders);
         for (String questionId : questionIds(second)) {
-            assertTrue(recalls.answer(PILOT, user.getId(), second.recallId(), questionId, choice(questionId, true)).right());
+            assertTrue(recalls.answer(PILOT, user.getId(), second.recallId(), questionId,
+                    token(second.recallId(), questionId, choice(questionId, true))).right());
         }
+    }
+
+    @Test
+    void aUserCanRecallOnlyASolvedProblemWithARecallSet() {
+        assertFalse(recalls.canRecall(PILOT, user.getId()));
+        submit(PILOT, "python", SubmissionStatus.WRONG_ANSWER);
+        assertFalse(recalls.canRecall(PILOT, user.getId()));
+        solve(WITHOUT_SET, "python");
+        assertFalse(recalls.canRecall(WITHOUT_SET, user.getId()));
+
+        solve(PILOT, "python");
+        assertTrue(recalls.canRecall(PILOT, user.getId()));
+    }
+
+    @Test
+    void anAdminCanRecallAnyProblemWithARecallSet_asAPreview() {
+        User admin = new User();
+        admin.setUsername("admin");
+        admin.setEmail("admin@test.com");
+        admin.setRole(Role.ADMIN);
+        Long adminId = userRepository.save(admin).getId(); // never Solved anything
+
+        assertTrue(recalls.canRecall(PILOT, adminId));
+        assertFalse(recalls.canRecall(WITHOUT_SET, adminId));
     }
 
     // --- helpers ---
 
     Map<String, List<String>> choiceOrders(RecallResponse started) {
         return started.questions().stream().collect(java.util.stream.Collectors.toMap(
-                q -> q.id(), q -> q.choices().stream().map(c -> c.id()).toList()));
+                q -> q.id(), q -> q.choices().stream().map(c -> setChoiceId(started.recallId(), q.id(), c.id())).toList()));
+    }
+
+    /** The token a Recall's page knows a choice of the pilot set by. */
+    String token(Long recallId, String questionId, String choiceId) {
+        return tokens.forRecall(recallId).token(questionId, choiceId);
+    }
+
+    /** The pilot set's own id of the choice a Recall's page knows by {@code token}. */
+    String setChoiceId(Long recallId, String questionId, String token) {
+        RecallSet.Question question = recallSets.set(PILOT).orElseThrow().question(questionId).orElseThrow();
+        return tokens.forRecall(recallId).choice(question, token).orElseThrow().id();
     }
 
     /** Starts a Recall on the pilot with a service whose picking draws from {@code new Random(seed)}. */
     RecallResponse startWithSeed(long seed) {
         return new RecallService(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
-                recallRepository, recallAnswerRepository, reviews, clock, meters, new Random(seed)).start(PILOT, user.getId());
+                recallRepository, recallAnswerRepository, reviews, clock, meters, tokens, new Random(seed)).start(PILOT, user.getId());
     }
 
     List<String> questionIds(RecallResponse started) {
@@ -487,7 +529,8 @@ class RecallServiceTest {
         RecallAnswerResponse last = null;
         for (int i = 0; i < started.questions().size(); i++) {
             String questionId = started.questions().get(i).id();
-            last = recalls.answer(PILOT, user.getId(), started.recallId(), questionId, choice(questionId, i >= wrong));
+            last = recalls.answer(PILOT, user.getId(), started.recallId(), questionId,
+                    token(started.recallId(), questionId, choice(questionId, i >= wrong)));
         }
         return new Answered(started, last.result());
     }
