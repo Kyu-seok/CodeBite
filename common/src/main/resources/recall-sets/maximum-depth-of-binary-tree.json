@@ -612,12 +612,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "[]",
-            "ko": "[]"
+            "en": "[5,3,8,1]",
+            "ko": "[5,3,8,1]"
           },
           "explanation": {
-            "en": "The empty tree returns 0 before anything is followed, which is right.",
-            "ko": "빈 트리는 아무것도 따라가기 전에 0을 반환하므로 맞습니다."
+            "en": "The deepest path, 5 -> 3 -> 1, goes left, so following left children finds depth 3, which is right.",
+            "ko": "가장 깊은 경로 5 -> 3 -> 1이 왼쪽으로 내려가므로, 왼쪽 자식만 따라가도 깊이 3을 찾아 맞습니다."
           }
         }
       ]
