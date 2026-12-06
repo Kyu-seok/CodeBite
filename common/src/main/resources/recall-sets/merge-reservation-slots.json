@@ -1,0 +1,608 @@
+{
+  "questions": [
+    {
+      "id": "sort-then-sweep",
+      "kind": "approach",
+      "prompt": {
+        "en": "There can be 2 × 10^5 seatings with times up to 10^8, so comparing every pair is too slow and a slot for every minute is too much memory. Which approach merges them?",
+        "ko": "예약은 최대 2 × 10^5개이고 시각은 10^8까지라, 모든 쌍을 비교하면 너무 느리고 분마다 칸을 두면 메모리가 너무 많이 듭니다. 어떤 방법으로 합쳐야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Sort the seatings by start, then sweep once, extending the last merged window or opening a new one",
+            "ko": "예약을 시작 시각으로 정렬한 뒤 한 번 훑으며, 마지막으로 합친 구간을 늘리거나 새 구간을 연다"
+          },
+          "explanation": {
+            "en": "After sorting, a seating can only overlap the window just before it, so one pass after an O(n log n) sort is enough.",
+            "ko": "정렬하고 나면 예약은 바로 앞 구간하고만 겹칠 수 있어, O(n log n) 정렬 뒤 한 번 훑는 것으로 충분합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Repeatedly find any two overlapping seatings and merge them until none overlap",
+            "ko": "겹치는 두 예약을 찾아 합치는 일을 더 이상 겹치는 것이 없을 때까지 반복한다"
+          },
+          "explanation": {
+            "en": "Each search for an overlapping pair scans O(n²) pairs, and up to n merges may be needed: far too slow for 2 × 10^5 seatings.",
+            "ko": "겹치는 쌍을 한 번 찾을 때마다 O(n²)개의 쌍을 보고, 합치기가 최대 n번 필요해 예약 2 × 10^5개에는 너무 느립니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Mark every minute each seating covers on a timeline array, then read off the runs of marked minutes",
+            "ko": "시간축 배열에 각 예약이 덮는 분을 모두 표시한 뒤, 표시된 분이 이어지는 구간을 읽어낸다"
+          },
+          "explanation": {
+            "en": "The array needs 10^8 slots, and a seating can cover 10^8 minutes; it also fuses [1,2] and [3,4], which only sit next to each other.",
+            "ko": "배열에 10^8칸이 필요하고 예약 하나가 10^8분을 덮을 수도 있습니다. 게다가 나란히 붙어 있을 뿐인 [1,2]와 [3,4]까지 합쳐 버립니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Binary search each seating's start among the other seatings' ends, without sorting",
+            "ko": "정렬하지 않고, 각 예약의 시작 시각을 다른 예약들의 끝 시각 사이에서 이분 탐색한다"
+          },
+          "explanation": {
+            "en": "Binary search needs sorted values to search in; without sorting first it can miss the seating that overlaps.",
+            "ko": "이분 탐색은 정렬된 값에서만 동작하므로, 먼저 정렬하지 않으면 겹치는 예약을 놓칠 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sort-key",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sort-and-sweep version, by which key should the seatings be sorted before the sweep?",
+        "ko": "정렬 후 훑는 풀이에서, 훑기 전에 예약을 어떤 기준으로 정렬해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Sorted by start, every seating that can still join the last window comes right after it, and the windows come out in start order.",
+            "ko": "시작 시각으로 정렬하면 마지막 구간에 합쳐질 수 있는 예약이 모두 바로 뒤에 오고, 구간도 시작 시각 순서로 나옵니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[1]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[1], b[1]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[1] - b[1]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[1] < b[1]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Sorted by end, a long seating that starts early comes last: [2,3],[4,5],[1,10] merges [1,10] into [4,5] as [4,10] and keeps [2,3] apart.",
+            "ko": "끝 시각으로 정렬하면 일찍 시작하는 긴 예약이 맨 뒤에 옵니다. [2,3],[4,5],[1,10]에서 [1,10]이 [4,5]에 합쳐져 [4,10]이 되고 [2,3]은 따로 남습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[1] - s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[1] - a[0], b[1] - b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                3,
+                5
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]));\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[1] - a[0] < b[1] - b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                4,
+                6
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Sorted by length, an earlier seating can come after a later window: in Example 1, [2,5] and [4,7] come after [14,16] and are swallowed by it, returning [[9,11],[14,16]].",
+            "ko": "길이로 정렬하면 이른 예약이 늦은 구간 뒤에 올 수 있습니다. 예시 1에서는 [2,5]와 [4,7]이 [14,16] 뒤에 와서 그 구간에 삼켜지고, [[9,11],[14,16]]을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "overlap-test",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sort-and-sweep version, which comparison decides that a seating joins the last merged window?",
+        "ko": "정렬 후 훑는 풀이에서, 예약을 마지막으로 합친 구간에 합칠지 정하는 비교는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                7,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Touching at one endpoint counts as overlap, so a start equal to the window's end still joins: [1,3] and [3,8] become [1,8].",
+            "ko": "끝점에서 맞닿아도 겹치는 것으로 보므로, 시작 시각이 구간의 끝과 같아도 합칩니다. [1,3]과 [3,8]은 [1,8]이 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start < merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] < last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start < last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] < merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                7,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A strict comparison leaves seatings that only touch apart: Example 2 returns [[1,3],[3,8],[10,12]] instead of [[1,8],[10,12]].",
+            "ko": "엄격한 비교는 맞닿기만 한 예약을 따로 둡니다. 예시 2가 [[1,8],[10,12]] 대신 [[1,3],[3,8],[10,12]]를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1] + 1:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1] + 1) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1] + 1) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1] + 1) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                7,
+                9
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Adding 1 also merges windows a minute apart: [1,2] and [3,4] share no minute, yet come out as [1,4].",
+            "ko": "1을 더하면 1분 떨어진 구간까지 합칩니다. [1,2]와 [3,4]는 겹치는 분이 없는데도 [1,4]가 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "extend-with-max",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the sort-and-sweep version, when a seating joins the last merged window, what becomes the window's new end?",
+        "ko": "정렬 후 훑는 풀이에서, 예약이 마지막으로 합친 구간에 합쳐질 때 구간의 새 끝은 무엇이 되어야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = max(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.max(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = max(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The larger of the two ends: a seating inside the window, like [2,3] inside [1,4], must not shorten it.",
+            "ko": "두 끝 중 큰 값입니다. [1,4] 안의 [2,3]처럼 구간 안에 들어가는 예약이 구간을 줄이면 안 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = end\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = s[1];\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = end;\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = s[1];\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Taking the seating's end shrinks the window when the seating sits inside it: [[1,4],[2,3]] returns [[1,3]].",
+            "ko": "예약의 끝을 그대로 쓰면 구간 안에 들어가는 예약이 구간을 줄입니다. [[1,4],[2,3]]이 [[1,3]]을 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def mergeSeatingWindows(self, seatings: list[list[int]]) -> list[list[int]]:\n        merged = []\n        for start, end in sorted(seatings, key=lambda s: s[0]):\n            if merged and start <= merged[-1][1]:\n                merged[-1][1] = min(merged[-1][1], end)\n            else:\n                merged.append([start, end])\n        return merged\n",
+              "lines": [
+                5,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public int[][] mergeSeatingWindows(int[][] seatings) {\n        int[][] sorted = seatings.clone();\n        Arrays.sort(sorted, (a, b) -> Integer.compare(a[0], b[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);\n            if (last != null && s[0] <= last[1]) {\n                last[1] = Math.min(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    mergeSeatingWindows(seatings) {\n        const sorted = [...seatings].sort((a, b) => a[0] - b[0]);\n        const merged = [];\n        for (const [start, end] of sorted) {\n            const last = merged[merged.length - 1];\n            if (last && start <= last[1]) {\n                last[1] = Math.min(last[1], end);\n            } else {\n                merged.push([start, end]);\n            }\n        }\n        return merged;\n    }\n}\n",
+              "lines": [
+                7,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<int>> mergeSeatingWindows(vector<vector<int>>& seatings) {\n        vector<vector<int>> sorted = seatings;\n        sort(sorted.begin(), sorted.end(), [](const vector<int>& a, const vector<int>& b) { return a[0] < b[0]; });\n        vector<vector<int>> merged;\n        for (const vector<int>& s : sorted) {\n            if (!merged.empty() && s[0] <= merged.back()[1]) {\n                merged.back()[1] = min(merged.back()[1], s[1]);\n            } else {\n                merged.push_back({s[0], s[1]});\n            }\n        }\n        return merged;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The smaller end cuts off the later seating: in Example 1, [2,5] and [4,7] merge into [2,5] instead of [2,7].",
+            "ko": "작은 끝을 쓰면 뒤 예약이 잘립니다. 예시 1에서 [2,5]와 [4,7]이 [2,7] 대신 [2,5]로 합쳐집니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "unsorted-input",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution sweeps the seatings in the order given, without sorting, extending the last window or opening a new one. Which input makes it return a wrong answer?",
+        "ko": "어떤 풀이가 예약을 정렬하지 않고 주어진 순서대로 훑으며 마지막 구간을 늘리거나 새 구간을 엽니다. 이 풀이가 틀린 답을 반환하는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "[[5,8],[1,3]]",
+            "ko": "[[5,8],[1,3]]"
+          },
+          "explanation": {
+            "en": "Taken in the given order, [1,3] can't join [5,8] and is appended after it: [[5,8],[1,3]] isn't sorted by start.",
+            "ko": "주어진 순서대로 보면 [1,3]은 [5,8]에 합쳐지지 못하고 그 뒤에 붙어, 시작 시각 순서가 아닌 [[5,8],[1,3]]이 나옵니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "[[1,3],[3,8],[10,12]]",
+            "ko": "[[1,3],[3,8],[10,12]]"
+          },
+          "explanation": {
+            "en": "Already sorted by start, so skipping the sort changes nothing: it returns [[1,8],[10,12]].",
+            "ko": "이미 시작 시각 순서라 정렬을 건너뛰어도 달라지지 않고 [[1,8],[10,12]]를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "[[1,10],[2,3],[4,5]]",
+            "ko": "[[1,10],[2,3],[4,5]]"
+          },
+          "explanation": {
+            "en": "Already sorted by start: both short seatings join [1,10] and it returns [[1,10]].",
+            "ko": "이미 시작 시각 순서라 짧은 두 예약이 모두 [1,10]에 합쳐져 [[1,10]]을 반환합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "[[0,0],[1,1]]",
+            "ko": "[[0,0],[1,1]]"
+          },
+          "explanation": {
+            "en": "Already sorted and not overlapping, so it returns both seatings as they are.",
+            "ko": "이미 정렬되어 있고 겹치지도 않아 두 예약을 그대로 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "previous-seating-end",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution sorts the seatings by start, but decides whether a seating joins the last window by comparing its start with the previous seating's end, not the window's end. Which input makes it return a wrong answer?",
+        "ko": "어떤 풀이가 예약을 시작 시각으로 정렬하지만, 예약을 마지막 구간에 합칠지를 구간의 끝이 아니라 바로 앞 예약의 끝과 비교해 정합니다. 이 풀이가 틀린 답을 반환하는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "[[1,10],[2,3],[5,6]]",
+            "ko": "[[1,10],[2,3],[5,6]]"
+          },
+          "explanation": {
+            "en": "[5,6] is compared with [2,3]'s end, 3, and starts a new window, though it lies inside [1,10].",
+            "ko": "[5,6]이 [2,3]의 끝인 3과 비교되어 새 구간을 열지만, 사실은 [1,10] 안에 있습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "[[1,3],[3,8],[10,12]]",
+            "ko": "[[1,3],[3,8],[10,12]]"
+          },
+          "explanation": {
+            "en": "Each previous seating's end is also its window's end here, so it returns [[1,8],[10,12]].",
+            "ko": "여기서는 앞 예약의 끝이 곧 구간의 끝이라 [[1,8],[10,12]]를 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "[[1,5],[2,8]]",
+            "ko": "[[1,5],[2,8]]"
+          },
+          "explanation": {
+            "en": "[2,8] starts before [1,5] ends, which is also the window's end, so they merge into [1,8].",
+            "ko": "[2,8]은 [1,5]의 끝, 곧 구간의 끝보다 먼저 시작하므로 둘이 [1,8]로 합쳐집니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "[[2,5],[4,7],[9,11]]",
+            "ko": "[[2,5],[4,7],[9,11]]"
+          },
+          "explanation": {
+            "en": "Every seating's previous end equals its window's end, so it returns [[2,7],[9,11]].",
+            "ko": "앞 예약의 끝이 모두 구간의 끝과 같아 [[2,7],[9,11]]을 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sweep-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "For n seatings, what are the time and extra memory of sorting by start and sweeping once?",
+        "ko": "예약이 n개일 때, 시작 시각으로 정렬한 뒤 한 번 훑는 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "O(n log n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The sort costs O(n log n) and the sweep O(n); the sorted copy and the merged list hold up to n windows.",
+            "ko": "정렬이 O(n log n), 훑기가 O(n)이고, 정렬한 사본과 합친 목록에 최대 n개의 구간이 들어갑니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "O(n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The sweep alone is O(n), but the sort before it is O(n log n).",
+            "ko": "훑기만 보면 O(n)이지만, 그 전의 정렬이 O(n log n)입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(n) extra memory",
+            "ko": "O(n²) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each seating is compared only with the last merged window, never with every other seating.",
+            "ko": "각 예약은 마지막으로 합친 구간하고만 비교하고, 다른 모든 예약과 비교하지 않습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(10^8) extra memory",
+            "ko": "O(n log n) 시간, O(10^8) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Nothing is indexed by time; memory depends only on the number of seatings, not on how large the times are.",
+            "ko": "시각으로 인덱싱하는 것이 없어, 메모리는 시각의 크기가 아니라 예약의 개수에만 달려 있습니다."
+          }
+        }
+      ]
+    }
+  ]
+}
