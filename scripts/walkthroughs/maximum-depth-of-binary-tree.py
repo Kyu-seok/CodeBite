@@ -1,13 +1,13 @@
 #!/usr/bin/env python3.12
-"""deepest-skill-chain's Walkthrough: the reference solution (scripts/replay-solutions/deepest-skill-chain.py), a
-recursion where a tree's depth is one more than the deeper of its two subtrees' depths, an empty tree's being 0.
+"""maximum-depth-of-binary-tree's Walkthrough: the reference solution
+(scripts/replay-solutions/maximum-depth-of-binary-tree.py), a recursion where a tree's depth is one more than the deeper of its two subtrees' depths, an empty tree's being 0.
 The recursion walks the input tree, so it has no drawing of its own (#359): the current call's node is lit, the calls
 still open are shaded, and each node is tagged with the depth its call returns, which moves up into its parent. One
 frame per call entering a node with children and one per call returning, on each sample Test Case.
 
-    CODEBITE_DB=<database> scripts/walkthroughs/deepest-skill-chain.py
+    CODEBITE_DB=<database> scripts/walkthroughs/maximum-depth-of-binary-tree.py
 
-writes common/src/main/resources/walkthroughs/deepest-skill-chain.json.
+writes common/src/main/resources/walkthroughs/maximum-depth-of-binary-tree.json.
 """
 import json
 import os
@@ -18,10 +18,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from codebite import build_tree, driver_list, josa, plural, sample_cases, sample_run, walkthrough_path  # noqa: E402
 from walkthrough_trace import Walkthrough, at, level_order_tree, move  # noqa: E402
 
-SLUG = "deepest-skill-chain"
+SLUG = "maximum-depth-of-binary-tree"
 
 wt = Walkthrough(
-    {"en": "Deepest Skill Chain", "ko": "가장 깊은 스킬 체인"},
+    {"en": "Maximum Depth of Binary Tree", "ko": "이진 트리의 최대 깊이"},
     {"en": "A tree's depth is its root plus the deeper of its two subtrees, and an empty subtree's depth is 0: ask each "
            "child for its depth, then hand 1 + the larger one up to the parent.",
      "ko": "트리의 깊이는 루트 하나에 두 서브트리 중 더 깊은 쪽의 깊이를 더한 값이고, 빈 서브트리의 깊이는 0입니다. "
@@ -38,7 +38,7 @@ def tag(d):
 
 
 def solve(values, run):
-    """Solution.maxSkillDepth with a frame per call entering a node with children and per call returning.
+    """Solution.maxDepth with a frame per call entering a node with children and per call returning.
     Returns the answer as the Driver prints it."""
     tree, root = build_tree(values)
     tags, stack, done, depth_of = {}, [], [], {}
@@ -61,9 +61,9 @@ def solve(values, run):
         frame({"en": "The tree is empty, so its depth is 0.", "ko": "트리가 비어 있으므로 깊이는 0입니다."}, answer="0")
         return "0"
     n = len(tree["nodes"])
-    frame({"en": f"A skill tree of {n} {plural(n, 'node', 'nodes')} with root {root.val}. Ask the root for its depth: "
+    frame({"en": f"A binary tree of {n} {plural(n, 'node', 'nodes')} with root {root.val}. Ask the root for its depth: "
                  f"it must ask its children first.",
-           "ko": f"root가 {root.val}인 노드 {n}개짜리 스킬 트리입니다. root에게 깊이를 묻는데, root는 먼저 자식들에게 "
+           "ko": f"root가 {root.val}인 노드 {n}개짜리 이진 트리입니다. root에게 깊이를 묻는데, root는 먼저 자식들에게 "
                  f"물어야 합니다."})
 
     def side(kid, ko=False):
@@ -112,9 +112,9 @@ def solve(values, run):
         node = max(kids, key=lambda k: depth_of[k.id])  # the first of the deepest, left before right
         path.append(node)
     chain = " -> ".join(str(x.val) for x in path)
-    frame({"en": f"The root returns {answer}: the longest chain from the root down, {chain}, has {answer} "
+    frame({"en": f"The root returns {answer}: the longest path from the root down, {chain}, has {answer} "
                  f"{plural(answer, 'node', 'nodes')}.",
-           "ko": f"root가 {josa(answer, '을를')} 돌려줍니다. root에서 내려가는 가장 긴 체인 {chain}의 노드가 "
+           "ko": f"root가 {josa(answer, '을를')} 돌려줍니다. root에서 내려가는 가장 긴 경로 {chain}의 노드가 "
                  f"{answer}개입니다."}, path=path, answer=str(answer))
     return str(answer)
 

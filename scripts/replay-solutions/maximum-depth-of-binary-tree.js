@@ -1,6 +1,3 @@
-/**
- * Definition for a binary tree node.
- */
 class TreeNode {
     constructor(val = 0, left = null, right = null) {
         this.val = val;
@@ -10,11 +7,8 @@ class TreeNode {
 }
 
 class Solution {
-    /**
-     * @param {TreeNode} root
-     * @return {number}
-     */
-    maxSkillDepth(root) {
-        // Write your solution here
+    maxDepth(root) {
+        if (root === null) return 0;
+        return 1 + Math.max(this.maxDepth(root.left), this.maxDepth(root.right));
     }
 }
