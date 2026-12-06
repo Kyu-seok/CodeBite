@@ -450,5 +450,33 @@
     "play": "Play",
     "pause": "Pause",
     "hint": "Click here, then ← → step · Space plays · Home/End jump"
+  },
+  "recall": {
+    "open": "Recall",
+    "openHint": "Answer a few quick questions on this problem to check what you remember",
+    "title": "Recall: {{title}}",
+    "heading": "Recall",
+    "statement": "Problem statement",
+    "progress": "Question {{current}} of {{total}}",
+    "right": "Right",
+    "wrong": "Wrong",
+    "rightChoice": "Right answer",
+    "yourChoice": "Your answer",
+    "next": "Next question",
+    "seeResult": "See result",
+    "answering": "Checking…",
+    "answerFailed": "Couldn't send your answer. Try again.",
+    "score": "{{score}} of {{total}} right",
+    "suggestion": "Suggested from your answers. Change it if it feels wrong, then confirm.",
+    "suggested": "Suggested",
+    "confidenceLabel": "How well do you remember it?",
+    "confirm": "Confirm",
+    "confirming": "Saving…",
+    "confirmFailed": "Couldn't save your Review. Try again.",
+    "notSolved": "Solve this problem first: a Recall asks about a solution you have written.",
+    "noSet": "This problem has no Recall questions yet.",
+    "failed": "Couldn't start the Recall.",
+    "retry": "Try again",
+    "back": "Back to the problem"
   }
 }

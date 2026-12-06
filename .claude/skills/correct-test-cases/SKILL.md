@@ -56,6 +56,18 @@ Write the problem's cases as they stand after your migration to a JSON list of `
 
 Done when every Language with a reference solution is ACCEPTED; `NOT JUDGED` (most problems have only a Python one) is fine. A reference solution that fails now got the old case wrong in the same way: fix `scripts/replay-solutions/<slug>.*` in the same commit.
 
-## 5. Commit and PR
+## 5. Prove the Recall Set again
 
-Commit `fix(problem): correct <slug> test cases` with the Guarantee, the migration and any reference solution. The PR body states which cases changed and why, says `Fixes #<n>` for a Problem Report, and notes that past Verdicts stand (docs/adr/0010). After the merge, comment on the report that the case is corrected and a resubmission will be judged against it.
+When the problem has a Recall Set (`common/src/main/resources/recall-sets/<slug>.json`), its code choices were proven against the old cases: judge them against the corrected ones with `python3 -I scripts/check-recall-set.py <slug> --cases <step 4's file>`. Pre-commit runs it only for a changed set, so a correction that leaves the set alone is checked here or nowhere.
+
+Each code choice that flips was leaning on a corrected case:
+- **A right choice now fails**: it got the old case wrong as the case did. Fix its snippet in all 4 Languages so it is right, and its `lines` and `explanation` with it.
+- **A wrong choice now passes every case**: the corrected case was the only one that caught its mistake. Give it a mistake a remaining case catches, the same kind of slip the question asks about, and rewrite its `explanation` to match; when the question's slip is caught by no case any more, replace the choice.
+
+Any `explanation` or `prompt` that quotes a corrected sample's values follows the new values, English and Korean.
+
+Done when `check-recall-set.py` exits 0, or the problem has no Recall Set.
+
+## 6. Commit and PR
+
+Commit `fix(problem): correct <slug> test cases` with the Guarantee, the migration, any reference solution and any Recall Set change. The PR body states which cases changed and why, says `Fixes #<n>` for a Problem Report, and notes that past Verdicts stand (docs/adr/0010). After the merge, comment on the report that the case is corrected and a resubmission will be judged against it.

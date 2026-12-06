@@ -496,6 +496,7 @@ export default function ProblemDetailPage() {
               onRetrySubmissions={refetchSubmissions}
               activeTab={leftTab}
               onTabChange={setLeftPanelTab}
+              hasRecallSet={problem.hasRecallSet}
               hasWalkthrough={problem.hasWalkthrough}
               walkthroughPlace={problemWalkthroughPlace}
               onRevealWalkthrough={() => setWalkthroughPlace(revealed(problemWalkthroughPlace))}
