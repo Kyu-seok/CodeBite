@@ -17,9 +17,9 @@ import com.codebite.review.dto.ReviewStatsResponse;
 import com.codebite.review.dto.TagConfidenceItem;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.entity.ProblemReviewState;
+import com.codebite.review.entity.Review;
 import com.codebite.review.repository.ProblemReviewStateRepository;
 import com.codebite.review.repository.ReviewRepository;
-import com.codebite.review.schedule.Review;
 import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
@@ -33,9 +33,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class ReviewService {
@@ -67,12 +69,18 @@ public class ReviewService {
         }
 
         Instant now = clock.instant();
-        submission.setConfidence(confidence);
-        submission.setReviewedAt(now);
+        Review review = reviewRepository.findBySubmissionId(submission.getId())
+                .map(earlier -> {
+                    earlier.rate(confidence, now);
+                    return earlier;
+                })
+                .orElseGet(() -> Review.ofSubmission(submission, confidence, now));
         if (notes != null) {
+            review.setNotes(notes);
             submission.setNotes(notes);
+            submissionRepository.save(submission);
         }
-        submissionRepository.save(submission);
+        reviewRepository.save(review);
 
         Long problemId = submission.getProblem().getId();
         ReviewSchedule schedule = ReviewSchedule
@@ -85,11 +93,10 @@ public class ReviewService {
     public void clearReview(Long submissionId, Long userId) {
         Submission submission = submissionRepository.getOwned(submissionId, userId);
         // No-op if already cleared.
-        if (submission.getConfidence() == null) return;
+        Optional<Review> review = reviewRepository.findBySubmissionId(submission.getId());
+        if (review.isEmpty()) return;
 
-        submission.setConfidence(null);
-        submission.setReviewedAt(null);
-        submissionRepository.save(submission);
+        reviewRepository.delete(review.get());
 
         Long problemId = submission.getProblem().getId();
         store(userId, problemId,
@@ -112,13 +119,14 @@ public class ReviewService {
             String tagSlug,
             int page,
             int size) {
-        Page<Submission> submissions = reviewRepository.findRatedFiltered(
+        Page<Review> reviews = reviewRepository.findRatedFiltered(
                 userId, confidence, difficulty, tagSlug, PageRequest.of(page, size));
-        return submissions.map(this::toHistoryItem);
+        return reviews.map(this::toHistoryItem);
     }
 
-    private ReviewHistoryItem toHistoryItem(Submission s) {
-        Problem p = s.getProblem();
+    private ReviewHistoryItem toHistoryItem(Review r) {
+        Submission s = r.getSubmission();
+        Problem p = r.getProblem();
         List<String> tagSlugs = p.getTags().stream().map(Tag::getSlug).sorted().toList();
         return new ReviewHistoryItem(
                 s.getId(),
@@ -129,8 +137,8 @@ public class ReviewService {
                 tagSlugs,
                 s.getLanguage(),
                 s.getStatus(),
-                s.getConfidence(),
-                s.getReviewedAt(),
+                r.getConfidence(),
+                r.getReviewedAt(),
                 s.getSolveTimeSeconds()
         );
     }
@@ -140,15 +148,14 @@ public class ReviewService {
         Problem problem = problemRepository.findBySlugOrFormerSlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("error.problem.notFound", slug));
         return reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(
-                        userId, problem.getId())
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problem.getId())
                 .stream()
-                .map(s -> new RatingHistoryItem(
-                        s.getId(),
-                        s.getConfidence(),
-                        s.getReviewedAt(),
-                        s.getLanguage(),
-                        s.getStatus()))
+                .map(r -> new RatingHistoryItem(
+                        r.getSubmission().getId(),
+                        r.getConfidence(),
+                        r.getReviewedAt(),
+                        r.getSubmission().getLanguage(),
+                        r.getSubmission().getStatus()))
                 .toList();
     }
 
@@ -209,13 +216,28 @@ public class ReviewService {
      * a cleared one is simply gone. Neither depends on the submission's own change having been
      * flushed yet.
      */
-    private List<Review> reviewsExcept(Long userId, Long problemId, Long submissionId) {
+    private List<com.codebite.review.schedule.Review> reviewsExcept(
+            Long userId, Long problemId, Long submissionId) {
         return reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(userId, problemId)
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problemId)
                 .stream()
-                .filter(s -> !s.getId().equals(submissionId))
-                .map(s -> new Review(s.getConfidence(), s.getReviewedAt()))
+                .filter(r -> !r.isOf(submissionId))
+                .map(Review::scheduled)
                 .toList();
+    }
+
+    /** The Confidence the submission was rated, or null when it has no Review. */
+    @Transactional(readOnly = true)
+    public Confidence confidenceOf(Long submissionId) {
+        return reviewRepository.findBySubmissionId(submissionId).map(Review::getConfidence).orElse(null);
+    }
+
+    /** The Confidence of each of these submissions that has a Review; the others are absent. */
+    @Transactional(readOnly = true)
+    public Map<Long, Confidence> confidencesOf(Collection<Long> submissionIds) {
+        if (submissionIds.isEmpty()) return Map.of();
+        return reviewRepository.findBySubmissionIdIn(submissionIds).stream()
+                .collect(Collectors.toMap(r -> r.getSubmission().getId(), Review::getConfidence));
     }
 
     /**
@@ -225,7 +247,7 @@ public class ReviewService {
      */
     @Transactional(readOnly = true)
     public Map<Confidence, Integer> previewIntervals(Submission submission) {
-        List<Review> others = reviewsExcept(
+        List<com.codebite.review.schedule.Review> others = reviewsExcept(
                 submission.getUser().getId(), submission.getProblem().getId(), submission.getId());
         return ReviewSchedule.replay(others).preview(clock.instant());
     }

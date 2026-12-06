@@ -8,6 +8,7 @@ import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.Tag;
 import com.codebite.problem.entity.TestCase;
 import com.codebite.review.entity.Confidence;
+import com.codebite.review.entity.Review;
 import com.codebite.review.repository.ReviewRepository;
 import com.codebite.review.repository.TagConfidenceCount;
 import com.codebite.submission.entity.Submission;
@@ -96,9 +97,7 @@ class ReviewRepositoryTest {
     }
 
     private void rate(Problem problem, Confidence confidence, String reviewedAt) {
-        Submission submission = submit(problem);
-        submission.setConfidence(confidence);
-        submission.setReviewedAt(Instant.parse(reviewedAt));
+        entityManager.persist(Review.ofSubmission(submit(problem), confidence, Instant.parse(reviewedAt)));
     }
 
     private Submission submit(Problem problem) {

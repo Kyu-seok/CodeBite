@@ -3,7 +3,7 @@ package com.codebite.review.repository;
 import com.codebite.common.time.DayCount;
 import com.codebite.problem.entity.Difficulty;
 import com.codebite.review.entity.Confidence;
-import com.codebite.submission.entity.Submission;
+import com.codebite.review.entity.Review;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -12,57 +12,69 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * Reviews: the user's rated submissions (confidence set). Reads only; a submission is rated and
- * saved through {@code SubmissionRepository}.
- */
-public interface ReviewRepository extends Repository<Submission, Long> {
+/** Reviews, from a submission or a Recall alike: every read of them goes through here. */
+public interface ReviewRepository extends Repository<Review, Long> {
 
-    // SM-2 replay: rated submissions for a (user, problem) in chronological rating order.
-    List<Submission> findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(
-            Long userId, Long problemId);
+    Review save(Review review);
 
-    // Reviews stats: total ratings recorded by this user.
-    @Query("SELECT COUNT(s) FROM Submission s WHERE s.user.id = :userId AND s.confidence IS NOT NULL")
+    void delete(Review review);
+
+    /** The Review of one submission, if it has been rated. */
+    Optional<Review> findBySubmissionId(Long submissionId);
+
+    /** The Reviews of these submissions, for listing their Confidences. */
+    List<Review> findBySubmissionIdIn(Collection<Long> submissionIds);
+
+    // SM-2 replay: a (user, problem)'s Reviews in chronological rating order.
+    List<Review> findByUserIdAndProblemIdOrderByReviewedAtAsc(Long userId, Long problemId);
+
+    // Reviews stats: total Reviews recorded by this user.
+    @Query("SELECT COUNT(r) FROM Review r WHERE r.user.id = :userId")
     long countRated(@Param("userId") Long userId);
 
     // Reviews stats: total solve time across rated submissions (seconds).
-    @Query("SELECT COALESCE(SUM(s.solveTimeSeconds), 0) FROM Submission s " +
-           "WHERE s.user.id = :userId AND s.confidence IS NOT NULL AND s.solveTimeSeconds IS NOT NULL")
+    @Query("SELECT COALESCE(SUM(s.solveTimeSeconds), 0) FROM Review r JOIN r.submission s " +
+           "WHERE r.user.id = :userId AND s.solveTimeSeconds IS NOT NULL")
     long sumSolveTimeSecondsForRated(@Param("userId") Long userId);
 
-    // Reviews stats: distinct local-dates a user has logged at least one rating on, in no
+    // Reviews stats: distinct local-dates a user has logged at least one Review on, in no
     // particular order.
-    @Query("SELECT DISTINCT CAST(s.reviewedAt AS LocalDate) FROM Submission s " +
-           "WHERE s.user.id = :userId AND s.confidence IS NOT NULL")
+    @Query("SELECT DISTINCT CAST(r.reviewedAt AS LocalDate) FROM Review r WHERE r.user.id = :userId")
     List<LocalDate> findDistinctReviewDates(@Param("userId") Long userId);
 
-    // Reviews stats: daily rating counts for the heatmap; a day without any is absent.
-    @Query("SELECT new com.codebite.common.time.DayCount(CAST(s.reviewedAt AS LocalDate), COUNT(s)) " +
-           "FROM Submission s " +
-           "WHERE s.user.id = :userId AND s.confidence IS NOT NULL AND s.reviewedAt >= :since " +
-           "GROUP BY CAST(s.reviewedAt AS LocalDate) " +
-           "ORDER BY CAST(s.reviewedAt AS LocalDate)")
+    // Reviews stats: daily Review counts for the heatmap; a day without any is absent.
+    @Query("SELECT new com.codebite.common.time.DayCount(CAST(r.reviewedAt AS LocalDate), COUNT(r)) " +
+           "FROM Review r " +
+           "WHERE r.user.id = :userId AND r.reviewedAt >= :since " +
+           "GROUP BY CAST(r.reviewedAt AS LocalDate) " +
+           "ORDER BY CAST(r.reviewedAt AS LocalDate)")
     List<DayCount> countDailyReviews(@Param("userId") Long userId, @Param("since") Instant since);
 
     // Reviews stats: per-tag confidence distribution, one row per (tag, confidence) that occurs.
-    @Query("SELECT new com.codebite.review.repository.TagConfidenceCount(t.slug, t.name, s.confidence, COUNT(s)) " +
-           "FROM Submission s JOIN s.problem p JOIN p.tags t " +
-           "WHERE s.user.id = :userId AND s.confidence IS NOT NULL " +
-           "GROUP BY t.slug, t.name, s.confidence")
+    @Query("SELECT new com.codebite.review.repository.TagConfidenceCount(t.slug, t.name, r.confidence, COUNT(r)) " +
+           "FROM Review r JOIN r.problem p JOIN p.tags t " +
+           "WHERE r.user.id = :userId " +
+           "GROUP BY t.slug, t.name, r.confidence")
     List<TagConfidenceCount> countConfidenceByTag(@Param("userId") Long userId);
 
-    // Reviews history feed: rated submissions filtered by optional tag/difficulty/confidence.
+    // Reviews history feed: Reviews filtered by optional tag/difficulty/confidence.
     // Each filter applies only when its parameter is non-null.
-    @Query("SELECT s FROM Submission s JOIN FETCH s.problem p " +
-           "WHERE s.user.id = :userId AND s.confidence IS NOT NULL " +
-           "AND (:confidence IS NULL OR s.confidence = :confidence) " +
+    @Query(value = "SELECT r FROM Review r JOIN FETCH r.problem p LEFT JOIN FETCH r.submission " +
+           "WHERE r.user.id = :userId " +
+           "AND (:confidence IS NULL OR r.confidence = :confidence) " +
            "AND (:difficulty IS NULL OR p.difficulty = :difficulty) " +
            "AND (:tagSlug IS NULL OR EXISTS (SELECT 1 FROM p.tags t WHERE t.slug = :tagSlug)) " +
-           "ORDER BY s.reviewedAt DESC")
-    Page<Submission> findRatedFiltered(
+           "ORDER BY r.reviewedAt DESC",
+           countQuery = "SELECT COUNT(r) FROM Review r JOIN r.problem p " +
+           "WHERE r.user.id = :userId " +
+           "AND (:confidence IS NULL OR r.confidence = :confidence) " +
+           "AND (:difficulty IS NULL OR p.difficulty = :difficulty) " +
+           "AND (:tagSlug IS NULL OR EXISTS (SELECT 1 FROM p.tags t WHERE t.slug = :tagSlug))")
+    Page<Review> findRatedFiltered(
             @Param("userId") Long userId,
             @Param("confidence") Confidence confidence,
             @Param("difficulty") Difficulty difficulty,
