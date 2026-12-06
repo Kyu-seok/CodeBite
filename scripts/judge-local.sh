@@ -6,6 +6,8 @@
 #   scripts/judge-local.sh <slug>                                # Test Cases from the local database
 #   scripts/judge-local.sh <slug> --languages java,cpp           # just those Languages
 #   scripts/judge-local.sh <slug> --cases cases.json             # Test Cases not in a migration yet
+#   scripts/judge-local.sh <slug> --languages java --solution Other.java   # that file in place of the
+#                                                                # reference solution (one Language only)
 #   CODEBITE_DB=<database> scripts/judge-local.sh <slug>         # a database other than codebite, such as
 #                                                                # the one scripts/dev-branch-servers.sh prints
 #
@@ -27,15 +29,17 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/dev-servers-common.sh
 source "$root/scripts/dev-servers-common.sh"
 
-usage() { echo "usage: scripts/judge-local.sh <slug> [--languages python,java,javascript,cpp] [--cases cases.json]" >&2; exit 2; }
+usage() { echo "usage: scripts/judge-local.sh <slug> [--languages python,java,javascript,cpp] [--cases cases.json] [--solution <file>]" >&2; exit 2; }
 [[ $# -ge 1 && "$1" != -* ]] || usage
 slug=$1; shift
 languages=python,java,javascript,cpp
 cases_file=
+solution=()
 while [[ $# -gt 0 ]]; do
   case $1 in
     --languages) [[ $# -ge 2 ]] || usage; languages=$2; shift 2 ;;
     --cases) [[ $# -ge 2 ]] || usage; cases_file=$2; shift 2 ;;
+    --solution) [[ $# -ge 2 ]] || usage; solution=(--solution "$2"); shift 2 ;;
     *) usage ;;
   esac
 done
@@ -72,4 +76,4 @@ print(export["slug"])' "$work/export.json" "$work/cases.json")
 fi
 
 echo "== judging $slug on this machine"
-exec python3 -I "$root/scripts/judge-local.py" "$root" "$cases_file" "$slug" --languages "$languages"
+exec python3 -I "$root/scripts/judge-local.py" "$root" "$cases_file" "$slug" --languages "$languages" ${solution[@]+"${solution[@]}"}

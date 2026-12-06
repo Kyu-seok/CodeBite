@@ -48,6 +48,20 @@ python3 -I scripts/check-doc-references.py
 echo "pre-commit: walkthrough kit copy"
 python3 -I scripts/copy-walkthrough-kit.py --check
 
+# A changed Recall Set: every code choice still passes or fails as the set claims. A set the check
+# can't judge here (exit 2: a compiler or interpreter missing, a database stale or down) is a note.
+while IFS= read -r set_file; do
+  slug=$(basename "$set_file" .json)
+  echo "pre-commit: Recall Set check $slug"
+  recall_status=0
+  python3 -I scripts/check-recall-set.py "$slug" || recall_status=$?
+  if [ "$recall_status" = 2 ]; then
+    echo "pre-commit: Recall Set $slug NOT JUDGED here (see above), skipping; run scripts/check-recall-set.py with CODEBITE_DB=<a migrated database> before the PR"
+  elif [ "$recall_status" != 0 ]; then
+    exit "$recall_status"
+  fi
+done < <(grep -E '^common/src/main/resources/recall-sets/[^/]+\.json$' <<<"$staged" || true)
+
 # A module's sources and build file, not its Dockerfile, which no Gradle test reads.
 if [ "${CODEBITE_SKIP_TESTS:-}" = 1 ]; then
   echo "pre-commit: CODEBITE_SKIP_TESTS=1, skipping the Gradle tests (the merge gate runs them)"

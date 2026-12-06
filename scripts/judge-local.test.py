@@ -46,10 +46,12 @@ class JudgeLocal(unittest.TestCase):
         d.mkdir(parents=True, exist_ok=True)
         (d / name).write_text(text)
 
-    def judge(self, *languages, env=None):
+    def judge(self, *languages, env=None, solution=None):
         cases = self.root / "cases.json"
         cases.write_text(json.dumps(self.cases))
         args = [sys.executable, "-I", str(SCRIPT), str(self.root), str(cases), "add-two"]
+        if solution:
+            args += ["--solution", str(solution)]
         if languages:
             args += ["--languages", ",".join(languages)]
         return subprocess.run(args, capture_output=True, text=True, env={**os.environ, **(env or {})}, timeout=120)
@@ -154,6 +156,26 @@ class JudgeLocal(unittest.TestCase):
         r = self.judge("python")
         self.assertEqual(r.returncode, 1)
         self.assertIn("NO_TEST_CASES", r.stdout)
+
+
+    def test_a_solution_file_is_judged_in_place_of_the_reference_one(self):
+        self.solution("add-two.py", PY_RIGHT)
+        other = self.root / "other.py"
+        other.write_text("class Solution:\n    def add(self, a, b):\n        return a - b\n")
+        r = self.judge("python", solution=other)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("WRONG_ANSWER on test case 1", r.stdout)
+        (self.root / "scripts/replay-solutions/add-two.py").unlink()
+        other.write_text(PY_RIGHT)
+        self.assertEqual(self.judge("python", solution=other).returncode, 0)
+
+    def test_a_solution_file_takes_exactly_one_language(self):
+        other = self.root / "other.py"
+        other.write_text(PY_RIGHT)
+        r = self.judge("python", "java", solution=other)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--solution", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
 
 if __name__ == "__main__":
