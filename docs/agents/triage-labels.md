@@ -25,7 +25,7 @@ Problem Reports (GLOSSARY.md) come in through the `problem-bug` issue form, labe
 | `starterCodeIssue` | a name in it: `.claude/skills/restate-problem/SKILL.md`; a type, signature or Driver bug: by hand in `common/src/main/resources/{starters,drivers}/<slug>/` |
 | `other` | read it and pick a role above |
 
-The admin promotes a report into an Edit Request (GLOSSARY.md) by adding a kind label after reading it: `edit:restatement`, `edit:test-case-correction`, `edit:diagram` or `edit:walkthrough`. The Edit Request runner then carries out the skill above (docs/adr/0015). Only a label added by someone with write access counts. A report no admin has labelled is never picked up, and nobody besides an admin adds a kind label.
+The admin promotes a report into an Edit Request (GLOSSARY.md) by adding a kind label after reading it: `edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough` or `edit:recall-set`. The Edit Request runner then carries out the skill above (docs/adr/0015). Only a label added by someone with write access counts. A report no admin has labelled is never picked up, and nobody besides an admin adds a kind label.
 
 ### Verifying a statement claim
 
@@ -42,7 +42,7 @@ An Edit Request filed directly comes in through the `edit-request` issue form (`
 | Label | Meaning |
 | --- | --- |
 | `edit-request` | An Edit Request |
-| `edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough` | Its kind, exactly one: the skill the runner follows |
+| `edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough`, `edit:recall-set` | Its kind, exactly one: the skill the runner follows |
 | `agent-working` | The runner has claimed it; one at a time |
 | `edit-request:ready` | Its PR is up and waits on the admin's review |
 

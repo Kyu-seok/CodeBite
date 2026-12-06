@@ -63,6 +63,7 @@ describe('editRequestFields', () => {
     expect(editRequestFields(request({ kind: 'walkthrough', example: ' 2 ' })).example).toBe('2');
     expect(editRequestFields(request({ kind: 'restatement', example: '2' })).example).toBe('');
     expect(editRequestFields(request({ kind: 'testCaseCorrection', example: '2' })).example).toBe('');
+    expect(editRequestFields(request({ kind: 'recallSet', example: '2' })).example).toBe('');
   });
 
   it("never carries the editor's code, even when handed it", () => {
@@ -91,6 +92,7 @@ describe('editRequestUrl', () => {
     expect(labels('testCaseCorrection')).toEqual(['edit-request', 'needs-triage', 'edit:test-case-correction']);
     expect(labels('diagram')).toEqual(['edit-request', 'needs-triage', 'edit:diagram']);
     expect(labels('walkthrough')).toEqual(['edit-request', 'needs-triage', 'edit:walkthrough']);
+    expect(labels('recallSet')).toEqual(['edit-request', 'needs-triage', 'edit:recall-set']);
   });
 
   it('stays short enough to open at the longest description and example the dialog allows', () => {

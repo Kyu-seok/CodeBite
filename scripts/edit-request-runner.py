@@ -63,7 +63,8 @@ from typing import Callable, Dict, FrozenSet, Iterator, Optional, Sequence, Tupl
 REPO = "Kyu-seok/CodeBite"
 
 EDIT_REQUEST = "edit-request"
-KIND_LABELS = ("edit:restatement", "edit:test-case-correction", "edit:diagram", "edit:walkthrough")
+KIND_LABELS = ("edit:restatement", "edit:test-case-correction", "edit:diagram", "edit:walkthrough",
+               "edit:recall-set")
 LOCK = "agent-working"
 READY = "edit-request:ready"
 FOR_HUMAN = "ready-for-human"
@@ -89,6 +90,7 @@ CONFIG = Config(
         "edit:test-case-correction": 150,  # a Guarantee, two test runs and a local judge
         "edit:diagram": 80,  # #497's end-to-end run (one tree, a test rule, four shots) took 29
         "edit:walkthrough": 250,
+        "edit:recall-set": 200,  # 6-10 questions, code in four Languages, the check until green
     },
 )
 
