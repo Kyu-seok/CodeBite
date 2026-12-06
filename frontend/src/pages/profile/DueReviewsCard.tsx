@@ -81,7 +81,7 @@ export function DueReviewsCard() {
               className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <DifficultyBadge difficulty={it.difficulty as Difficulty} />
+                <span className="shrink-0"><DifficultyBadge difficulty={it.difficulty as Difficulty} /></span>
                 <Link
                   to={`/problems/${it.slug}`}
                   className="truncate rounded-sm text-sm text-foreground transition-colors hover:text-accent-700 dark:hover:text-accent-400"

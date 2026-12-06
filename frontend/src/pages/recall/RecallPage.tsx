@@ -64,9 +64,8 @@ export default function RecallPage() {
   }, [slug, attempt]);
 
   // Started from the Due list, a Recall goes back there; from the problem page, back to the problem.
-  const from = (location.state as { from?: string } | null)?.from;
-  const returnTo = from ?? `/problems/${slug}`;
-  const backLabel = from ? t("recall.backToDue") : t("recall.back");
+  const returnTo = (location.state as { from?: string } | null)?.from ?? `/problems/${slug}`;
+  const backLabel = returnTo.startsWith("/problems/") ? t("recall.back") : t("recall.backToDue");
   const text = (localizedText: Record<string, string>) => localized(localizedText, i18n.language);
 
   if (startError) {
