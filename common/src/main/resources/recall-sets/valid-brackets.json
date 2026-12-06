@@ -1,0 +1,666 @@
+{
+  "questions": [
+    {
+      "id": "single-pass-structure",
+      "kind": "approach",
+      "prompt": {
+        "en": "Which approach decides whether the brackets are properly nested in a single pass over the string?",
+        "ko": "문자열을 한 번만 훑어서 괄호가 올바르게 중첩되었는지 판단하는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Push each opener onto a stack; on each closer, pop the top and check that it is the matching opener",
+            "ko": "여는 괄호는 스택에 넣고, 닫는 괄호가 나오면 맨 위를 꺼내 짝이 맞는 여는 괄호인지 확인한다"
+          },
+          "explanation": {
+            "en": "The top of the stack is always the most recent opener still open, which is exactly the one the next closer must match.",
+            "ko": "스택의 맨 위는 항상 아직 열려 있는 가장 최근의 여는 괄호이고, 다음 닫는 괄호가 짝지어야 할 괄호가 바로 그것입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Keep one counter per bracket type, and check that none goes below zero and all end at zero",
+            "ko": "괄호 종류마다 카운터를 하나씩 두고, 어느 것도 0 아래로 내려가지 않으며 끝에 모두 0인지 확인한다"
+          },
+          "explanation": {
+            "en": "Counters forget the order of the openers, so \"{(})\" passes every count even though `}` closes `{` while `(` is still the most recent opener.",
+            "ko": "카운터는 여는 괄호의 순서를 잊기 때문에, `(`가 가장 최근에 열린 상태에서 `}`가 `{`를 닫는 \"{(})\"도 모든 개수 검사를 통과합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Repeatedly delete an adjacent pair `()`, `[]` or `{}` until none is left, then check that the string is empty",
+            "ko": "인접한 `()`, `[]`, `{}` 쌍을 더 이상 없을 때까지 반복해서 지우고, 문자열이 비었는지 확인한다"
+          },
+          "explanation": {
+            "en": "That gives the right answer, but each round rescans the string, so it is not a single pass: up to about n/2 rounds of O(n) each.",
+            "ko": "답은 맞지만 지울 때마다 문자열을 다시 훑으므로 한 번에 훑는 방법이 아닙니다. 최대 약 n/2번, 매번 O(n)이 걸립니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Check that the second half of the string is the mirror image of the first half",
+            "ko": "문자열의 뒤쪽 절반이 앞쪽 절반을 거울에 비춘 모양인지 확인한다"
+          },
+          "explanation": {
+            "en": "Only fully nested strings look like that; \"(){}\" is properly nested, but its halves `()` and `{}` are not mirror images.",
+            "ko": "완전히 겹겹이 중첩된 문자열만 그런 모양입니다. \"(){}\"는 올바르게 중첩되었지만 두 절반 `()`와 `{}`는 거울상이 아닙니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "closer-on-empty-stack",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the stack solution, what should happen when a closer arrives while the stack is empty?",
+        "ko": "스택 풀이에서 스택이 비어 있을 때 닫는 괄호가 나오면 어떻게 해야 하나요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                7,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                5,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                8,
+                11
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A closer with no opener open breaks the rule \"no closer appears while no opener is open\", so the answer is false at once.",
+            "ko": "열린 괄호가 없는데 나온 닫는 괄호는 \"열려 있는 괄호가 없을 때 닫는 괄호가 나오지 않는다\"는 조건을 어기므로, 바로 false입니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    continue\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) continue;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                7,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) continue;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                5,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) continue;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                8,
+                11
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Skipping the stray closer forgets it: \")\" leaves the stack empty at the end and comes out true.",
+            "ko": "짝 없는 닫는 괄호를 건너뛰면 그 괄호를 잊게 됩니다. \")\"는 끝에 스택이 비어 있어 true가 나옵니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return True\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return true;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                7,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return true;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                5,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return true;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                8,
+                11
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A stray closer makes the string invalid, not valid: \")\" comes out true.",
+            "ko": "짝 없는 닫는 괄호가 있으면 문자열은 올바르지 않습니다. 이 코드는 \")\"에 true를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pop-and-compare",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the stack solution, which handling of a closer, once the stack is known not to be empty, is correct?",
+        "ko": "스택 풀이에서 스택이 비어 있지 않음을 확인한 뒤, 닫는 괄호를 처리하는 올바른 코드는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                7,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                8,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                9,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It removes the most recent opener and checks its type, so `(` closed by `]` fails and the next closer sees the opener below.",
+            "ko": "가장 최근의 여는 괄호를 꺼내 종류를 확인하므로, `(`를 `]`로 닫으면 실패하고 다음 닫는 괄호는 그 아래 괄호를 보게 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                stack.pop()\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                7,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                stack.pop();\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                8,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                stack.pop();\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                11,
+                14
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Popping without comparing only counts brackets: \"(]\" pops `(` for `]` and comes out true.",
+            "ko": "비교 없이 꺼내기만 하면 개수만 세는 셈입니다. \"(]\"는 `]`에 `(`를 꺼내고 true가 나옵니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack[-1] != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                7,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.peek() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                8,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack[stack.length - 1] !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                6,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                if (stack.back() != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                9,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Comparing without popping leaves the matched opener on the stack, so in \"{[()]}\" the `]` is compared with `(` and the answer is false.",
+            "ko": "꺼내지 않고 비교만 하면 짝이 맞은 여는 괄호가 스택에 남아, \"{[()]}\"에서 `]`가 `(`와 비교되어 false가 나옵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "leftover-openers",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the stack solution, which return after the loop is correct?",
+        "ko": "스택 풀이에서 반복문이 끝난 뒤 올바른 반환문은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return not stack\n",
+              "lines": [
+                11,
+                13
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length === 0;\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.empty();\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Every opener left on the stack was never closed, so the string is valid only when the stack is empty.",
+            "ko": "스택에 남은 여는 괄호는 끝내 닫히지 않은 것이므로, 스택이 비어 있을 때만 올바릅니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return True\n",
+              "lines": [
+                11,
+                13
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Reaching the end without a mismatch is not enough: \"[\" never closes its opener and comes out true.",
+            "ko": "끝까지 짝이 어긋나지 않았다고 충분하지 않습니다. \"[\"는 여는 괄호가 닫히지 않았는데 true가 나옵니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isValidBrackets(self, brackets: str) -> bool:\n        opener_of = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n        stack: list[str] = []\n        for ch in brackets:\n            if ch in opener_of:\n                if not stack:\n                    return False\n                if stack.pop() != opener_of[ch]:\n                    return False\n            else:\n                stack.append(ch)\n        return len(stack) <= 1\n",
+              "lines": [
+                11,
+                13
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isValidBrackets(String brackets) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : brackets.toCharArray()) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.isEmpty()) return false;\n                if (stack.pop() != opener) return false;\n            }\n        }\n        return stack.size() <= 1;\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isValidBrackets(brackets) {\n        const openerOf = { ')': '(', ']': '[', '}': '{' };\n        const stack = [];\n        for (const ch of brackets) {\n            if (ch in openerOf) {\n                if (stack.length === 0) return false;\n                if (stack.pop() !== openerOf[ch]) return false;\n            } else {\n                stack.push(ch);\n            }\n        }\n        return stack.length <= 1;\n    }\n}\n",
+              "lines": [
+                11,
+                14
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isValidBrackets(string brackets) {\n        vector<char> stack;\n        for (char ch : brackets) {\n            if (ch == '(' || ch == '[' || ch == '{') {\n                stack.push_back(ch);\n            } else {\n                char opener = ch == ')' ? '(' : ch == ']' ? '[' : '{';\n                if (stack.empty()) return false;\n                char top = stack.back();\n                stack.pop_back();\n                if (top != opener) return false;\n            }\n        }\n        return stack.size() <= 1;\n    }\n};\n",
+              "lines": [
+                14,
+                17
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A single opener left open still breaks the rule \"no opener is still open at the end\": \"[\" comes out true.",
+            "ko": "열린 괄호가 하나만 남아도 \"끝까지 읽었을 때 열린 채로 남은 괄호가 없다\"는 조건을 어깁니다. \"[\"에 true가 나옵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "single-counter",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution keeps one counter for all bracket types: +1 for an opener, −1 for a closer, false if it drops below zero, true if it ends at zero. Which input does it get wrong?",
+        "ko": "모든 괄호 종류에 카운터 하나만 씁니다. 여는 괄호면 +1, 닫는 괄호면 −1, 0 아래로 내려가면 false, 끝에 0이면 true를 반환합니다. 이 풀이가 틀리는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "\"(]\"",
+            "ko": "\"(]\""
+          },
+          "explanation": {
+            "en": "The count goes 1 then 0, so it answers true, but `]` is a different type from `(`.",
+            "ko": "카운트가 1, 0이 되어 true를 반환하지만, `]`는 `(`와 종류가 다릅니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "\")\"",
+            "ko": "\")\""
+          },
+          "explanation": {
+            "en": "The count drops to −1 at once, so it correctly answers false.",
+            "ko": "카운트가 바로 −1이 되므로 false로 맞게 답합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "\"[\"",
+            "ko": "\"[\""
+          },
+          "explanation": {
+            "en": "The count ends at 1, not 0, so it correctly answers false.",
+            "ko": "카운트가 0이 아니라 1로 끝나므로 false로 맞게 답합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "\"{[()]}\"",
+            "ko": "\"{[()]}\""
+          },
+          "explanation": {
+            "en": "Every closer matches here, and the count ends at 0, so true is right.",
+            "ko": "여기서는 모든 닫는 괄호가 짝이 맞고 카운트도 0으로 끝나므로 true가 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "per-type-counters",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A solution keeps a separate counter for each bracket type, answers false when any counter drops below zero, and true when all three end at zero. Which input does it get wrong?",
+        "ko": "괄호 종류마다 카운터를 따로 두고, 어느 카운터든 0 아래로 내려가면 false, 끝에 세 카운터가 모두 0이면 true를 반환합니다. 이 풀이가 틀리는 입력은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "\"{(})\"",
+            "ko": "\"{(})\""
+          },
+          "explanation": {
+            "en": "Each type opens once and closes once, so it answers true, but `}` arrives while `(` is the most recent opener.",
+            "ko": "종류마다 한 번 열리고 한 번 닫혀 true를 반환하지만, `}`는 `(`가 가장 최근에 열린 괄호일 때 나옵니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "\"(]\"",
+            "ko": "\"(]\""
+          },
+          "explanation": {
+            "en": "The square-bracket counter drops to −1 at `]`, so it correctly answers false.",
+            "ko": "`]`에서 대괄호 카운터가 −1이 되므로 false로 맞게 답합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "\")(\"",
+            "ko": "\")(\""
+          },
+          "explanation": {
+            "en": "The round counter drops to −1 at the first character, so it correctly answers false.",
+            "ko": "첫 글자에서 소괄호 카운터가 −1이 되므로 false로 맞게 답합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "\"(())\"",
+            "ko": "\"(())\""
+          },
+          "explanation": {
+            "en": "Only one type appears and it is properly nested, so true is right.",
+            "ko": "한 종류만 나오고 올바르게 중첩되어 있으므로 true가 맞습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stack-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "For a string of length n, what are the time and extra memory of the stack solution?",
+        "ko": "길이가 n인 문자열에 대해 스택 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "Each character is pushed or popped once, and a string of only openers such as \"((((\" puts all n on the stack.",
+            "ko": "문자마다 한 번 넣거나 꺼내고, \"((((\"처럼 여는 괄호만 있는 문자열은 n개 모두를 스택에 쌓습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "시간 O(n), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The time is right, but the stack can hold every character when the string is all openers.",
+            "ko": "시간은 맞지만, 문자열이 모두 여는 괄호이면 스택에 모든 문자가 쌓입니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(n) extra memory",
+            "ko": "시간 O(n²), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "Push, pop and looking at the top are each O(1), so nothing is rescanned.",
+            "ko": "넣기, 꺼내기, 맨 위 확인은 모두 O(1)이라 다시 훑는 일이 없습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "시간 O(n log n), 추가 메모리 O(n)"
+          },
+          "explanation": {
+            "en": "Nothing is sorted or searched; each character costs O(1).",
+            "ko": "정렬하거나 탐색하는 일이 없고, 문자마다 O(1)이 듭니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pair-removal-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "A solution repeatedly scans the string and deletes one adjacent pair `()`, `[]` or `{}` per scan, until none is left. For a string of length n, what is its worst-case time?",
+        "ko": "문자열을 훑을 때마다 인접한 `()`, `[]`, `{}` 쌍을 하나씩 지우고, 더 이상 없을 때까지 반복하는 풀이가 있습니다. 길이가 n인 문자열에서 최악의 시간은 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n²)",
+            "ko": "O(n²)"
+          },
+          "explanation": {
+            "en": "A string like \"((((...))))\" needs n/2 deletions, and each scan and deletion costs O(n).",
+            "ko": "\"((((...))))\" 같은 문자열은 n/2번 지워야 하고, 매번 훑고 지우는 데 O(n)이 듭니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n)",
+            "ko": "O(n)"
+          },
+          "explanation": {
+            "en": "That would need each deletion to cost O(1), but every round scans the string again.",
+            "ko": "삭제가 O(1)이어야 가능하지만, 이 풀이는 매번 문자열을 처음부터 다시 훑습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n log n)",
+            "ko": "O(n log n)"
+          },
+          "explanation": {
+            "en": "The string shrinks by only two characters per round, not by half, so there are about n/2 rounds, not log n.",
+            "ko": "한 번에 절반이 아니라 두 글자씩만 줄어들어, log n번이 아니라 약 n/2번 반복합니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n³)",
+            "ko": "O(n³)"
+          },
+          "explanation": {
+            "en": "Each round is one O(n) scan plus one O(n) deletion, and there are at most n/2 rounds, so it stays O(n²).",
+            "ko": "한 번에 O(n) 탐색과 O(n) 삭제가 한 번씩이고 많아야 n/2번 반복하므로 O(n²)입니다."
+          }
+        }
+      ]
+    }
+  ]
+}
