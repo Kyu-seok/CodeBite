@@ -15,6 +15,8 @@ import com.codebite.progress.UserProgress;
 import com.codebite.recall.dto.RecallAnswerResponse;
 import com.codebite.recall.dto.RecallResponse;
 import com.codebite.recall.dto.RecallResult;
+import com.codebite.recall.entity.Recall;
+import com.codebite.recall.entity.RecallAnswer;
 import com.codebite.recall.repository.RecallAnswerRepository;
 import com.codebite.recall.repository.RecallRepository;
 import com.codebite.recall.service.RecallService;
@@ -233,7 +235,87 @@ class RecallServiceTest {
                 () -> recalls.finish(PILOT, otherId, recallId, Confidence.GOOD));
     }
 
+    @Test
+    void aQuestionAnsweredWrongLastTimeIsAskedFirstNextTime() {
+        solve(PILOT, "python");
+        String missed = recall(1).started().questions().get(0).id();
+
+        for (long seed = 1; seed <= 5; seed++) {
+            assertEquals(missed, questionIds(startWithSeed(seed)).get(0), "seed " + seed);
+        }
+    }
+
+    @Test
+    void questionsJustAnsweredRightAreAskedAfterUnseenOnes() {
+        solve(PILOT, "python"); // the pilot has 8 questions: 4 answered right, 4 never asked
+        List<String> answeredRight = questionIds(recall(0).started());
+
+        for (long seed = 1; seed <= 5; seed++) {
+            List<String> next = questionIds(startWithSeed(seed));
+            assertTrue(next.stream().noneMatch(answeredRight::contains), "seed " + seed + ": " + next);
+        }
+    }
+
+    @Test
+    void aWrongAnswerInARecallLeftHalfwayIsAskedFirstNextTime() {
+        solve(PILOT, "python");
+        recall(0);
+        RecallResponse halfway = recalls.start(PILOT, user.getId());
+        String missed = halfway.questions().get(0).id();
+        recalls.answer(PILOT, user.getId(), halfway.recallId(), missed, choice(missed, false));
+
+        for (long seed = 1; seed <= 5; seed++) {
+            assertEquals(missed, questionIds(startWithSeed(seed)).get(0), "seed " + seed);
+        }
+    }
+
+    @Test
+    void anAnswerToAQuestionNoLongerInTheSetChangesNothing() {
+        solve(PILOT, "python");
+        String missed = recall(1).started().questions().get(0).id();
+        List<String> before = questionIds(startWithSeed(11));
+
+        Recall gone = recallRepository.save(Recall.start(user.getId(), problem(PILOT).getId(),
+                List.of("removed-question"), clock.instant()));
+        recallAnswerRepository.save(RecallAnswer.of(gone.getId(), "removed-question", "a", false, clock.instant()));
+
+        List<String> after = questionIds(startWithSeed(11));
+        assertEquals(before, after);
+        assertEquals(missed, after.get(0));
+    }
+
+    @Test
+    void choicesAreShuffledPerRecall_andTheRightOneIsStillJudgedRight() {
+        solve(PILOT, "python");
+        RecallResponse first = startWithSeed(1);
+        RecallResponse second = startWithSeed(2);
+
+        Map<String, List<String>> firstOrders = choiceOrders(first);
+        Map<String, List<String>> secondOrders = choiceOrders(second);
+        assertTrue(secondOrders.entrySet().stream()
+                        .anyMatch(e -> firstOrders.containsKey(e.getKey()) && !firstOrders.get(e.getKey()).equals(e.getValue())),
+                "no shared question shows its choices in another order: " + firstOrders + " / " + secondOrders);
+        for (String questionId : questionIds(second)) {
+            assertTrue(recalls.answer(PILOT, user.getId(), second.recallId(), questionId, choice(questionId, true)).right());
+        }
+    }
+
     // --- helpers ---
+
+    Map<String, List<String>> choiceOrders(RecallResponse started) {
+        return started.questions().stream().collect(java.util.stream.Collectors.toMap(
+                q -> q.id(), q -> q.choices().stream().map(c -> c.id()).toList()));
+    }
+
+    /** Starts a Recall on the pilot with a service whose picking draws from {@code new Random(seed)}. */
+    RecallResponse startWithSeed(long seed) {
+        return new RecallService(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
+                recallRepository, recallAnswerRepository, reviews, clock, new Random(seed)).start(PILOT, user.getId());
+    }
+
+    List<String> questionIds(RecallResponse started) {
+        return started.questions().stream().map(q -> q.id()).toList();
+    }
 
     Map<String, String> explanation(String questionId, String choiceId) {
         for (JsonNode question : recallSets.of(PILOT).orElseThrow().get("questions")) {
