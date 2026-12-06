@@ -13,7 +13,7 @@ body:
       value: |
         **This issue is public.** Everything written here can be read by anyone. Never paste editor code, a hidden Test Case or anything private.
 
-        Only a kind label (`edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough`) added by someone with write access starts the Edit Request runner.
+        Only a kind label (`edit:restatement`, `edit:test-case-correction`, `edit:diagram`, `edit:walkthrough`, `edit:recall-set`) added by someone with write access starts the Edit Request runner.
   - type: dropdown
     id: kind
     attributes:
@@ -24,6 +24,7 @@ body:
         - Test Case Correction
         - Diagram
         - Walkthrough
+        - Recall Set
     validations:
       required: true
   - type: textarea

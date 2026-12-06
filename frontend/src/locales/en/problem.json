@@ -79,13 +79,15 @@
       "restatement": "Restatement",
       "testCaseCorrection": "Test Case Correction",
       "diagram": "Diagram",
-      "walkthrough": "Walkthrough"
+      "walkthrough": "Walkthrough",
+      "recallSet": "Recall Set"
     },
     "hints": {
       "restatement": "Reword the title, description, constraints or Starter Code names; the Test Cases stay.",
       "testCaseCorrection": "Fix, add or remove Test Cases.",
       "diagram": "Draw an example's input under it.",
-      "walkthrough": "Add or regenerate the step-by-step Walkthrough."
+      "walkthrough": "Add or regenerate the step-by-step Walkthrough.",
+      "recallSet": "Write the problem's Recall Set: multiple-choice questions, each code choice proven against the Test Cases."
     },
     "descriptionLabel": "Description",
     "placeholder": "What should change, in a sentence or two...",

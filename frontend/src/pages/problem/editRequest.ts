@@ -9,7 +9,7 @@ import { ISSUE_FORM_URL } from './problemReport';
 export const EDIT_REQUEST_TEMPLATE = 'edit-request.yml';
 
 /** In the order the form's dropdown lists them. */
-export const EDIT_REQUEST_KINDS = ['restatement', 'testCaseCorrection', 'diagram', 'walkthrough'] as const;
+export const EDIT_REQUEST_KINDS = ['restatement', 'testCaseCorrection', 'diagram', 'walkthrough', 'recallSet'] as const;
 export type EditRequestKind = (typeof EDIT_REQUEST_KINDS)[number];
 
 /**
@@ -21,6 +21,7 @@ const KINDS: Record<EditRequestKind, { option: string; label: string; takesExamp
   testCaseCorrection: { option: 'Test Case Correction', label: 'edit:test-case-correction', takesExample: false },
   diagram: { option: 'Diagram', label: 'edit:diagram', takesExample: true },
   walkthrough: { option: 'Walkthrough', label: 'edit:walkthrough', takesExample: true },
+  recallSet: { option: 'Recall Set', label: 'edit:recall-set', takesExample: false },
 };
 
 /**

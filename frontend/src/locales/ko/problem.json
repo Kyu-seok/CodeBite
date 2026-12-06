@@ -79,13 +79,15 @@
       "restatement": "문제 재서술",
       "testCaseCorrection": "테스트 케이스 수정",
       "diagram": "다이어그램",
-      "walkthrough": "풀이 과정"
+      "walkthrough": "풀이 과정",
+      "recallSet": "Recall 세트"
     },
     "hints": {
       "restatement": "제목, 설명, 제약 조건, 스타터 코드 이름을 고칩니다. 테스트 케이스는 그대로입니다.",
       "testCaseCorrection": "테스트 케이스를 고치거나 추가하거나 삭제합니다.",
       "diagram": "예제 입력을 그 아래에 그림으로 보여 줍니다.",
-      "walkthrough": "단계별 풀이 과정을 추가하거나 다시 만듭니다."
+      "walkthrough": "단계별 풀이 과정을 추가하거나 다시 만듭니다.",
+      "recallSet": "문제의 Recall 세트를 만듭니다: 객관식 질문이며, 코드 선택지는 모두 테스트 케이스로 검증합니다."
     },
     "descriptionLabel": "설명",
     "placeholder": "무엇을 바꿔야 하는지 한두 문장으로 적어 주세요...",
