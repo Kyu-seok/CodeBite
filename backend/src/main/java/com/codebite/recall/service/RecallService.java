@@ -67,14 +67,16 @@ public class RecallService {
     private final Clock clock;
     private final MeterRegistry meterRegistry;
     private final QuestionPicker picker;
+    private final ChoiceTokens tokens;
 
     @Autowired
     public RecallService(ProblemRepository problemRepository, RecallSets recallSets, UserProgress userProgress,
                          SubmissionRepository submissionRepository, UserRepository userRepository,
                          RecallRepository recallRepository, RecallAnswerRepository answerRepository,
-                         ReviewService reviewService, Clock clock, MeterRegistry meterRegistry) {
+                         ReviewService reviewService, Clock clock, MeterRegistry meterRegistry,
+                         ChoiceTokens tokens) {
         this(problemRepository, recallSets, userProgress, submissionRepository, userRepository,
-                recallRepository, answerRepository, reviewService, clock, meterRegistry, new SecureRandom());
+                recallRepository, answerRepository, reviewService, clock, meterRegistry, tokens, new SecureRandom());
     }
 
     /** With the random source the picking draws from: a seeded one makes a Recall repeatable. */
@@ -82,7 +84,7 @@ public class RecallService {
                          SubmissionRepository submissionRepository, UserRepository userRepository,
                          RecallRepository recallRepository, RecallAnswerRepository answerRepository,
                          ReviewService reviewService, Clock clock, MeterRegistry meterRegistry,
-                         Random random) {
+                         ChoiceTokens tokens, Random random) {
         this.problemRepository = problemRepository;
         this.recallSets = recallSets;
         this.userProgress = userProgress;
@@ -94,6 +96,7 @@ public class RecallService {
         this.clock = clock;
         this.meterRegistry = meterRegistry;
         this.picker = new QuestionPicker(random);
+        this.tokens = tokens;
     }
 
     /**
@@ -113,9 +116,10 @@ public class RecallService {
                 answerRepository.findByUserIdAndProblemIdLatestFirst(userId, problem.getId()));
         Long recallId = preview ? null
                 : recallRepository.save(Recall.start(userId, problem.getId(), picked, clock.instant())).getId();
+        ChoiceTokens.Scope scope = preview ? tokens.forPreview(userId) : tokens.forRecall(recallId);
         List<RecallQuestionView> questions = picked.stream()
                 .map(id -> set.question(id).orElseThrow())
-                .map(q -> RecallQuestionView.of(q, picker.shuffled(q.choices())))
+                .map(q -> RecallQuestionView.of(q, picker.shuffled(q.choices()), c -> scope.token(q.id(), c.id())))
                 .toList();
         Optional<Submission> accepted = latestAccepted(userId, problem.getId());
         return new RecallResponse(recallId, accepted.map(Submission::getLanguage).orElse(DEFAULT_LANGUAGE),
@@ -137,20 +141,17 @@ public class RecallService {
         }
         Problem problem = problem(slug);
         RecallSet set = recallSet(problem);
+        ChoiceTokens.Scope scope = tokens.forPreview(userId);
         List<Boolean> rights = new ArrayList<>();
-        RecallSet.Question question = null;
-        RecallSet.Choice picked = null;
+        Picked picked = null;
         for (RecallAnswerRequest given : request.answers()) {
             if (!request.questionIds().contains(given.questionId())) {
                 throw new UnsupportedValueException("error.recall.unknownQuestion", given.questionId());
             }
-            question = set.question(given.questionId())
-                    .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownQuestion", given.questionId()));
-            picked = question.choice(given.choiceId())
-                    .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownChoice", given.choiceId()));
-            rights.add(picked.right());
+            picked = picked(set, scope, given.questionId(), given.choiceId());
+            rights.add(picked.choice().right());
         }
-        return feedback(userId, problem, question, picked, rights, request.questionIds().size());
+        return feedback(userId, problem, scope, picked, rights, request.questionIds().size());
     }
 
     /**
@@ -158,12 +159,9 @@ public class RecallService {
      * last question is answered, the response also carries the Recall's result.
      */
     @Transactional
-    public RecallAnswerResponse answer(String slug, Long userId, Long recallId, String questionId, String choiceId) {
+    public RecallAnswerResponse answer(String slug, Long userId, Long recallId, String questionId, String choiceToken) {
         Problem problem = problem(slug);
-        Recall recall = ownedRecall(recallId, userId, problem);
-        if (recall.isFinished()) {
-            throw new InvalidStateException("error.recall.finished", recallId);
-        }
+        Recall recall = unfinishedRecall(recallId, userId, problem);
         if (!recall.getQuestionIds().contains(questionId)) {
             throw new UnsupportedValueException("error.recall.unknownQuestion", questionId);
         }
@@ -172,37 +170,50 @@ public class RecallService {
             throw new InvalidStateException("error.recall.alreadyAnswered", questionId);
         }
 
-        RecallSet.Question question = recallSet(problem).question(questionId)
-                .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownQuestion", questionId));
-        RecallSet.Choice picked = question.choice(choiceId)
-                .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownChoice", choiceId));
-        answerRepository.save(RecallAnswer.of(recallId, questionId, choiceId, picked.right(), clock.instant()));
+        ChoiceTokens.Scope scope = tokens.forRecall(recallId);
+        Picked picked = picked(recallSet(problem), scope, questionId, choiceToken);
+        boolean right = picked.choice().right();
+        answerRepository.save(RecallAnswer.of(recallId, questionId, picked.choice().id(), right, clock.instant()));
         Counter.builder(ANSWERS_METRIC)
                 .description("Recall answers by problem, Recall Question and whether the answer was right")
                 .tag("problem", problem.getSlug())
                 .tag("question", questionId)
-                .tag("outcome", picked.right() ? "right" : "wrong")
+                .tag("outcome", right ? "right" : "wrong")
                 .register(meterRegistry)
                 .increment();
 
         List<Boolean> rights = new ArrayList<>(answers.stream().map(RecallAnswer::isCorrect).toList());
-        rights.add(picked.right());
-        return feedback(userId, problem, question, picked, rights, recall.getQuestionIds().size());
+        rights.add(right);
+        return feedback(userId, problem, scope, picked, rights, recall.getQuestionIds().size());
+    }
+
+    /** A question and the choice of it picked, the Recall Set's own, from the token the page answered with. */
+    private record Picked(RecallSet.Question question, RecallSet.Choice choice) {
+    }
+
+    private static Picked picked(RecallSet set, ChoiceTokens.Scope scope, String questionId, String choiceToken) {
+        RecallSet.Question question = set.question(questionId)
+                .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownQuestion", questionId));
+        RecallSet.Choice choice = scope.choice(question, choiceToken)
+                .orElseThrow(() -> new UnsupportedValueException("error.recall.unknownChoice", choiceToken));
+        return new Picked(question, choice);
     }
 
     /**
      * The feedback on {@code picked}, the latest of the answers whose rightness is {@code rights};
      * with the result once all {@code total} questions are answered.
      */
-    private RecallAnswerResponse feedback(Long userId, Problem problem, RecallSet.Question question,
-                                          RecallSet.Choice picked, List<Boolean> rights, int total) {
+    private RecallAnswerResponse feedback(Long userId, Problem problem, ChoiceTokens.Scope scope, Picked picked,
+                                          List<Boolean> rights, int total) {
         RecallResult result = null;
         if (rights.size() == total) {
             int wrong = (int) rights.stream().filter(right -> !right).count();
             result = new RecallResult(total - wrong, total, SuggestedConfidence.forWrongAnswers(wrong),
                     reviewService.previewIntervals(userId, problem.getId()));
         }
-        return new RecallAnswerResponse(picked.right(), question.rightChoice().id(), picked.explanation(), result);
+        RecallSet.Question question = picked.question();
+        return new RecallAnswerResponse(picked.choice().right(), scope.token(question.id(), question.rightChoice().id()),
+                picked.choice().explanation(), result);
     }
 
     private boolean isAdmin(Long userId) {
@@ -217,10 +228,7 @@ public class RecallService {
     @Transactional
     public ReviewStateResponse finish(String slug, Long userId, Long recallId, Confidence confidence) {
         Problem problem = problem(slug);
-        Recall recall = ownedRecall(recallId, userId, problem);
-        if (recall.isFinished()) {
-            throw new InvalidStateException("error.recall.finished", recallId);
-        }
+        Recall recall = unfinishedRecall(recallId, userId, problem);
         if (answerRepository.findByRecallIdOrderByIdAsc(recallId).size() < recall.getQuestionIds().size()) {
             throw new InvalidStateException("error.recall.unanswered", recallId);
         }
@@ -246,6 +254,15 @@ public class RecallService {
         return recallRepository.findById(recallId)
                 .filter(r -> r.getUserId().equals(userId) && r.getProblemId().equals(problem.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("error.recall.notFound", recallId));
+    }
+
+    /** {@link #ownedRecall}, refused once it is finished. */
+    private Recall unfinishedRecall(Long recallId, Long userId, Problem problem) {
+        Recall recall = ownedRecall(recallId, userId, problem);
+        if (recall.isFinished()) {
+            throw new InvalidStateException("error.recall.finished", recallId);
+        }
+        return recall;
     }
 
     /** The user's latest Accepted submission to the problem; an admin previewing may have none. */
