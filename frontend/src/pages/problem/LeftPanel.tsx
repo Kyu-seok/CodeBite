@@ -102,6 +102,8 @@ interface LeftPanelProps {
   isMaximized?: boolean;
   /** The problem has a Walkthrough: the tab shows after Solutions. */
   hasWalkthrough: boolean;
+  /** The problem has a Recall Set: once Solved, the description offers a Recall. */
+  hasRecallSet: boolean;
   /** Where the learner is in the Walkthrough, kept by the page so it survives switching tabs. */
   walkthroughPlace: WalkthroughPlace;
   onRevealWalkthrough: () => void;
@@ -128,6 +130,7 @@ export function LeftPanel({
   onFold,
   onMaximize,
   isMaximized,
+  hasRecallSet,
   hasWalkthrough,
   walkthroughPlace,
   onRevealWalkthrough,
@@ -215,6 +218,7 @@ export function LeftPanel({
               constraints={constraints}
               isAuthenticated={isAuthenticated}
               onOpenSubmission={handleOpenSubmission}
+              canRecall={isAuthenticated && hasRecallSet && submissions.some((s) => s.status === "ACCEPTED")}
             />
           </TabsContent>
 
