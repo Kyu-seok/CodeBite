@@ -13,6 +13,7 @@ import { PanelLeftClose, PanelLeftOpen, Maximize2, Minimize2, Footprints } from 
 import Spinner from '@/components/ui/Spinner';
 import { leftTabs, type LeftTab, type WalkthroughPlace } from './walkthrough/walkthroughTab';
 import { cn } from '@/lib/utils';
+import { useCanRecall } from '@/hooks/useCanRecall';
 
 // The player downloads only when the Walkthrough tab opens.
 const WalkthroughPanel = lazy(() => import('./walkthrough/WalkthroughPanel'));
@@ -104,7 +105,7 @@ interface LeftPanelProps {
   hasWalkthrough: boolean;
   /** The submission the Submissions tab opens on, as the end of a Recall asks; null for the list. */
   openSubmissionId?: number | null;
-  /** The problem has a Recall Set: once Solved, the description offers a Recall. */
+  /** The problem has a Recall Set: the description offers a Recall when the backend says the user can start one. */
   hasRecallSet: boolean;
   /** Where the learner is in the Walkthrough, kept by the page so it survives switching tabs. */
   walkthroughPlace: WalkthroughPlace;
@@ -141,6 +142,8 @@ export function LeftPanel({
 }: LeftPanelProps) {
   const { t } = useTranslation('problem');
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<number | null>(openSubmissionId);
+  // Asked again whenever the submissions list changes: an Accepted one can make a Recall possible.
+  const canRecall = useCanRecall(slug, isAuthenticated && hasRecallSet, submissions.map((s) => `${s.id}:${s.status}`).join(','));
 
   const handleOpenSubmission = (id: number) => {
     setSelectedSubmissionId(id);
@@ -221,7 +224,7 @@ export function LeftPanel({
               constraints={constraints}
               isAuthenticated={isAuthenticated}
               onOpenSubmission={handleOpenSubmission}
-              canRecall={isAuthenticated && hasRecallSet && submissions.some((s) => s.status === "ACCEPTED")}
+              canRecall={canRecall}
             />
           </TabsContent>
 
