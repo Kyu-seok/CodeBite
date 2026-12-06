@@ -225,11 +225,11 @@ export function ReviewHistoryList() {
         >
           {items.map((it) => (
             <li
-              key={`${it.submissionId}-${it.reviewedAt}`}
+              key={`${it.source}-${it.submissionId}-${it.reviewedAt}`}
               className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <DifficultyBadge difficulty={it.difficulty} />
+                <span className="shrink-0"><DifficultyBadge difficulty={it.difficulty} /></span>
                 <Link
                   to={`/problems/${it.problemSlug}`}
                   className="truncate rounded-sm text-sm text-foreground transition-colors hover:text-accent-700 dark:hover:text-accent-400"
@@ -239,9 +239,18 @@ export function ReviewHistoryList() {
               </div>
 
               <div className="flex shrink-0 items-center gap-3">
-                <span className="hidden text-xs capitalize text-muted-foreground sm:block">
-                  {it.language}
-                </span>
+                {it.source === "RECALL" ? (
+                  <span
+                    title={t("history.fromRecallHint")}
+                    className="inline-flex items-center rounded border border-accent-600/40 px-1.5 py-0.5 text-xs font-medium text-accent-700 dark:text-accent-400"
+                  >
+                    {t("history.fromRecall")}
+                  </span>
+                ) : (
+                  <span className="hidden text-xs capitalize text-muted-foreground sm:block">
+                    {it.language}
+                  </span>
+                )}
                 <span className="inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
                   {confidenceLabel(it.confidence)}
                 </span>

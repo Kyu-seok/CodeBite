@@ -4,6 +4,7 @@ import type { Confidence } from "@/types/review";
 import type {
   Localized,
   RecallAnswerFeedback,
+  RecallPreviewAnswer,
   RecallQuestion,
   RecallResult,
   RecallSnippet,
@@ -11,9 +12,13 @@ import type {
 } from "@/types/recall";
 
 export interface RecallSession {
-  recallId: number;
-  /** The Language code code choices are shown in. */
+  /** Null in a preview, whose answers go to the preview endpoint and which ends without a Review. */
+  recallId: number | null;
+  preview: boolean;
+  /** The Language code code choices are shown in: the latest Accepted one until the learner switches. */
   language: string;
+  /** The learner's latest Accepted submission, linked at the end. */
+  acceptedSubmissionId: number | null;
   questions: RecallQuestion[];
   /** The question shown. */
   index: number;
@@ -28,12 +33,21 @@ export interface RecallSession {
 export type RecallView =
   | { phase: "asking"; index: number; question: RecallQuestion }
   | { phase: "feedback"; index: number; question: RecallQuestion; picked: string; feedback: RecallAnswerFeedback }
-  | { phase: "end"; result: RecallResult; confidence: Confidence };
+  | {
+      phase: "end";
+      result: RecallResult;
+      confidence: Confidence;
+      /** The learner's own Accepted code, linked only here, after the last answer. */
+      ownSubmissionId: number | null;
+      preview: boolean;
+    };
 
 export function startSession(start: RecallStart): RecallSession {
   return {
     recallId: start.recallId,
+    preview: start.preview,
     language: start.language,
+    acceptedSubmissionId: start.acceptedSubmissionId,
     questions: start.questions,
     index: 0,
     answers: start.questions.map(() => undefined),
@@ -49,7 +63,13 @@ function lastResult(s: RecallSession): RecallResult | null {
 export function current(s: RecallSession): RecallView {
   const result = lastResult(s);
   if (s.ended && result) {
-    return { phase: "end", result, confidence: s.confidence ?? result.suggested };
+    return {
+      phase: "end",
+      result,
+      confidence: s.confidence ?? result.suggested,
+      ownSubmissionId: s.acceptedSubmissionId,
+      preview: s.preview,
+    };
   }
   const question = s.questions[s.index];
   const answer = s.answers[s.index];
@@ -75,6 +95,36 @@ export function next(s: RecallSession): RecallSession {
 
 export function chooseConfidence(s: RecallSession, confidence: Confidence): RecallSession {
   return s.ended ? { ...s, confidence } : s;
+}
+
+/** The code choices shown in `language` from now on, for the rest of the Recall. */
+export function switchLanguage(s: RecallSession, language: string): RecallSession {
+  return { ...s, language };
+}
+
+/** In the editor's order; a language outside it goes last. */
+const LANGUAGE_ORDER = ["python", "java", "javascript", "cpp"];
+
+/** The languages the Recall's code choices come in, for the switcher; none when no choice is code. */
+export function snippetLanguages(s: RecallSession): string[] {
+  const found = new Set(s.questions.flatMap((q) => q.choices.flatMap((c) => Object.keys(c.code ?? {}))));
+  const rank = (l: string) => (LANGUAGE_ORDER.includes(l) ? LANGUAGE_ORDER.indexOf(l) : LANGUAGE_ORDER.length);
+  return [...found].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/**
+ * A preview's answer to the current question: a preview stores nothing, so it sends the questions
+ * and every earlier answer with it, for the backend to judge this one and, after the last, the result.
+ */
+export function previewAnswer(s: RecallSession, choiceId: string): RecallPreviewAnswer {
+  const earlier = s.questions.flatMap((q, i) => {
+    const a = s.answers[i];
+    return a && i !== s.index ? [{ questionId: q.id, choiceId: a.picked }] : [];
+  });
+  return {
+    questionIds: s.questions.map((q) => q.id),
+    answers: [...earlier, { questionId: s.questions[s.index].id, choiceId }],
+  };
 }
 
 export type ProgressMark = "right" | "wrong" | "current" | "upcoming";

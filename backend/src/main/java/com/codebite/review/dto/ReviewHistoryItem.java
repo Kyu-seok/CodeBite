@@ -7,6 +7,10 @@ import com.codebite.submission.entity.SubmissionStatus;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * One Review in the history list. {@code source} says whether it rated a submission or ended a
+ * Recall; a Review from a Recall has no submission, so the submission fields are null.
+ */
 public record ReviewHistoryItem(
         Long submissionId,
         String problemSlug,
@@ -18,6 +22,7 @@ public record ReviewHistoryItem(
         SubmissionStatus status,
         Confidence confidence,
         Instant reviewedAt,
-        Integer solveTimeSeconds
+        Integer solveTimeSeconds,
+        ReviewSource source
 ) {
 }

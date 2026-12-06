@@ -1,9 +1,9 @@
 import client from "./client";
 import { REVIEW_CHANGED_EVENT } from "./reviews";
-import type { RecallAnswerFeedback, RecallStart } from "../types/recall";
+import type { RecallAnswerFeedback, RecallPreviewAnswer, RecallStart } from "../types/recall";
 import type { Confidence, ReviewState } from "../types/review";
 
-/** Starts a Recall: 409 when the problem isn't Solved, 404 when it has no Recall Set. */
+/** Starts a Recall (a preview for an ADMIN): 409 when the problem isn't Solved, 404 when it has no Recall Set. */
 export function startRecall(slug: string) {
   return client.post<RecallStart>(`/problems/${slug}/recalls`);
 }
@@ -13,6 +13,11 @@ export function answerRecall(slug: string, recallId: number, questionId: string,
     questionId,
     choiceId,
   });
+}
+
+/** An answer in an ADMIN's preview: the same feedback, nothing stored. */
+export function answerRecallPreview(slug: string, answer: RecallPreviewAnswer) {
+  return client.post<RecallAnswerFeedback>(`/problems/${slug}/recalls/preview/answers`, answer);
 }
 
 /** Confirms the Confidence, making the Recall's one Review. */

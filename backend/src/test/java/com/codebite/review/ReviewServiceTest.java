@@ -8,6 +8,7 @@ import com.codebite.problem.entity.Difficulty;
 import com.codebite.problem.entity.Problem;
 import com.codebite.problem.entity.TestCase;
 import com.codebite.problem.repository.ProblemRepository;
+import com.codebite.problem.service.RecallSets;
 import com.codebite.review.dto.RatingHistoryItem;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.entity.Confidence;
@@ -69,7 +70,7 @@ class ReviewServiceTest {
     void setUp() {
         reviewService = new ReviewService(
                 stateRepository, problemRepository, submissionRepository, reviewRepository,
-                Clock.systemUTC());
+                new RecallSets(), Clock.systemUTC());
 
         user = new User();
         user.setId(1L);
@@ -389,7 +390,7 @@ class ReviewServiceTest {
         // 23:30 UTC on 1 January is 08:30 on 2 January in Seoul; the clock carries Seoul's zone.
         ReviewService lateOnNewYearsDayUtc = new ReviewService(
                 stateRepository, problemRepository, submissionRepository, reviewRepository,
-                Clock.fixed(Instant.parse("2026-01-01T23:30:00Z"), ZoneId.of("Asia/Seoul")));
+                new RecallSets(), Clock.fixed(Instant.parse("2026-01-01T23:30:00Z"), ZoneId.of("Asia/Seoul")));
         when(reviewRepository.findDistinctReviewDates(1L))
                 .thenReturn(List.of(LocalDate.of(2025, 12, 30), LocalDate.of(2025, 12, 31)));
 

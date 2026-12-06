@@ -21,6 +21,7 @@ How metrics are scraped and shown locally, and what each metric counts. Open it 
 | `codebite.sse.connections.open` | Gauge | Backend | Result streams (SSE connections) this instance holds open (`SubmissionEmitterRegistry`); per replica, so sum across instances |
 | `codebite.solution.commits` | Counter | Backend | Solution Commits by final outcome after retries (tag: `outcome` = `committed`, `failed`, or `broken` when the installation or repository is gone, which is never retried). An Import counts each commit in its batch |
 | `codebite.tutorial.milestones` | Counter | Backend | Tutorial milestones reached, each reported once per run of the Tutorial by the browser (tag: `milestone` = `started`, `ran`, `submitted`, `accepted`, `skipped`); anonymous |
+| `codebite.recall.answers` | Counter | Backend | Recall answers as each is stored (`RecallService`), to find Recall Questions almost everyone gets right or wrong (tags: `problem` = Slug, `question` = Recall Question id, `outcome` = `right` or `wrong`); never by user, and an admin preview counts nothing |
 
 ## Built-in Metrics (via Actuator)
 - `http_server_requests_seconds` — HTTP request rate, latency, status codes per endpoint

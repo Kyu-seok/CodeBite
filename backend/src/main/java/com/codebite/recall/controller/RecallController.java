@@ -4,11 +4,13 @@ import com.codebite.auth.jwt.JwtUserPrincipal;
 import com.codebite.recall.dto.FinishRecallRequest;
 import com.codebite.recall.dto.RecallAnswerRequest;
 import com.codebite.recall.dto.RecallAnswerResponse;
+import com.codebite.recall.dto.RecallPreviewAnswerRequest;
 import com.codebite.recall.dto.RecallResponse;
 import com.codebite.recall.service.RecallService;
 import com.codebite.review.dto.ReviewStateResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,7 +18,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Recalls on a problem, under its Slug (or a Former Slug): start, answer, finish. JWT required. */
+/**
+ * Recalls on a problem, under its Slug (or a Former Slug): start, answer, finish, and an ADMIN's
+ * preview answers. JWT required.
+ */
 @RestController
 @RequestMapping("/api/problems/{slug}/recalls")
 public class RecallController {
@@ -42,6 +47,16 @@ public class RecallController {
             @AuthenticationPrincipal JwtUserPrincipal principal) {
         return ResponseEntity.ok(recallService.answer(
                 slug, principal.id(), recallId, request.questionId(), request.choiceId()));
+    }
+
+    /** An answer in an ADMIN's preview (a started Recall with {@code preview} set): feedback only, nothing stored. */
+    @PostMapping("/preview/answers")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<RecallAnswerResponse> previewAnswer(
+            @PathVariable String slug,
+            @Valid @RequestBody RecallPreviewAnswerRequest request,
+            @AuthenticationPrincipal JwtUserPrincipal principal) {
+        return ResponseEntity.ok(recallService.previewAnswer(slug, principal.id(), request));
     }
 
     /** Confirms the Confidence, making the Recall's one Review; returns the problem's new Review Schedule snapshot. */

@@ -477,6 +477,11 @@
     "noSet": "This problem has no Recall questions yet.",
     "failed": "Couldn't start the Recall.",
     "retry": "Try again",
-    "back": "Back to the problem"
+    "back": "Back to the problem",
+    "backToDue": "Back to Due reviews",
+    "language": "Code in",
+    "preview": "Preview: you see what a learner sees, but nothing is stored and no Review is made.",
+    "previewEnd": "A preview makes no Review.",
+    "ownCode": "See your Accepted code"
   }
 }

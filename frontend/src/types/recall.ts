@@ -25,10 +25,21 @@ export interface RecallQuestion {
 
 /** POST /problems/{slug}/recalls */
 export interface RecallStart {
-  recallId: number;
+  /** Null in a preview. */
+  recallId: number | null;
   /** The Language code of the user's latest Accepted submission to the problem. */
   language: string;
   questions: RecallQuestion[];
+  /** An ADMIN's Recall: the same questions and feedback, nothing stored, no Review. */
+  preview: boolean;
+  /** The user's latest Accepted submission, linked only after the last answer; null when none. */
+  acceptedSubmissionId: number | null;
+}
+
+/** POST /problems/{slug}/recalls/preview/answers: the preview's questions and every answer so far, the new one last. */
+export interface RecallPreviewAnswer {
+  questionIds: string[];
+  answers: { questionId: string; choiceId: string }[];
 }
 
 export interface RecallResult {
