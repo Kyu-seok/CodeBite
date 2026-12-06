@@ -4,10 +4,11 @@ Several sessions often run here at once, on one machine and one main checkout. O
 
 ## Worktrees
 - Leave the main checkout on `master` and do all branch work in your own worktree: a `git switch` or commit in the shared checkout moves every other session's files.
-- `git worktree add <scratchpad>/wt -b <branch> origin/master`, then `(cd <scratchpad>/wt/frontend && npm ci)` before any frontend check: a worktree has no `node_modules`, and the main checkout's may be stale.
+- Enter it with the EnterWorktree tool (`name: <slug>`): it makes `.claude/worktrees/<slug>` on branch `worktree-<slug>` from `origin/master` and moves the session there, so every command and `/ship` see the branch. `git branch -m worktree-<slug> <branch>` names it. From then on git runs only plain commands on the worktree: one aimed at the main checkout (`git -C`) or built from pipes and redirects is refused. A worktree made with `git worktree add` outside the session leaves the session in the main checkout, where `/ship` reports the work as uncommitted.
+- `(cd frontend && npm ci)` before any frontend check: a worktree has no `node_modules`, and the main checkout's may be stale.
 
 ## What trails `origin/master`
-- The CLAUDE.md a session starts with is the main checkout's, which can trail `origin/master`: so can a skill loaded at session start. A SessionStart hook (`.claude/hooks/sync-main-checkout.sh`) fast-forwards a clean main checkout on `master` and prints one `main checkout:` line when it moved it or couldn't (it is silent when origin can't be reached). After `git worktree add`, run `git -C <worktree> diff $(git rev-parse HEAD) -- CLAUDE.md .claude/skills` from the main checkout and read what landed since, such as a newer script you would otherwise work around or a step of the skill you are following.
+- The CLAUDE.md a session starts with is the main checkout's, which can trail `origin/master`: so can a skill loaded at session start. A SessionStart hook (`.claude/hooks/sync-main-checkout.sh`) fast-forwards a clean main checkout on `master` and prints one `main checkout:` line when it moved it or couldn't (it is silent when origin can't be reached). Once in the worktree, run `git diff master -- CLAUDE.md .claude/skills` (`master` is the main checkout's branch, the one the session's text came from) and read what landed since, such as a newer script you would otherwise work around or a step of the skill you are following.
 - Read and edit source only under the worktree path: the main checkout trails `origin/master` the same way, so a patch written from its text misses.
 
 ## Gradle and memory
