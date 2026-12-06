@@ -43,4 +43,32 @@ run_hook; got=$?
 check "with node_modules: exits 0" test "$got" -eq 0
 check "with node_modules: lint then tests" test "$(cat "$tmp/npm.log" 2>/dev/null)" = "$(printf 'npm run -s lint -- --max-warnings 0\nnpm test -s')"
 
+# A changed Recall Set file runs scripts/check-recall-set.py on its slug: a broken set (exit 1) fails
+# the commit, one it can't judge (exit 2: a toolchain or database missing) is a note, not a failure.
+cat > "$repo/scripts/check-recall-set.py" <<PY
+import os, sys
+open("$tmp/recall.log", "a").write(" ".join(sys.argv[1:]) + "\n")
+sys.exit(int(os.environ.get("FAKE_RECALL_EXIT", "0")))
+PY
+run_recall_hook() { # $1 the fake check's exit, then the paths the hook is run over
+  local code=$1; shift
+  rm -f "$tmp/recall.log"
+  (cd "$repo" && CODEBITE_SKIP_TESTS=1 FAKE_RECALL_EXIT=$code CODEBITE_HOOK_PATHS="$(printf '%s\n' "$@")" \
+    .githooks/pre-commit >"$tmp/out" 2>"$tmp/err")
+}
+
+run_recall_hook 0 common/src/main/resources/recall-sets/two-sum.json docs/x.md common/src/main/resources/recall-sets/valid-anagram.json; got=$?
+check "recall sets: a passing check exits 0" test "$got" -eq 0
+check "recall sets: checks each changed set by slug" test "$(cat "$tmp/recall.log" 2>/dev/null)" = "$(printf 'two-sum\nvalid-anagram')"
+
+run_recall_hook 1 common/src/main/resources/recall-sets/two-sum.json; got=$?
+check "recall sets: a broken set fails the commit" test "$got" -ne 0
+
+run_recall_hook 2 common/src/main/resources/recall-sets/two-sum.json; got=$?
+check "recall sets: a set not judged exits 0" test "$got" -eq 0
+check "recall sets: a set not judged leaves a note" grep -q 'two-sum.*NOT JUDGED' "$tmp/out" "$tmp/err"
+
+run_recall_hook 0 docs/x.md; got=$?
+check "recall sets: no set changed, no check" test ! -e "$tmp/recall.log"
+
 (( fails == 0 ))
