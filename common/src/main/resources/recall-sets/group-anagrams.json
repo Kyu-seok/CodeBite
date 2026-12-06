@@ -1,0 +1,666 @@
+{
+  "questions": [
+    {
+      "id": "one-pass-grouping",
+      "kind": "approach",
+      "prompt": {
+        "en": "There can be 8,000 strings, so comparing every pair of them is too slow. Which approach puts every string in its group in a single pass over `strs`?",
+        "ko": "문자열이 최대 8,000개라 모든 짝을 비교하면 너무 느립니다. `strs`를 한 번만 훑으면서 모든 문자열을 제 그룹에 넣는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "Keep a hash map from each string's letters in sorted order to the list of strings with that key",
+            "ko": "각 문자열의 글자를 정렬한 것을 키로, 그 키를 가진 문자열들의 리스트를 값으로 하는 해시 맵을 둔다"
+          },
+          "explanation": {
+            "en": "Anagrams have the same letters in sorted order and other strings don't, so one lookup per string finds its group.",
+            "ko": "애너그램끼리는 글자를 정렬한 결과가 같고 다른 문자열과는 다르므로, 문자열마다 한 번 조회하면 그룹을 찾습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "Sort `strs` alphabetically, then group neighbouring strings that are anagrams",
+            "ko": "`strs`를 사전순으로 정렬한 뒤, 이웃한 문자열끼리 애너그램이면 묶는다"
+          },
+          "explanation": {
+            "en": "Alphabetical order doesn't bring anagrams together: `lump` and `plum` end up far apart, with other strings between them.",
+            "ko": "사전순으로는 애너그램이 모이지 않습니다. `lump`와 `plum`은 사이에 다른 문자열을 두고 멀리 떨어집니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "Check every pair of strings and merge the pairs that are anagrams",
+            "ko": "모든 문자열 짝을 확인해 애너그램인 짝끼리 합친다"
+          },
+          "explanation": {
+            "en": "That is about 32 million pairs for 8,000 strings, each check reading up to 100 letters: not a single pass.",
+            "ko": "문자열 8,000개면 약 3,200만 개의 짝이고 확인마다 최대 100글자를 읽으니, 한 번 훑는 방법이 아닙니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "Keep a hash map keyed by the sum of each string's letter codes",
+            "ko": "각 문자열의 글자 코드 합을 키로 하는 해시 맵을 둔다"
+          },
+          "explanation": {
+            "en": "It is one pass, but strings that aren't anagrams can share a sum: `ad` and `bc` both add up to 197.",
+            "ko": "한 번 훑는 방법이긴 하지만, 애너그램이 아닌 문자열도 합이 같을 수 있습니다. `ad`와 `bc`는 둘 다 197입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "key-without-sorting",
+      "kind": "approach",
+      "prompt": {
+        "en": "Sorting each string's letters costs O(k log k) for a string of length k. Which key, built by reading each string's letters once in O(k), is the same for two strings exactly when they are anagrams?",
+        "ko": "길이 k인 문자열의 글자를 정렬하면 O(k log k)가 듭니다. 각 문자열의 글자를 한 번만 읽어 O(k)에 만들면서, 두 문자열이 애너그램일 때에만 같아지는 키는 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "The count of each of the 26 letters",
+            "ko": "26개 글자 각각의 개수"
+          },
+          "explanation": {
+            "en": "Two strings are anagrams exactly when every letter appears the same number of times, and counting reads each letter once.",
+            "ko": "모든 글자가 같은 횟수만큼 나올 때가 바로 애너그램이고, 개수를 세는 데는 글자를 한 번씩만 읽으면 됩니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "The set of letters the string uses",
+            "ko": "문자열에 쓰인 글자의 집합"
+          },
+          "explanation": {
+            "en": "It ignores how often each letter appears: `aab` and `abb` use the same letters but aren't anagrams.",
+            "ko": "글자가 몇 번 나오는지를 무시합니다. `aab`와 `abb`는 쓰인 글자가 같지만 애너그램이 아닙니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "The sum of the string's letter codes",
+            "ko": "문자열의 글자 코드 합"
+          },
+          "explanation": {
+            "en": "Different letters can add up to the same sum: `ad` and `bc` both make 197.",
+            "ko": "서로 다른 글자도 합이 같을 수 있습니다. `ad`와 `bc`는 둘 다 197입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "The string's length together with its first letter",
+            "ko": "문자열의 길이와 첫 글자"
+          },
+          "explanation": {
+            "en": "Anagrams can start with different letters, like `abc` and `bca`, and strings that aren't anagrams can share both, like `ab` and `ac`.",
+            "ko": "`abc`와 `bca`처럼 애너그램이어도 첫 글자가 다를 수 있고, `ab`와 `ac`처럼 애너그램이 아니어도 둘 다 같을 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "group-key",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the hash map version, which key should each string be filed under?",
+        "ko": "해시 맵 풀이에서 각 문자열은 어떤 키 아래에 넣어야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = \"\".join(sorted(word))\n            if key in groups:\n                groups[key].append(word)\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            char[] letters = word.toCharArray();\n            Arrays.sort(letters);\n            String key = new String(letters);\n            if (groups.containsKey(key)) {\n                groups.get(key).add(word);\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                4,
+                8
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = [...word].sort().join(\"\");\n            if (groups.has(key)) {\n                groups.get(key).push(word);\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = word;\n            sort(key.begin(), key.end());\n            if (groups.count(key)) {\n                groups[key].push_back(word);\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Anagrams sort to the same letters and no other string does, so the key matches exactly one group.",
+            "ko": "애너그램끼리는 정렬하면 같은 글자가 되고 다른 문자열은 그렇지 않으므로, 키가 정확히 한 그룹에 대응합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = word\n            if key in groups:\n                groups[key].append(word)\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            String key = word;\n            if (groups.containsKey(key)) {\n                groups.get(key).add(word);\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = word;\n            if (groups.has(key)) {\n                groups.get(key).push(word);\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = word;\n            if (groups.count(key)) {\n                groups[key].push_back(word);\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                5,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Without sorting, `plum` and `lump` get different keys, so each anagram ends up alone in its own group.",
+            "ko": "정렬하지 않으면 `plum`과 `lump`의 키가 달라, 애너그램이 각자 다른 그룹에 혼자 남습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = str(len(word))\n            if key in groups:\n                groups[key].append(word)\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            String key = String.valueOf(word.length());\n            if (groups.containsKey(key)) {\n                groups.get(key).add(word);\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = String(word.length);\n            if (groups.has(key)) {\n                groups.get(key).push(word);\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                4,
+                6
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = to_string(word.size());\n            if (groups.count(key)) {\n                groups[key].push_back(word);\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                5,
+                7
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Anagrams do have equal lengths, but so do strings that aren't: `abc`, `def` and `ghi` would land in one group.",
+            "ko": "애너그램은 길이가 같지만, 애너그램이 아닌 문자열도 길이가 같을 수 있어 `abc`, `def`, `ghi`가 한 그룹이 됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "existing-key",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the hash map version keyed by sorted letters, what should the loop do when the current string's key is already in the map?",
+        "ko": "정렬한 글자를 키로 쓰는 해시 맵 풀이에서, 현재 문자열의 키가 이미 맵에 있으면 반복문은 무엇을 해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = \"\".join(sorted(word))\n            if key in groups:\n                groups[key].append(word)\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            char[] letters = word.toCharArray();\n            Arrays.sort(letters);\n            String key = new String(letters);\n            if (groups.containsKey(key)) {\n                groups.get(key).add(word);\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = [...word].sort().join(\"\");\n            if (groups.has(key)) {\n                groups.get(key).push(word);\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = word;\n            sort(key.begin(), key.end());\n            if (groups.count(key)) {\n                groups[key].push_back(word);\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "The string joins the group already there, so every anagram seen so far stays in it.",
+            "ko": "문자열이 이미 있는 그룹에 합류하므로, 지금까지 본 애너그램이 모두 그 그룹에 남습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = \"\".join(sorted(word))\n            if key in groups:\n                groups[key] = [word]\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            char[] letters = word.toCharArray();\n            Arrays.sort(letters);\n            String key = new String(letters);\n            if (groups.containsKey(key)) {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = [...word].sort().join(\"\");\n            if (groups.has(key)) {\n                groups.set(key, [word]);\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = word;\n            sort(key.begin(), key.end());\n            if (groups.count(key)) {\n                groups[key] = {word};\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Starting a new list throws away the anagrams already grouped: for `abc`, `bca`, `cab` only `cab` is left.",
+            "ko": "새 리스트로 바꾸면 이미 묶인 애너그램이 버려집니다. `abc`, `bca`, `cab`에서는 `cab`만 남습니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            key = \"\".join(sorted(word))\n            if key in groups:\n                continue\n            else:\n                groups[key] = [word]\n        return list(groups.values())\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            char[] letters = word.toCharArray();\n            Arrays.sort(letters);\n            String key = new String(letters);\n            if (groups.containsKey(key)) {\n                continue;\n            } else {\n                groups.put(key, new ArrayList<>(List.of(word)));\n            }\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                8,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const key = [...word].sort().join(\"\");\n            if (groups.has(key)) {\n                continue;\n            } else {\n                groups.set(key, [word]);\n            }\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                6,
+                8
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string key = word;\n            sort(key.begin(), key.end());\n            if (groups.count(key)) {\n                continue;\n            } else {\n                groups[key] = {word};\n            }\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Skipping the string keeps only the first anagram of each group: for `abc`, `bca`, `cab` only `abc` is returned.",
+            "ko": "문자열을 건너뛰면 그룹마다 첫 애너그램만 남습니다. `abc`, `bca`, `cab`에서는 `abc`만 반환됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fresh-counts",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the version keyed by the 26 letter counts, where should the count array be made and the key taken from it?",
+        "ko": "26개 글자의 개수를 키로 쓰는 풀이에서, 개수 배열은 어디서 만들고 키는 언제 꺼내야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            counts = [0] * 26\n            for letter in word:\n                counts[ord(letter) - ord(\"a\")] += 1\n            key = tuple(counts)\n            groups.setdefault(key, []).append(word)\n        return list(groups.values())\n",
+              "lines": [
+                2,
+                9
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            int[] counts = new int[26];\n            for (char letter : word.toCharArray()) {\n                counts[letter - 'a']++;\n            }\n            String key = Arrays.toString(counts);\n            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word);\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                2,
+                10
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const counts = new Array(26).fill(0);\n            for (const letter of word) {\n                counts[letter.charCodeAt(0) - 97]++;\n            }\n            const key = counts.join(\",\");\n            if (!groups.has(key)) groups.set(key, []);\n            groups.get(key).push(word);\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                2,
+                10
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string counts(26, '\\0');\n            for (char letter : word) {\n                counts[letter - 'a']++;\n            }\n            string key = counts;\n            groups[key].push_back(word);\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                3,
+                11
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Each string starts from all zeros and its key is taken after all its letters are counted, so the key describes that string alone.",
+            "ko": "문자열마다 모두 0에서 시작하고 글자를 다 센 뒤에 키를 꺼내므로, 키가 그 문자열만을 나타냅니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        counts = [0] * 26\n        for word in strs:\n            for letter in word:\n                counts[ord(letter) - ord(\"a\")] += 1\n            key = tuple(counts)\n            groups.setdefault(key, []).append(word)\n        return list(groups.values())\n",
+              "lines": [
+                3,
+                7
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        int[] counts = new int[26];\n        for (String word : strs) {\n            for (char letter : word.toCharArray()) {\n                counts[letter - 'a']++;\n            }\n            String key = Arrays.toString(counts);\n            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word);\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                3,
+                7
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        const counts = new Array(26).fill(0);\n        for (const word of strs) {\n            for (const letter of word) {\n                counts[letter.charCodeAt(0) - 97]++;\n            }\n            const key = counts.join(\",\");\n            if (!groups.has(key)) groups.set(key, []);\n            groups.get(key).push(word);\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                3,
+                7
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        string counts(26, '\\0');\n        for (const string& word : strs) {\n            for (char letter : word) {\n                counts[letter - 'a']++;\n            }\n            string key = counts;\n            groups[key].push_back(word);\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                4,
+                8
+              ]
+            }
+          },
+          "explanation": {
+            "en": "One array made before the loop keeps adding up every string's letters, so `bca` gets the counts of `abc` and `bca` together and misses its group.",
+            "ko": "반복문 앞에서 한 번 만든 배열에 모든 문자열의 글자가 계속 쌓여, `bca`는 `abc`와 `bca`를 합친 개수를 키로 받아 제 그룹을 놓칩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        groups = {}\n        for word in strs:\n            counts = [0] * 26\n            key = tuple(counts)\n            for letter in word:\n                counts[ord(letter) - ord(\"a\")] += 1\n            groups.setdefault(key, []).append(word)\n        return list(groups.values())\n",
+              "lines": [
+                5,
+                10
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String word : strs) {\n            int[] counts = new int[26];\n            String key = Arrays.toString(counts);\n            for (char letter : word.toCharArray()) {\n                counts[letter - 'a']++;\n            }\n            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word);\n        }\n        return new ArrayList<>(groups.values());\n    }\n}\n",
+              "lines": [
+                5,
+                11
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    groupAnagrams(strs) {\n        const groups = new Map();\n        for (const word of strs) {\n            const counts = new Array(26).fill(0);\n            const key = counts.join(\",\");\n            for (const letter of word) {\n                counts[letter.charCodeAt(0) - 97]++;\n            }\n            if (!groups.has(key)) groups.set(key, []);\n            groups.get(key).push(word);\n        }\n        return [...groups.values()];\n    }\n}\n",
+              "lines": [
+                5,
+                11
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> groups;\n        for (const string& word : strs) {\n            string counts(26, '\\0');\n            string key = counts;\n            for (char letter : word) {\n                counts[letter - 'a']++;\n            }\n            groups[key].push_back(word);\n        }\n        vector<vector<string>> result;\n        for (auto& entry : groups) result.push_back(entry.second);\n        return result;\n    }\n};\n",
+              "lines": [
+                6,
+                12
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Taking the key before counting gives every string the all-zero key, so every string lands in one group.",
+            "ko": "개수를 세기 전에 키를 꺼내면 모든 문자열이 0으로만 된 키를 받아, 전부 한 그룹에 들어갑니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "singles-dropped",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version builds the groups correctly but returns only the groups holding two or more strings. Which input breaks it?",
+        "ko": "그룹은 제대로 만들지만, 문자열이 두 개 이상인 그룹만 반환하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`strs = [\"ab\",\"ba\",\"c\"]`",
+            "ko": "`strs = [\"ab\",\"ba\",\"c\"]`"
+          },
+          "explanation": {
+            "en": "`c` has no anagram, so its group of one is dropped, though every string must appear in some group.",
+            "ko": "`c`는 애너그램이 없어 혼자인 그룹이 빠지지만, 모든 문자열은 어느 그룹에든 들어가야 합니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"abc\",\"bca\",\"cab\"]`",
+            "ko": "`strs = [\"abc\",\"bca\",\"cab\"]`"
+          },
+          "explanation": {
+            "en": "All three are in one group of three, which the version returns.",
+            "ko": "셋이 모두 세 개짜리 한 그룹이라 이 풀이도 반환합니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"ab\",\"ba\",\"cd\",\"dc\"]`",
+            "ko": "`strs = [\"ab\",\"ba\",\"cd\",\"dc\"]`"
+          },
+          "explanation": {
+            "en": "Both groups hold two strings, so neither is dropped.",
+            "ko": "두 그룹 모두 문자열이 둘이라 빠지는 그룹이 없습니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"aaa\",\"aaa\"]`",
+            "ko": "`strs = [\"aaa\",\"aaa\"]`"
+          },
+          "explanation": {
+            "en": "The two equal strings form one group of two, which the version returns.",
+            "ko": "같은 문자열 둘이 두 개짜리 한 그룹이 되어 이 풀이도 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-string-skipped",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version skips every empty string, reasoning that a string with no letters has no anagram to group with. Which input breaks it?",
+        "ko": "글자가 없는 문자열은 묶을 애너그램이 없다고 보고 빈 문자열을 모두 건너뛰는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "`strs = [\"\",\"\"]`",
+            "ko": "`strs = [\"\",\"\"]`"
+          },
+          "explanation": {
+            "en": "The two empty strings are anagrams of each other and must come back as one group, `[\"\",\"\"]`; the version returns no group at all.",
+            "ko": "빈 문자열 둘은 서로 애너그램이라 한 그룹 `[\"\",\"\"]`으로 돌아와야 하는데, 이 풀이는 그룹을 하나도 반환하지 않습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"a\"]`",
+            "ko": "`strs = [\"a\"]`"
+          },
+          "explanation": {
+            "en": "`a` isn't empty, so it is grouped on its own as it should be.",
+            "ko": "`a`는 빈 문자열이 아니라 제대로 혼자 한 그룹이 됩니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"ab\",\"ba\"]`",
+            "ko": "`strs = [\"ab\",\"ba\"]`"
+          },
+          "explanation": {
+            "en": "Neither string is empty, so both land in one group as they should.",
+            "ko": "둘 다 빈 문자열이 아니라 제대로 한 그룹에 들어갑니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "`strs = [\"aaa\",\"aaa\",\"aaa\"]`",
+            "ko": "`strs = [\"aaa\",\"aaa\",\"aaa\"]`"
+          },
+          "explanation": {
+            "en": "Repeated strings aren't empty, so all three are grouped together as they should be.",
+            "ko": "반복된 문자열이지만 빈 문자열이 아니라 셋이 제대로 함께 묶입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorted-key-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the hash map version keyed by sorted letters, for `n` strings of length at most `k`?",
+        "ko": "길이가 최대 `k`인 문자열 `n`개에 대해, 정렬한 글자를 키로 쓰는 해시 맵 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "a",
+          "right": true,
+          "text": {
+            "en": "O(n · k log k) time, O(n · k) extra memory",
+            "ko": "시간 O(n · k log k), 추가 메모리 O(n · k)"
+          },
+          "explanation": {
+            "en": "Each of the n strings is sorted in O(k log k), and the map holds a key of up to k letters and the string itself for every string.",
+            "ko": "n개의 문자열을 각각 O(k log k)에 정렬하고, 맵은 문자열마다 최대 k글자의 키와 문자열 자체를 담습니다."
+          }
+        },
+        {
+          "id": "b",
+          "right": false,
+          "text": {
+            "en": "O(n · k) time, O(n · k) extra memory",
+            "ko": "시간 O(n · k), 추가 메모리 O(n · k)"
+          },
+          "explanation": {
+            "en": "That is the version keyed by 26 letter counts; sorting each string's letters costs O(k log k), not O(k).",
+            "ko": "그건 26개 글자 개수를 키로 쓰는 풀이입니다. 각 문자열의 글자를 정렬하는 데는 O(k)가 아니라 O(k log k)가 듭니다."
+          }
+        },
+        {
+          "id": "c",
+          "right": false,
+          "text": {
+            "en": "O(n · k log k) time, O(1) extra memory",
+            "ko": "시간 O(n · k log k), 추가 메모리 O(1)"
+          },
+          "explanation": {
+            "en": "The time is right, but the map keeps a key and a list entry for every string: O(n · k) memory.",
+            "ko": "시간은 맞지만, 맵이 문자열마다 키와 리스트 항목을 담아 메모리가 O(n · k)입니다."
+          }
+        },
+        {
+          "id": "d",
+          "right": false,
+          "text": {
+            "en": "O(n² · k) time, O(n · k) extra memory",
+            "ko": "시간 O(n² · k), 추가 메모리 O(n · k)"
+          },
+          "explanation": {
+            "en": "That is comparing every pair of strings; the map looks each string's group up once.",
+            "ko": "그건 모든 문자열 짝을 비교하는 경우입니다. 맵은 문자열마다 그룹을 한 번만 조회합니다."
+          }
+        }
+      ]
+    }
+  ]
+}
