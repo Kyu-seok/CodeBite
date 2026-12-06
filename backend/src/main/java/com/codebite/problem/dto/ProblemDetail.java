@@ -11,6 +11,7 @@ import java.util.Map;
  * {@code tags}: the problem's topics, as the list shows them, so the page can place it in the roadmap.
  * {@code hasWalkthrough}: {@code GET /api/problems/{slug}/walkthrough} has one, so the page shows its
  * Walkthrough tab without a request that 404s.
+ * {@code hasRecallSet}: the problem has a Recall Set (ADR 0016), so the page can offer a Recall.
  */
 public record ProblemDetail(
         Long id,
@@ -27,6 +28,7 @@ public record ProblemDetail(
         Instant updatedAt,
         boolean tutorial,
         List<TagDto> tags,
-        boolean hasWalkthrough
+        boolean hasWalkthrough,
+        boolean hasRecallSet
 ) {
 }
