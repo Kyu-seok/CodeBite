@@ -11,7 +11,7 @@
  */
 class Solution {
 public:
-    int maxSkillDepth(TreeNode* root) {
+    int maxDepth(TreeNode* root) {
         // Write your solution here
     }
 };

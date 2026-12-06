@@ -10,7 +10,7 @@
  * }
  */
 class Solution {
-    public int maxSkillDepth(TreeNode root) {
+    public int maxDepth(TreeNode root) {
         // Write your solution here
     }
 }
