@@ -8,6 +8,7 @@ import com.codebite.problem.entity.Problem;
 import com.codebite.problem.repository.ProblemRepository;
 import com.codebite.problem.repository.TestCaseRepository;
 import com.codebite.problem.service.ProblemDtos;
+import com.codebite.problem.service.RecallSets;
 import com.codebite.problem.service.Walkthroughs;
 import com.codebite.problem.dto.ProblemListItem;
 import com.codebite.problem.repository.ProblemTranslationRepository;
@@ -50,7 +51,7 @@ class ProblemCatalogueTest {
     @BeforeEach
     void setUp() {
         problemService = new ProblemCatalogue(problemRepository, translationRepository, testCaseRepository,
-                problemPopularity, userProgress, new ProblemDtos(new ProblemAssets("classpath:problem-assets/"), new Walkthroughs("classpath:walkthrough-fixtures/none/")),
+                problemPopularity, userProgress, new ProblemDtos(new ProblemAssets("classpath:problem-assets/"), new Walkthroughs("classpath:walkthrough-fixtures/none/"), new RecallSets("classpath:recall-set-fixtures/none/")),
                 new Walkthroughs("classpath:walkthrough-fixtures/none/"));
     }
 
