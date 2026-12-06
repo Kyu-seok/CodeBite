@@ -61,6 +61,7 @@ out=$(STUB_VERSION=999999 STUB_OUT='[{"input":"1","expected_output":"2"}]' run s
 grep -q "json_agg" "$tmp/sql" || fail "--json should aggregate the cases into one JSON list"
 grep -q "'expected_output'" "$tmp/sql" || fail "--json should name expected_output as judge-local.sh --cases reads it"
 grep -q "order_index" "$tmp/sql" || fail "--json should keep order_index order"
+grep -q "'sample', tc.is_sample" "$tmp/sql" || fail "--json should say which cases are samples"
 if STUB_VERSION=999999 STUB_OUT='' run some-slug --json >/dev/null 2>"$tmp/err"; then
   fail "--json for an unknown slug should fail"
 fi

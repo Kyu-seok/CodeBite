@@ -8,7 +8,9 @@ written in, against the problem's Test Cases, through scripts/judge-local.sh --c
 The set is common/src/main/resources/recall-sets/<slug>.json. The right choice must be Accepted on
 every case; each wrong choice must fail on a Test Case (a wrong answer, runtime error or time limit:
 one that doesn't compile proves nothing). Text choices aren't judged. Prints one line per code choice
-and Language, then one line per broken rule naming the question, choice and Language.
+and Language, then one line per broken rule naming the question, choice and Language. A failure on a
+sample case shows its expected and actual output; one on a hidden case (any case whose "sample" isn't
+true) only its index, so the output can go into a PR body as it is.
 
 The Test Cases come from scripts/problem-text.sh --json, which refuses a database missing this
 checkout's migrations (CODEBITE_ALLOW_STALE=1 reads it anyway) or one that doesn't answer.
@@ -50,6 +52,14 @@ def judge(slug, cases, work, question, choice, language, source):
     return done.returncode, outcome
 
 
+def hiding_hidden(outcome, cases):
+    """outcome with a hidden case's expected and actual output cut, leaving its index."""
+    failed = re.match(r"(.* on test case (\d+)):", outcome)
+    if failed and not cases[int(failed.group(2)) - 1].get("sample"):
+        return failed.group(1)
+    return outcome
+
+
 def broken_rule(right, code, outcome):
     """Why the choice breaks the set's claim, or None."""
     if code == 2:
@@ -66,7 +76,7 @@ def broken_rule(right, code, outcome):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("slug")
-    ap.add_argument("--cases", type=Path, help="a list of {input, expected_output} instead of the database's")
+    ap.add_argument("--cases", type=Path, help="a list of {input, expected_output, sample} instead of the database's; a case without sample: true counts as hidden")
     args = ap.parse_args()
 
     set_file = ROOT / "common/src/main/resources/recall-sets" / f"{args.slug}.json"
@@ -78,6 +88,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="check-recall-set-") as tmp:
         work = Path(tmp)
         cases = test_cases(args.slug, args.cases, work)
+        listed = json.loads(Path(cases).read_text())
         runs = [(q["id"], c["id"], c["right"], language, snippet["source"])
                 for q in recall["questions"] for c in q["choices"]
                 for language, snippet in c.get("code", {}).items()]
@@ -86,6 +97,7 @@ def main():
             results = pool.map(lambda r: judge(args.slug, cases, work, r[0], r[1], r[3], r[4]), runs)
             broken, missing = [], False
             for (question, choice, right, language, _), (code, outcome) in zip(runs, results):
+                outcome = hiding_hidden(outcome, listed)
                 why = broken_rule(right, code, outcome)
                 missing |= code == 2
                 verdict = "NOT JUDGED" if code == 2 else "BROKEN" if why else "ok"

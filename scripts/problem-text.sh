@@ -4,7 +4,7 @@
 #
 #   scripts/problem-text.sh <slug>         # a Former Slug works too
 #   scripts/problem-text.sh <slug> --all   # every Test Case, hidden ones too, by order_index
-#   scripts/problem-text.sh <slug> --json  # every Test Case as [{input, expected_output}], by order_index:
+#   scripts/problem-text.sh <slug> --json  # every Test Case as [{input, expected_output, sample}], by order_index:
 #                                          # judge-local.sh --cases reads it, and so can a check of your own
 #   CODEBITE_DB=<database> scripts/problem-text.sh <slug>   # a database other than codebite,
 #                                          # such as the one dev-branch-servers.sh prints
@@ -38,7 +38,7 @@ psql() { db_psql "$database" "$@"; }
 
 if $json; then
   out=$(psql -tA -v slug="$slug" <<'SQL'
-SELECT json_agg(json_build_object('input', tc.input, 'expected_output', tc.expected_output)
+SELECT json_agg(json_build_object('input', tc.input, 'expected_output', tc.expected_output, 'sample', tc.is_sample)
                 ORDER BY tc.order_index, tc.id)
 FROM test_cases tc
 WHERE tc.problem_id IN (SELECT id FROM problems WHERE slug = :'slug'
