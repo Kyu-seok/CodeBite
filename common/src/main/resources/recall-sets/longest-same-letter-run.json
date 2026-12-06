@@ -138,8 +138,8 @@
             }
           },
           "explanation": {
-            "en": "With >= the window also shrinks when exactly k letters need replacing, which is allowed; for \"AAAA\" with k = 0 it shrinks every window to nothing and returns 0.",
-            "ko": ">=를 쓰면 바꿔야 할 글자가 정확히 k개라 허용되는 경우에도 창을 줄입니다. k = 0인 \"AAAA\"에서는 모든 창이 비어 버려 0을 반환합니다."
+            "en": "With >= the window also shrinks when exactly k letters need replacing, which is allowed; for \"DDDD\" with k = 0 it shrinks every window to nothing and returns 0.",
+            "ko": ">=를 쓰면 바꿔야 할 글자가 정확히 k개라 허용되는 경우에도 창을 줄입니다. k = 0인 \"DDDD\"에서는 모든 창이 비어 버려 0을 반환합니다."
           }
         },
         {
@@ -176,8 +176,8 @@
             }
           },
           "explanation": {
-            "en": "end - start is one less than the window's length, so the window keeps one letter too many to replace; for \"ABCDE\" with k = 2 it returns 4 instead of 3.",
-            "ko": "end - start는 창의 길이보다 1 작아서 바꿔야 할 글자가 하나 더 많은 창도 남깁니다. k = 2인 \"ABCDE\"에서 3이 아니라 4를 반환합니다."
+            "en": "end - start is one less than the window's length, so the window keeps one letter too many to replace; for \"FGHIJ\" with k = 2 it returns 4 instead of 3.",
+            "ko": "end - start는 창의 길이보다 1 작아서 바꿔야 할 글자가 하나 더 많은 창도 남깁니다. k = 2인 \"FGHIJ\"에서 3이 아니라 4를 반환합니다."
           }
         }
       ]
@@ -300,8 +300,8 @@
             }
           },
           "explanation": {
-            "en": "The while loop then checks the window against a top that hasn't counted the new letter yet; for \"AAAA\" with k = 0 top is still 0 on the first letter, so the window empties and the answer comes out short.",
-            "ko": "그러면 while 반복문이 새 글자를 아직 세지 않은 top으로 창을 검사합니다. k = 0인 \"AAAA\"에서 첫 글자일 때 top이 아직 0이라 창이 비어 버리고 답이 작게 나옵니다."
+            "en": "The while loop then checks the window against a top that hasn't counted the new letter yet; for \"DDDD\" with k = 0 top is still 0 on the first letter, so the window empties and the answer comes out short.",
+            "ko": "그러면 while 반복문이 새 글자를 아직 세지 않은 top으로 창을 검사합니다. k = 0인 \"DDDD\"에서 첫 글자일 때 top이 아직 0이라 창이 비어 버리고 답이 작게 나옵니다."
           }
         }
       ]
@@ -386,8 +386,8 @@
             }
           },
           "explanation": {
-            "en": "Before the while loop the window may need k + 1 replacements, so best can record a run that can't be made; for \"ABCDE\" with k = 2 it returns 4 instead of 3.",
-            "ko": "while 반복문 전의 창은 k + 1개를 바꿔야 할 수도 있어서 만들 수 없는 구간이 best에 기록됩니다. k = 2인 \"ABCDE\"에서 3이 아니라 4를 반환합니다."
+            "en": "Before the while loop the window may need k + 1 replacements, so best can record a run that can't be made; for \"FGHIJ\" with k = 2 it returns 4 instead of 3.",
+            "ko": "while 반복문 전의 창은 k + 1개를 바꿔야 할 수도 있어서 만들 수 없는 구간이 best에 기록됩니다. k = 2인 \"FGHIJ\"에서 3이 아니라 4를 반환합니다."
           }
         },
         {
@@ -424,8 +424,8 @@
             }
           },
           "explanation": {
-            "en": "end - start is one less than the window's length, so every answer comes out one short; for \"AAAA\" with k = 0 it returns 3.",
-            "ko": "end - start는 창의 길이보다 1 작아서 모든 답이 하나씩 작게 나옵니다. k = 0인 \"AAAA\"에서 3을 반환합니다."
+            "en": "end - start is one less than the window's length, so every answer comes out one short; for \"DDDD\" with k = 0 it returns 3.",
+            "ko": "end - start는 창의 길이보다 1 작아서 모든 답이 하나씩 작게 나옵니다. k = 0인 \"DDDD\"에서 3을 반환합니다."
           }
         }
       ]
@@ -454,8 +454,8 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "s = \"ABCDE\", k = 2",
-            "ko": "s = \"ABCDE\", k = 2"
+            "en": "s = \"FGHIJ\", k = 2",
+            "ko": "s = \"FGHIJ\", k = 2"
           },
           "explanation": {
             "en": "The longest existing run is 1 and 1 + 2 = 3, which is the answer: no replacement can join two runs of the same letter here.",
@@ -466,8 +466,8 @@
           "id": "c",
           "right": false,
           "text": {
-            "en": "s = \"AAAA\", k = 0",
-            "ko": "s = \"AAAA\", k = 0"
+            "en": "s = \"DDDD\", k = 0",
+            "ko": "s = \"DDDD\", k = 0"
           },
           "explanation": {
             "en": "The whole string is already one run of 4 and k is 0, so it returns 4: the answer is right.",
@@ -478,8 +478,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "s = \"BBBBBBA\", k = 0",
-            "ko": "s = \"BBBBBBA\", k = 0"
+            "en": "s = \"CCCCCCD\", k = 0",
+            "ko": "s = \"CCCCCCD\", k = 0"
           },
           "explanation": {
             "en": "With k = 0 nothing can be replaced, so the longest existing run, 6, is the answer.",
@@ -524,8 +524,8 @@
           "id": "c",
           "right": false,
           "text": {
-            "en": "s = \"ABCDE\", k = 2",
-            "ko": "s = \"ABCDE\", k = 2"
+            "en": "s = \"FGHIJ\", k = 2",
+            "ko": "s = \"FGHIJ\", k = 2"
           },
           "explanation": {
             "en": "Every count is 1 and 1 + 2 = 3, and any three adjacent letters can be made one letter with two replacements: the answer is right.",
@@ -536,12 +536,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "s = \"AAAA\", k = 0",
-            "ko": "s = \"AAAA\", k = 0"
+            "en": "s = \"DDDD\", k = 0",
+            "ko": "s = \"DDDD\", k = 0"
           },
           "explanation": {
-            "en": "A appears 4 times and k is 0, so it returns 4, the whole string: the answer is right.",
-            "ko": "A가 4번 나오고 k가 0이라 문자열 전체인 4를 반환합니다. 이것이 정답입니다."
+            "en": "D appears 4 times and k is 0, so it returns 4, the whole string: the answer is right.",
+            "ko": "D가 4번 나오고 k가 0이라 문자열 전체인 4를 반환합니다. 이것이 정답입니다."
           }
         }
       ]

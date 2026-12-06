@@ -516,8 +516,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "head = [1], pos = 0",
-            "ko": "head = [1], pos = 0"
+            "en": "head = [9], pos = 0",
+            "ko": "head = [9], pos = 0"
           },
           "explanation": {
             "en": "The only room points back to itself, so its value repeats on the second visit and true is right.",
@@ -574,8 +574,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "head = [5], pos = -1",
-            "ko": "head = [5], pos = -1"
+            "en": "head = [8], pos = -1",
+            "ko": "head = [8], pos = -1"
           },
           "explanation": {
             "en": "`fast.next` is `null` from the start, so the loop body never runs and false is right.",

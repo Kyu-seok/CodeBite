@@ -196,8 +196,8 @@
             }
           },
           "explanation": {
-            "en": "That counts one node too many on every path: the empty tree returns 1 instead of 0, and [0] returns 2.",
-            "ko": "모든 경로에서 노드를 하나 더 세게 됩니다. 빈 트리에서 0 대신 1을, [0]에서 2를 반환합니다."
+            "en": "That counts one node too many on every path: the empty tree returns 1 instead of 0, and [7] returns 2.",
+            "ko": "모든 경로에서 노드를 하나 더 세게 됩니다. 빈 트리에서 0 대신 1을, [7]에서 2를 반환합니다."
           }
         },
         {
@@ -234,8 +234,8 @@
             }
           },
           "explanation": {
-            "en": "That counts the edges on the path, not its nodes: [0] returns 0 instead of 1, and the empty tree returns -1.",
-            "ko": "경로 위의 노드가 아니라 간선을 세게 됩니다. [0]에서 1 대신 0을, 빈 트리에서 -1을 반환합니다."
+            "en": "That counts the edges on the path, not its nodes: [7] returns 0 instead of 1, and the empty tree returns -1.",
+            "ko": "경로 위의 노드가 아니라 간선을 세게 됩니다. [7]에서 1 대신 0을, 빈 트리에서 -1을 반환합니다."
           }
         },
         {
@@ -558,8 +558,8 @@
             }
           },
           "explanation": {
-            "en": "That counts the nodes with a child: [0] returns 0, and two such nodes on one level count twice.",
-            "ko": "자식이 있는 노드를 셉니다. [0]에서 0을 반환하고, 한 층에 그런 노드가 둘이면 두 번 셉니다."
+            "en": "That counts the nodes with a child: [7] returns 0, and two such nodes on one level count twice.",
+            "ko": "자식이 있는 노드를 셉니다. [7]에서 0을 반환하고, 한 층에 그런 노드가 둘이면 두 번 셉니다."
           }
         }
       ]
@@ -576,12 +576,12 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "[1,null,2,null,3]",
-            "ko": "[1,null,2,null,3]"
+            "en": "[4,null,2,null,7]",
+            "ko": "[4,null,2,null,7]"
           },
           "explanation": {
-            "en": "The only path goes right, 1 -> 2 -> 3; the version sees no left child at the root and returns 1 instead of 3.",
-            "ko": "유일한 경로 1 -> 2 -> 3은 오른쪽으로 내려갑니다. 이 풀이는 루트에서 왼쪽 자식이 없으니 3 대신 1을 반환합니다."
+            "en": "The only path goes right, 4 -> 2 -> 7; the version sees no left child at the root and returns 1 instead of 3.",
+            "ko": "유일한 경로 4 -> 2 -> 7은 오른쪽으로 내려갑니다. 이 풀이는 루트에서 왼쪽 자식이 없으니 3 대신 1을 반환합니다."
           }
         },
         {
@@ -612,12 +612,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "[]",
-            "ko": "[]"
+            "en": "[5,3,8,1]",
+            "ko": "[5,3,8,1]"
           },
           "explanation": {
-            "en": "The empty tree returns 0 before anything is followed, which is right.",
-            "ko": "빈 트리는 아무것도 따라가기 전에 0을 반환하므로 맞습니다."
+            "en": "The deepest path, 5 -> 3 -> 1, goes left, so following left children finds depth 3, which is right.",
+            "ko": "가장 깊은 경로 5 -> 3 -> 1이 왼쪽으로 내려가므로, 왼쪽 자식만 따라가도 깊이 3을 찾아 맞습니다."
           }
         }
       ]
@@ -634,8 +634,8 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "[1,null,2,null,3]",
-            "ko": "[1,null,2,null,3]"
+            "en": "[4,null,2,null,7]",
+            "ko": "[4,null,2,null,7]"
           },
           "explanation": {
             "en": "Its 3 nodes form one path of depth 3, but ⌊log₂ 3⌋ + 1 = 2.",
@@ -646,8 +646,8 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "[10,5,15]",
-            "ko": "[10,5,15]"
+            "en": "[2,1,3]",
+            "ko": "[2,1,3]"
           },
           "explanation": {
             "en": "3 nodes on two full levels: ⌊log₂ 3⌋ + 1 = 2 is the depth.",
@@ -670,8 +670,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "[0]",
-            "ko": "[0]"
+            "en": "[7]",
+            "ko": "[7]"
           },
           "explanation": {
             "en": "One node: ⌊log₂ 1⌋ + 1 = 1 is the depth.",

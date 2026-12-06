@@ -176,8 +176,8 @@
             }
           },
           "explanation": {
-            "en": "That skips exactly the run starts and counts from the second seat on, so every run comes out one short and a lone seat is never counted: [1] returns 0, not 1.",
-            "ko": "그러면 정확히 구간의 시작만 건너뛰고 두 번째 좌석부터 세므로 모든 구간이 하나씩 짧게 나오고, 혼자 있는 좌석은 세지 않습니다. [1]에서 1이 아니라 0을 반환합니다."
+            "en": "That skips exactly the run starts and counts from the second seat on, so every run comes out one short and a lone seat is never counted: [5] returns 0, not 1.",
+            "ko": "그러면 정확히 구간의 시작만 건너뛰고 두 번째 좌석부터 세므로 모든 구간이 하나씩 짧게 나오고, 혼자 있는 좌석은 세지 않습니다. [5]에서 1이 아니라 0을 반환합니다."
           }
         }
       ]
@@ -300,8 +300,8 @@
             }
           },
           "explanation": {
-            "en": "Inside the loop, longest changes only when end moves, so a run of one seat is never recorded: [1,1,1,1] returns 0, not 1.",
-            "ko": "반복문 안에서는 end가 움직일 때만 longest가 바뀌므로 좌석 하나짜리 구간은 기록되지 않습니다. [1,1,1,1]에서 1이 아니라 0을 반환합니다."
+            "en": "Inside the loop, longest changes only when end moves, so a run of one seat is never recorded: [5,5,5] returns 0, not 1.",
+            "ko": "반복문 안에서는 end가 움직일 때만 longest가 바뀌므로 좌석 하나짜리 구간은 기록되지 않습니다. [5,5,5]에서 1이 아니라 0을 반환합니다."
           }
         }
       ]
@@ -318,12 +318,12 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "seatIds = [1,2,0,1]",
-            "ko": "seatIds = [1,2,0,1]"
+            "en": "seatIds = [3,4,2,3]",
+            "ko": "seatIds = [3,4,2,3]"
           },
           "explanation": {
-            "en": "Sorted it is [0,1,1,2]: the second 1 is not one more than the first, so the count restarts and it returns 2, but 1 listed twice counts once and the run 0, 1, 2 has length 3.",
-            "ko": "정렬하면 [0,1,1,2]입니다. 두 번째 1은 첫 번째 1보다 1 크지 않아 개수가 다시 시작되어 2를 반환하지만, 두 번 나온 1은 한 번으로 세므로 구간 0, 1, 2의 길이 3이 답입니다."
+            "en": "Sorted it is [2,3,3,4]: the second 3 is not one more than the first, so the count restarts and it returns 2, but 3 listed twice counts once and the run 2, 3, 4 has length 3.",
+            "ko": "정렬하면 [2,3,3,4]입니다. 두 번째 3은 첫 번째 3보다 1 크지 않아 개수가 다시 시작되어 2를 반환하지만, 두 번 나온 3은 한 번으로 세므로 구간 2, 3, 4의 길이 3이 답입니다."
           }
         },
         {
@@ -342,8 +342,8 @@
           "id": "c",
           "right": false,
           "text": {
-            "en": "seatIds = [10,5,12,3,55,30,22]",
-            "ko": "seatIds = [10,5,12,3,55,30,22]"
+            "en": "seatIds = [20,6,14,3,50,31,25]",
+            "ko": "seatIds = [20,6,14,3,50,31,25]"
           },
           "explanation": {
             "en": "No two seats are consecutive, so the count stays at 1, which is right.",
@@ -354,12 +354,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "seatIds = []",
-            "ko": "seatIds = []"
+            "en": "seatIds = [9]",
+            "ko": "seatIds = [9]"
           },
           "explanation": {
-            "en": "This version returns 0 for an empty list, which is right.",
-            "ko": "이 풀이는 빈 목록에 0을 반환합니다. 이것이 정답입니다."
+            "en": "A single seat is a run of 1, and the count starts at 1, which is right.",
+            "ko": "좌석 하나는 길이 1인 구간이고 개수가 1에서 시작하므로, 이것이 정답입니다."
           }
         }
       ]
@@ -388,8 +388,8 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "seatIds = [1]",
-            "ko": "seatIds = [1]"
+            "en": "seatIds = [5]",
+            "ko": "seatIds = [5]"
           },
           "explanation": {
             "en": "The single seat is a run of length 1, so starting at 1 gives the right answer.",
@@ -400,24 +400,24 @@
           "id": "c",
           "right": false,
           "text": {
-            "en": "seatIds = [1,1,1,1]",
-            "ko": "seatIds = [1,1,1,1]"
+            "en": "seatIds = [5,5,5]",
+            "ko": "seatIds = [5,5,5]"
           },
           "explanation": {
-            "en": "The set holds only 1, a run of length 1, so it returns 1, which is right.",
-            "ko": "집합에는 1만 남고 그 구간의 길이가 1이라 1을 반환합니다. 이것이 정답입니다."
+            "en": "The set holds only 5, a run of length 1, so it returns 1, which is right.",
+            "ko": "집합에는 5만 남고 그 구간의 길이가 1이라 1을 반환합니다. 이것이 정답입니다."
           }
         },
         {
           "id": "d",
           "right": false,
           "text": {
-            "en": "seatIds = [100,101,102,103,104]",
-            "ko": "seatIds = [100,101,102,103,104]"
+            "en": "seatIds = [200,201,202,203,204]",
+            "ko": "seatIds = [200,201,202,203,204]"
           },
           "explanation": {
-            "en": "The run from 100 counts 5, which replaces the starting 1, so it returns 5, which is right.",
-            "ko": "100부터 센 구간이 5라 처음의 1을 대신하므로 5를 반환합니다. 이것이 정답입니다."
+            "en": "The run from 200 counts 5, which replaces the starting 1, so it returns 5, which is right.",
+            "ko": "200부터 센 구간이 5라 처음의 1을 대신하므로 5를 반환합니다. 이것이 정답입니다."
           }
         }
       ]
