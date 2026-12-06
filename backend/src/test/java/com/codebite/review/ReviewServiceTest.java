@@ -12,9 +12,9 @@ import com.codebite.review.dto.RatingHistoryItem;
 import com.codebite.review.dto.ReviewStateResponse;
 import com.codebite.review.entity.Confidence;
 import com.codebite.review.entity.ProblemReviewState;
+import com.codebite.review.entity.Review;
 import com.codebite.review.repository.ProblemReviewStateRepository;
 import com.codebite.review.repository.ReviewRepository;
-import com.codebite.review.schedule.Review;
 import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.review.service.ReviewService;
 import com.codebite.submission.entity.Submission;
@@ -43,7 +43,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -103,25 +103,39 @@ class ReviewServiceTest {
         return s;
     }
 
+    /** {@code submission}'s Review, rated {@code confidence} at {@code at}, as the repository holds it. */
+    private Review rated(Submission submission, Confidence confidence, String at) {
+        Review review = Review.ofSubmission(submission, confidence, Instant.parse(at));
+        when(reviewRepository.findBySubmissionId(submission.getId())).thenReturn(Optional.of(review));
+        return review;
+    }
+
+    private Review savedReview() {
+        ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
+        verify(reviewRepository).save(saved.capture());
+        return saved.getValue();
+    }
+
     @Test
     void setReview_firstTime_storesTheSnapshot() {
         Submission sub = submission(100L, SubmissionStatus.ACCEPTED);
 
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(sub));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
                 .thenReturn(List.of());
 
         ReviewStateResponse resp = reviewService.setReview(100L, 1L, Confidence.GOOD, null);
 
-        assertEquals(Confidence.GOOD, sub.getConfidence());
-        assertNotNull(sub.getReviewedAt());
+        Review saved = savedReview();
+        assertEquals(Confidence.GOOD, saved.getConfidence());
+        assertNotNull(saved.getReviewedAt());
+        assertEquals(sub, saved.getSubmission());
         assertEquals(1, resp.reviewCount());
         assertEquals(2, resp.intervalDays()); // first GOOD → 2d
         assertEquals(Confidence.GOOD, resp.lastConfidence());
-        assertEquals(sub.getReviewedAt(), resp.lastReviewedAt());
-        assertEquals(sub.getReviewedAt().plus(2, ChronoUnit.DAYS), resp.nextDueAt());
-        verify(submissionRepository).save(sub);
+        assertEquals(saved.getReviewedAt(), resp.lastReviewedAt());
+        assertEquals(saved.getReviewedAt().plus(2, ChronoUnit.DAYS), resp.nextDueAt());
         verify(stateRepository).save(any(ProblemReviewState.class));
         verify(stateRepository, never()).deleteByUserIdAndProblemId(any(), any());
     }
@@ -130,17 +144,15 @@ class ReviewServiceTest {
     void setReview_ratesAfterTheOtherSubmissionsReviews_droppingItsOwnEarlierOne() {
         // Before: first → GOOD (Jan 1), second → EASY (Jan 5). The user re-rates first as AGAIN.
         Submission first = submission(100L, SubmissionStatus.ACCEPTED);
-        first.setConfidence(Confidence.GOOD);
-        first.setReviewedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        Review firstReview = rated(first, Confidence.GOOD, "2026-01-01T00:00:00Z");
         Submission second = submission(101L, SubmissionStatus.ACCEPTED);
-        second.setConfidence(Confidence.EASY);
-        second.setReviewedAt(Instant.parse("2026-01-05T00:00:00Z"));
+        Review secondReview = rated(second, Confidence.EASY, "2026-01-05T00:00:00Z");
 
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(first));
         // What the repository holds before the change; the service must not count first's old GOOD.
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
-                .thenReturn(List.of(first, second));
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
+                .thenReturn(List.of(firstReview, secondReview));
 
         ReviewStateResponse resp = reviewService.setReview(100L, 1L, Confidence.AGAIN, null);
 
@@ -149,26 +161,26 @@ class ReviewServiceTest {
         assertEquals(Confidence.AGAIN, resp.lastConfidence());
         assertEquals(1, resp.intervalDays());
         assertEquals(0, resp.easeFactor().compareTo(new BigDecimal("2.40")));
+        // The submission keeps one Review, re-rated in place.
+        assertSame(firstReview, savedReview());
+        assertEquals(Confidence.AGAIN, firstReview.getConfidence());
     }
 
     @Test
     void clearReview_withOtherReviewsLeft_storesTheirSchedule() {
         Submission first = submission(100L, SubmissionStatus.ACCEPTED);
-        first.setConfidence(Confidence.GOOD);
-        first.setReviewedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        Review firstReview = rated(first, Confidence.GOOD, "2026-01-01T00:00:00Z");
         Submission second = submission(101L, SubmissionStatus.ACCEPTED);
-        second.setConfidence(Confidence.EASY);
-        second.setReviewedAt(Instant.parse("2026-01-05T00:00:00Z"));
+        Review secondReview = rated(second, Confidence.EASY, "2026-01-05T00:00:00Z");
 
         when(submissionRepository.findById(101L)).thenReturn(Optional.of(second));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
-                .thenReturn(List.of(first, second));
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
+                .thenReturn(List.of(firstReview, secondReview));
 
         reviewService.clearReview(101L, 1L);
 
-        assertNull(second.getConfidence());
-        assertNull(second.getReviewedAt());
+        verify(reviewRepository).delete(secondReview);
         ArgumentCaptor<ProblemReviewState> saved = ArgumentCaptor.forClass(ProblemReviewState.class);
         verify(stateRepository).save(saved.capture());
         assertEquals(1, saved.getValue().getReviewCount());
@@ -179,16 +191,16 @@ class ReviewServiceTest {
     @Test
     void clearReview_ofTheOnlyReview_deletesTheRow() {
         Submission only = submission(100L, SubmissionStatus.ACCEPTED);
-        only.setConfidence(Confidence.GOOD);
-        only.setReviewedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        Review onlyReview = rated(only, Confidence.GOOD, "2026-01-01T00:00:00Z");
 
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(only));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
-                .thenReturn(List.of(only));
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
+                .thenReturn(List.of(onlyReview));
 
         reviewService.clearReview(100L, 1L);
 
+        verify(reviewRepository).delete(onlyReview);
         verify(stateRepository).deleteByUserIdAndProblemId(1L, 10L);
         verify(stateRepository, never()).save(any());
     }
@@ -199,7 +211,7 @@ class ReviewServiceTest {
         // Imagine someone clears confidence elsewhere; replay would return empty.
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(sub));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
                 .thenReturn(List.of());
 
         // setReview always sets confidence, so this is mostly a guardrail —
@@ -251,12 +263,13 @@ class ReviewServiceTest {
 
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(sub));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
                 .thenReturn(List.of());
 
         reviewService.setReview(100L, 1L, Confidence.HARD, "new note");
 
         assertEquals("new note", sub.getNotes());
+        assertEquals("new note", savedReview().getNotes());
     }
 
     @Test
@@ -266,7 +279,7 @@ class ReviewServiceTest {
 
         when(submissionRepository.findById(100L)).thenReturn(Optional.of(sub));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
                 .thenReturn(List.of());
 
         reviewService.setReview(100L, 1L, Confidence.HARD, null);
@@ -277,15 +290,13 @@ class ReviewServiceTest {
     @Test
     void previewIntervals_excludesTheSubmissionsOwnReviewAndSavesNothing() {
         Submission first = submission(100L, SubmissionStatus.ACCEPTED);
-        first.setConfidence(Confidence.GOOD);
-        first.setReviewedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        Review firstReview = rated(first, Confidence.GOOD, "2026-01-01T00:00:00Z");
         Submission second = submission(101L, SubmissionStatus.ACCEPTED);
-        second.setConfidence(Confidence.GOOD);
-        second.setReviewedAt(Instant.parse("2026-01-02T00:00:00Z"));
+        Review secondReview = rated(second, Confidence.GOOD, "2026-01-02T00:00:00Z");
         Submission third = submission(102L, SubmissionStatus.ACCEPTED);
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
-                .thenReturn(List.of(first, second));
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
+                .thenReturn(List.of(firstReview, secondReview));
 
         Map<Confidence, Integer> rerate = reviewService.previewIntervals(second);
         Map<Confidence, Integer> fresh = reviewService.previewIntervals(third);
@@ -298,11 +309,13 @@ class ReviewServiceTest {
                 Confidence.GOOD, 15, Confidence.EASY, 20), fresh);
         verify(stateRepository, never()).save(any(ProblemReviewState.class));
         verify(submissionRepository, never()).save(any(Submission.class));
+        verify(reviewRepository, never()).save(any(Review.class));
     }
 
     private void storedState(Instant reviewedAt) {
         ProblemReviewState state = ProblemReviewState.of(1L, 10L,
-                ReviewSchedule.replay(List.of(new Review(Confidence.GOOD, reviewedAt)))); // due 2 days on
+                ReviewSchedule.replay(List.of(
+                        new com.codebite.review.schedule.Review(Confidence.GOOD, reviewedAt)))); // due 2 days on
         when(problemRepository.findBySlugOrFormerSlug("two-sum")).thenReturn(Optional.of(problem));
         when(stateRepository.findByUserIdAndProblemId(1L, 10L)).thenReturn(Optional.of(state));
     }
@@ -338,17 +351,15 @@ class ReviewServiceTest {
     @Test
     void getReviewHistory_returnsRatedSubmissionsInChronologicalOrder() {
         Submission first = submission(100L, SubmissionStatus.ACCEPTED);
-        first.setConfidence(Confidence.HARD);
-        first.setReviewedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        Review firstReview = rated(first, Confidence.HARD, "2026-01-01T00:00:00Z");
 
         Submission second = submission(101L, SubmissionStatus.WRONG_ANSWER);
-        second.setConfidence(Confidence.AGAIN);
-        second.setReviewedAt(Instant.parse("2026-01-05T00:00:00Z"));
+        Review secondReview = rated(second, Confidence.AGAIN, "2026-01-05T00:00:00Z");
 
         when(problemRepository.findBySlugOrFormerSlug("two-sum")).thenReturn(Optional.of(problem));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
-                .thenReturn(List.of(first, second));
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
+                .thenReturn(List.of(firstReview, secondReview));
 
         List<RatingHistoryItem> history = reviewService.getReviewHistory("two-sum", 1L);
 
@@ -365,7 +376,7 @@ class ReviewServiceTest {
     void getReviewHistory_returnsEmptyWhenNothingRated() {
         when(problemRepository.findBySlugOrFormerSlug("two-sum")).thenReturn(Optional.of(problem));
         when(reviewRepository
-                .findByUserIdAndProblemIdAndConfidenceIsNotNullOrderByReviewedAtAsc(1L, 10L))
+                .findByUserIdAndProblemIdOrderByReviewedAtAsc(1L, 10L))
                 .thenReturn(List.of());
 
         List<RatingHistoryItem> history = reviewService.getReviewHistory("two-sum", 1L);

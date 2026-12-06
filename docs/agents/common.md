@@ -17,8 +17,8 @@ Which package of `common/` holds what. Open it to find where a class lives or wh
 - `submission/kafka/` — SubmissionResultEventProducer: the backend's and the worker's one producer of `submission-results`, publishing after commit
 - `streak/entity/` — StreakDay, UserStreak (Repairs held + Repair Progress)
 - `streak/repository/` — StreakDayRepository, UserStreakRepository
-- `review/entity/` — Confidence, ProblemReviewState (the stored snapshot of a Review Schedule, built by `of(userId, problemId, schedule)`, getters only), ProblemReviewStateId
-- `review/repository/` — ProblemReviewStateRepository (`findDue`, `countDue`), ReviewRepository (reads of rated submissions: replay order, stats, heatmap `DayCount`s, `TagConfidenceCount`s, filtered history)
+- `review/entity/` — Review (a stored Review, from one submission or one Recall; `scheduled()` is what the replay reads), Confidence, ProblemReviewState (the stored snapshot of a Review Schedule, built by `of(userId, problemId, schedule)`, getters only), ProblemReviewStateId
+- `review/repository/` — ProblemReviewStateRepository (`findDue`, `countDue`), ReviewRepository (every Review read and write: replay order, a submission's Review, stats, heatmap `DayCount`s, `TagConfidenceCount`s, filtered history)
 - `review/schedule/` — Review, ReviewSchedule (SM-2 lite as an immutable value: `replay`, `rate`, `preview`, `mastered`)
 - `roadmap/`, `solution/`, `stats/` — entities and repositories behind the roadmap, Solutions (posts, comments, votes, reports) and `problem_stats`/leaderboard
 - `github/entity/` — GitHubLink, GitHubLinkStatus (ACTIVE/BROKEN/UNLINKED), GitHubImportState, SolutionCommit, SolutionCommitStatus (PENDING/COMMITTED/FAILED)
