@@ -1,0 +1,600 @@
+{
+  "questions": [
+    {
+      "id": "count-in-constant-memory",
+      "kind": "approach",
+      "prompt": {
+        "en": "s and t can each hold 50,000 letters, all lowercase English. Which approach decides whether t is an anagram of s in O(n) time with O(1) extra memory?",
+        "ko": "s와 t는 각각 최대 50,000글자이고 모두 영어 소문자입니다. t가 s의 애너그램인지 O(n) 시간과 O(1) 추가 메모리로 판단하는 방법은 무엇인가요?"
+      },
+      "choices": [
+        {
+          "id": "letter-counts",
+          "right": true,
+          "text": {
+            "en": "An array of 26 counts: add 1 for each letter of s, take 1 away for each letter of t, then check every count is zero",
+            "ko": "26칸짜리 개수 배열: s의 글자마다 1을 더하고 t의 글자마다 1을 뺀 뒤, 모든 개수가 0인지 확인한다"
+          },
+          "explanation": {
+            "en": "There are only 26 letters, so 26 counters are a fixed amount of memory, and each string is read once.",
+            "ko": "글자가 26종류뿐이라 카운터 26개는 고정된 크기의 메모리이고, 각 문자열을 한 번씩만 읽습니다."
+          }
+        },
+        {
+          "id": "sort-both",
+          "right": false,
+          "text": {
+            "en": "Sort both strings and compare them",
+            "ko": "두 문자열을 정렬해서 비교한다"
+          },
+          "explanation": {
+            "en": "Sorting is O(n log n) time, and sorting a string means building a sorted copy: O(n) extra memory.",
+            "ko": "정렬은 O(n log n) 시간이 걸리고, 문자열을 정렬하려면 정렬된 사본을 만들어야 해서 추가 메모리가 O(n)입니다."
+          }
+        },
+        {
+          "id": "letter-sets",
+          "right": false,
+          "text": {
+            "en": "Build the set of letters of each string and compare the sets",
+            "ko": "각 문자열의 글자 집합을 만들어 두 집합을 비교한다"
+          },
+          "explanation": {
+            "en": "A set forgets how many times each letter appears: \"aab\" and \"abb\" use the same letters but aren't anagrams.",
+            "ko": "집합은 각 글자가 몇 번 나오는지 잊어버립니다. \"aab\"와 \"abb\"는 같은 글자를 쓰지만 애너그램이 아닙니다."
+          }
+        },
+        {
+          "id": "find-and-remove",
+          "right": false,
+          "text": {
+            "en": "For each letter of s, find one copy of it in t and remove it",
+            "ko": "s의 글자마다 t에서 같은 글자 하나를 찾아 지운다"
+          },
+          "explanation": {
+            "en": "Finding and removing a letter in t is O(n) each time, so the whole check is O(n²): billions of steps at 50,000 letters.",
+            "ko": "t에서 글자를 찾아 지우는 데 매번 O(n)이 걸려 전체는 O(n²)입니다. 50,000글자면 수십억 번의 연산입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "any-characters",
+      "kind": "approach",
+      "prompt": {
+        "en": "Suppose s and t could hold any Unicode characters, not only lowercase English letters. Which structure should hold the counts?",
+        "ko": "s와 t에 영어 소문자뿐 아니라 어떤 유니코드 문자든 들어올 수 있다고 해 봅시다. 개수는 어떤 자료구조에 담아야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "hash-map",
+          "right": true,
+          "text": {
+            "en": "A hash map from character to count",
+            "ko": "문자에서 개수로 가는 해시 맵"
+          },
+          "explanation": {
+            "en": "A map holds only the characters that actually appear, whatever they are, and each update is O(1) on average.",
+            "ko": "맵은 실제로 나온 문자만, 그것이 무엇이든 담고, 갱신은 평균 O(1)입니다."
+          }
+        },
+        {
+          "id": "array-26",
+          "right": false,
+          "text": {
+            "en": "An array of 26 counts indexed by letter minus 'a'",
+            "ko": "글자에서 'a'를 뺀 값을 인덱스로 쓰는 26칸 배열"
+          },
+          "explanation": {
+            "en": "Only lowercase letters have a slot: any other character's index falls outside the array.",
+            "ko": "영어 소문자만 칸이 있어서, 다른 문자의 인덱스는 배열 밖으로 벗어납니다."
+          }
+        },
+        {
+          "id": "array-128",
+          "right": false,
+          "text": {
+            "en": "An array of 128 counts indexed by character code",
+            "ko": "문자 코드를 인덱스로 쓰는 128칸 배열"
+          },
+          "explanation": {
+            "en": "128 slots cover ASCII only; a Korean or accented character's code is far beyond 127.",
+            "ko": "128칸은 ASCII만 담습니다. 한글이나 악센트가 붙은 문자의 코드는 127보다 훨씬 큽니다."
+          }
+        },
+        {
+          "id": "set",
+          "right": false,
+          "text": {
+            "en": "A hash set of characters",
+            "ko": "문자의 해시 집합"
+          },
+          "explanation": {
+            "en": "A set records whether a character appears, not how many times, so it can't compare counts.",
+            "ko": "집합은 문자가 나왔는지만 기록하고 몇 번 나왔는지는 기록하지 않아 개수를 비교할 수 없습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-count-check",
+      "kind": "boundary",
+      "prompt": {
+        "en": "In the count array version, after adding s's letters and taking away t's, how should it decide?",
+        "ko": "개수 배열 풀이에서 s의 글자를 더하고 t의 글자를 뺀 다음, 어떻게 판단해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "every-count-zero",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n        for count in counts:\n            if count != 0:\n                return False\n        return True\n",
+              "lines": [
+                6,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count != 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) counts[letter.charCodeAt(0) - 97]--;\n        for (const count of counts) {\n            if (count !== 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count != 0) return false;\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                6,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "An anagram balances every letter exactly: a count above zero is a letter s has more of, one below zero a letter t has more of.",
+            "ko": "애너그램이면 모든 글자가 정확히 상쇄됩니다. 0보다 큰 개수는 s에 더 많은 글자, 0보다 작은 개수는 t에 더 많은 글자입니다."
+          }
+        },
+        {
+          "id": "no-count-below-zero",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n        for count in counts:\n            if count < 0:\n                return False\n        return True\n",
+              "lines": [
+                6,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) counts[letter.charCodeAt(0) - 97]--;\n        for (const count of counts) {\n            if (count < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count < 0) return false;\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                6,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It only catches letters t has more of. When s is longer, every count ends at zero or above and it wrongly answers true.",
+            "ko": "t에 더 많은 글자만 잡아냅니다. s가 더 길면 모든 개수가 0 이상으로 끝나서 잘못 true를 반환합니다."
+          }
+        },
+        {
+          "id": "first-zero-wins",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n        for count in counts:\n            if count == 0:\n                return True\n        return False\n",
+              "lines": [
+                6,
+                11
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count == 0) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) counts[letter.charCodeAt(0) - 97]--;\n        for (const count of counts) {\n            if (count === 0) return true;\n        }\n        return false;\n    }\n}\n",
+              "lines": [
+                5,
+                9
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) counts[letter - 'a']--;\n        for (int count : counts) {\n            if (count == 0) return true;\n        }\n        return false;\n    }\n};\n",
+              "lines": [
+                6,
+                10
+              ]
+            }
+          },
+          "explanation": {
+            "en": "It returns at the first balanced letter, so a letter neither string uses (a count of zero) answers true for almost any input.",
+            "ko": "처음 상쇄된 글자에서 바로 반환하므로, 두 문자열 모두 쓰지 않는 글자(개수 0) 하나만으로 거의 모든 입력에 true를 반환합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "length-check-first",
+      "kind": "boundary",
+      "prompt": {
+        "en": "A version counts s's letters, then for each letter of t takes one away, returning false as soon as a count drops below zero and true at the end. What must it check first?",
+        "ko": "s의 글자 개수를 센 뒤, t의 글자마다 하나씩 빼다가 개수가 0 아래로 내려가면 바로 false를, 끝까지 가면 true를 반환하는 풀이가 있습니다. 먼저 무엇을 확인해야 할까요?"
+      },
+      "choices": [
+        {
+          "id": "lengths-differ",
+          "right": true,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        if len(s) != len(t):\n            return False\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n            if counts[ord(letter) - ord('a')] < 0:\n                return False\n        return True\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        if (s.length() != t.length()) return false;\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        if (s.length != t.length) return false;\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) {\n            if (--counts[letter.charCodeAt(0) - 97] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        if (s.size() != t.size()) return false;\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                3,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "With equal lengths, no count dropping below zero means every count ends at exactly zero. Without it, a shorter t made of s's letters passes.",
+            "ko": "길이가 같으면, 어떤 개수도 0 아래로 내려가지 않았다는 것은 모든 개수가 정확히 0으로 끝났다는 뜻입니다. 이 확인이 없으면 s의 글자로만 된 더 짧은 t가 통과합니다."
+          }
+        },
+        {
+          "id": "no-check",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n            if counts[ord(letter) - ord('a')] < 0:\n                return False\n        return True\n",
+              "lines": [
+                2,
+                3
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                3
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) {\n            if (--counts[letter.charCodeAt(0) - 97] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                3
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                3,
+                4
+              ]
+            }
+          },
+          "explanation": {
+            "en": "Nothing notices letters of s that t never used: s = \"aab\", t = \"ab\" never drops below zero and answers true.",
+            "ko": "t가 쓰지 않은 s의 글자를 아무것도 확인하지 않습니다. s = \"aab\", t = \"ab\"는 0 아래로 내려가지 않아 true를 반환합니다."
+          }
+        },
+        {
+          "id": "t-longer-only",
+          "right": false,
+          "code": {
+            "python": {
+              "source": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        if len(s) < len(t):\n            return False\n        counts = [0] * 26\n        for letter in s:\n            counts[ord(letter) - ord('a')] += 1\n        for letter in t:\n            counts[ord(letter) - ord('a')] -= 1\n            if counts[ord(letter) - ord('a')] < 0:\n                return False\n        return True\n",
+              "lines": [
+                2,
+                5
+              ]
+            },
+            "java": {
+              "source": "class Solution {\n    public boolean isAnagram(String s, String t) {\n        if (s.length() < t.length()) return false;\n        int[] counts = new int[26];\n        for (char letter : s.toCharArray()) counts[letter - 'a']++;\n        for (char letter : t.toCharArray()) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "javascript": {
+              "source": "class Solution {\n    isAnagram(s, t) {\n        if (s.length < t.length) return false;\n        const counts = new Array(26).fill(0);\n        for (const letter of s) counts[letter.charCodeAt(0) - 97]++;\n        for (const letter of t) {\n            if (--counts[letter.charCodeAt(0) - 97] < 0) return false;\n        }\n        return true;\n    }\n}\n",
+              "lines": [
+                2,
+                4
+              ]
+            },
+            "cpp": {
+              "source": "class Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        if (s.size() < t.size()) return false;\n        int counts[26] = {0};\n        for (char letter : s) counts[letter - 'a']++;\n        for (char letter : t) {\n            if (--counts[letter - 'a'] < 0) return false;\n        }\n        return true;\n    }\n};\n",
+              "lines": [
+                3,
+                5
+              ]
+            }
+          },
+          "explanation": {
+            "en": "A longer t is already caught by a count dropping below zero; the case it misses is a shorter t, which this check lets through.",
+            "ko": "더 긴 t는 개수가 0 아래로 내려가면서 이미 걸러집니다. 놓치는 것은 더 짧은 t인데, 이 확인은 그것을 통과시킵니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-letters-other-counts",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version returns whether the set of letters in s equals the set of letters in t. Which input breaks it?",
+        "ko": "s에 쓰인 글자의 집합과 t에 쓰인 글자의 집합이 같은지를 반환하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "aab-abb",
+          "right": true,
+          "text": {
+            "en": "s = \"aab\", t = \"abb\"",
+            "ko": "s = \"aab\", t = \"abb\""
+          },
+          "explanation": {
+            "en": "Both use exactly a and b, so the sets match and it answers true, but s has two a's and t two b's: the answer is false.",
+            "ko": "둘 다 a와 b만 써서 집합이 같으므로 true를 반환하지만, s에는 a가 두 개, t에는 b가 두 개라 답은 false입니다."
+          }
+        },
+        {
+          "id": "ab-ba",
+          "right": false,
+          "text": {
+            "en": "s = \"ab\", t = \"ba\"",
+            "ko": "s = \"ab\", t = \"ba\""
+          },
+          "explanation": {
+            "en": "They are anagrams and the sets match, so it answers true: the answer is right.",
+            "ko": "애너그램이고 집합도 같아서 true를 반환합니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "abc-abd",
+          "right": false,
+          "text": {
+            "en": "s = \"abc\", t = \"abd\"",
+            "ko": "s = \"abc\", t = \"abd\""
+          },
+          "explanation": {
+            "en": "c and d differ, so the sets differ and it answers false: the answer is right.",
+            "ko": "c와 d가 달라 집합이 다르므로 false를 반환합니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "a-a",
+          "right": false,
+          "text": {
+            "en": "s = \"a\", t = \"a\"",
+            "ko": "s = \"a\", t = \"a\""
+          },
+          "explanation": {
+            "en": "Identical strings are anagrams and the sets match, so it answers true: the answer is right.",
+            "ko": "같은 문자열은 애너그램이고 집합도 같아서 true를 반환합니다. 이것이 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "only-s-letters-counted",
+      "kind": "edge-case",
+      "prompt": {
+        "en": "A version checks, for every letter of s, that s and t contain it the same number of times, and returns true if they all match. Which input breaks it?",
+        "ko": "s의 글자마다 s와 t에 그 글자가 같은 횟수만큼 들어 있는지 확인하고, 모두 같으면 true를 반환하는 풀이가 있습니다. 어떤 입력에서 틀릴까요?"
+      },
+      "choices": [
+        {
+          "id": "t-has-extra",
+          "right": true,
+          "text": {
+            "en": "s = \"ab\", t = \"abc\"",
+            "ko": "s = \"ab\", t = \"abc\""
+          },
+          "explanation": {
+            "en": "Each letter of s, a and b, appears once in both, so it answers true, but t's extra c is never looked at: the answer is false.",
+            "ko": "s의 글자 a와 b가 양쪽에 한 번씩 있어 true를 반환하지만, t에만 있는 c는 한 번도 확인하지 않습니다. 답은 false입니다."
+          }
+        },
+        {
+          "id": "s-has-extra",
+          "right": false,
+          "text": {
+            "en": "s = \"abc\", t = \"ab\"",
+            "ko": "s = \"abc\", t = \"ab\""
+          },
+          "explanation": {
+            "en": "c is a letter of s that t lacks, so the counts differ and it answers false: the answer is right.",
+            "ko": "c는 s의 글자인데 t에는 없어 개수가 다르므로 false를 반환합니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "other-counts",
+          "right": false,
+          "text": {
+            "en": "s = \"aab\", t = \"abb\"",
+            "ko": "s = \"aab\", t = \"abb\""
+          },
+          "explanation": {
+            "en": "a appears twice in s and once in t, so the counts differ and it answers false: the answer is right.",
+            "ko": "a가 s에는 두 번, t에는 한 번 나와 개수가 다르므로 false를 반환합니다. 이것이 정답입니다."
+          }
+        },
+        {
+          "id": "reordered",
+          "right": false,
+          "text": {
+            "en": "s = \"listen\", t = \"silent\"",
+            "ko": "s = \"listen\", t = \"silent\""
+          },
+          "explanation": {
+            "en": "They are anagrams and every count matches, so it answers true: the answer is right.",
+            "ko": "애너그램이고 모든 개수가 같아서 true를 반환합니다. 이것이 정답입니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "count-array-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "What are the time and extra memory of the count array version, for strings of length n?",
+        "ko": "길이가 n인 문자열에 대해 개수 배열 풀이의 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "linear-constant",
+          "right": true,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Each string is read once, and the array has 26 slots however long the strings are.",
+            "ko": "각 문자열을 한 번씩 읽고, 배열은 문자열 길이와 상관없이 26칸입니다."
+          }
+        },
+        {
+          "id": "linear-linear",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(n) extra memory",
+            "ko": "O(n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The counts don't grow with n: there are only 26 letters to count.",
+            "ko": "개수 배열은 n에 따라 커지지 않습니다. 셀 글자가 26종류뿐입니다."
+          }
+        },
+        {
+          "id": "nlogn-constant",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(1) extra memory",
+            "ko": "O(n log n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Nothing is sorted: each letter is one array update.",
+            "ko": "아무것도 정렬하지 않습니다. 글자마다 배열을 한 번 갱신할 뿐입니다."
+          }
+        },
+        {
+          "id": "quadratic-constant",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(1) extra memory",
+            "ko": "O(n²) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "No letter is searched for: its slot is found directly from the letter.",
+            "ko": "글자를 찾아 헤매지 않습니다. 글자로 바로 칸을 찾습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorting-cost",
+      "kind": "complexity",
+      "prompt": {
+        "en": "A version sorts each string into a new sorted copy and compares the copies. What are its time and extra memory, for strings of length n?",
+        "ko": "각 문자열을 정렬한 새 사본을 만들어 두 사본을 비교하는 풀이가 있습니다. 길이가 n인 문자열에 대해 시간과 추가 메모리는 얼마인가요?"
+      },
+      "choices": [
+        {
+          "id": "nlogn-linear",
+          "right": true,
+          "text": {
+            "en": "O(n log n) time, O(n) extra memory",
+            "ko": "O(n log n) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "Comparison sorting takes O(n log n), and the sorted copies hold n characters each.",
+            "ko": "비교 정렬은 O(n log n)이 걸리고, 정렬된 사본이 각각 n글자를 담습니다."
+          }
+        },
+        {
+          "id": "linear-constant",
+          "right": false,
+          "text": {
+            "en": "O(n) time, O(1) extra memory",
+            "ko": "O(n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "That is the count array version's cost; a comparison sort takes O(n log n), and the copies take O(n).",
+            "ko": "그것은 개수 배열 풀이의 비용입니다. 비교 정렬은 O(n log n)이 걸리고, 사본이 O(n)을 차지합니다."
+          }
+        },
+        {
+          "id": "nlogn-constant",
+          "right": false,
+          "text": {
+            "en": "O(n log n) time, O(1) extra memory",
+            "ko": "O(n log n) 시간, O(1) 추가 메모리"
+          },
+          "explanation": {
+            "en": "The time is right, but the sorted copies are new strings of n characters: O(n) extra memory.",
+            "ko": "시간은 맞지만, 정렬된 사본은 n글자짜리 새 문자열이라 추가 메모리가 O(n)입니다."
+          }
+        },
+        {
+          "id": "quadratic-linear",
+          "right": false,
+          "text": {
+            "en": "O(n²) time, O(n) extra memory",
+            "ko": "O(n²) 시간, O(n) 추가 메모리"
+          },
+          "explanation": {
+            "en": "A library sort is O(n log n), not O(n²), and comparing the copies is one O(n) pass.",
+            "ko": "라이브러리 정렬은 O(n²)이 아니라 O(n log n)이고, 사본 비교는 O(n) 한 번입니다."
+          }
+        }
+      ]
+    }
+  ]
+}
