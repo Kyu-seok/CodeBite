@@ -616,36 +616,36 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "`runA = [10]`, `runB = [10]`",
-            "ko": "`runA = [10]`, `runB = [10]`"
+            "en": "`runA = [6]`, `runB = [6]`",
+            "ko": "`runA = [6]`, `runB = [6]`"
           },
           "explanation": {
-            "en": "A tie picks `runA`'s 10 as the head and the other 10 follows it, giving `[10,10]`.",
-            "ko": "같은 값이면 `runA`의 10이 헤드가 되고 다른 10이 뒤에 붙어 `[10,10]`이 됩니다."
+            "en": "A tie picks `runA`'s 6 as the head and the other 6 follows it, giving `[6,6]`.",
+            "ko": "같은 값이면 `runA`의 6이 헤드가 되고 다른 6이 뒤에 붙어 `[6,6]`이 됩니다."
           }
         },
         {
           "id": "c",
           "right": false,
           "text": {
-            "en": "`runA = [5]`, `runB = [1,2,4]`",
-            "ko": "`runA = [5]`, `runB = [1,2,4]`"
+            "en": "`runA = [6]`, `runB = [1,3,4]`",
+            "ko": "`runA = [6]`, `runB = [1,3,4]`"
           },
           "explanation": {
-            "en": "Both lists have nodes, so the head is `runB`'s 1 and the rest merges into `[1,2,4,5]`.",
-            "ko": "두 리스트 모두 노드가 있으므로 `runB`의 1이 헤드가 되고 나머지가 합쳐져 `[1,2,4,5]`가 됩니다."
+            "en": "Both lists have nodes, so the head is `runB`'s 1 and the rest merges into `[1,3,4,6]`.",
+            "ko": "두 리스트 모두 노드가 있으므로 `runB`의 1이 헤드가 되고 나머지가 합쳐져 `[1,3,4,6]`이 됩니다."
           }
         },
         {
           "id": "d",
           "right": false,
           "text": {
-            "en": "`runA = [-3,-1,0]`, `runB = [-2,2,4]`",
-            "ko": "`runA = [-3,-1,0]`, `runB = [-2,2,4]`"
+            "en": "`runA = [-5,-2,1]`, `runB = [-4,0,3]`",
+            "ko": "`runA = [-5,-2,1]`, `runB = [-4,0,3]`"
           },
           "explanation": {
-            "en": "Negative times compare like any others: the head is -3 and the merge gives `[-3,-2,-1,0,2,4]`.",
-            "ko": "음수 기록도 똑같이 비교됩니다. 헤드는 -3이고 합치면 `[-3,-2,-1,0,2,4]`가 됩니다."
+            "en": "Negative times compare like any others: the head is -5 and the merge gives `[-5,-4,-2,0,1,3]`.",
+            "ko": "음수 기록도 똑같이 비교됩니다. 헤드는 -5이고 합치면 `[-5,-4,-2,0,1,3]`이 됩니다."
           }
         }
       ]
@@ -662,8 +662,8 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "`runA = [5]`, `runB = [1,2,4]`",
-            "ko": "`runA = [5]`, `runB = [1,2,4]`"
+            "en": "`runA = [6]`, `runB = [1,3,4]`",
+            "ko": "`runA = [6]`, `runB = [1,3,4]`"
           },
           "explanation": {
             "en": "1 belongs before `runA`'s head, so the head changes, but the version still returns `runA`'s old head and loses the nodes in front of it.",
@@ -674,20 +674,20 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "`runA = [1,3,5,7]`, `runB = [2,4,6,8]`",
-            "ko": "`runA = [1,3,5,7]`, `runB = [2,4,6,8]`"
+            "en": "`runA = [1,4,6]`, `runB = [2,3,9]`",
+            "ko": "`runA = [1,4,6]`, `runB = [2,3,9]`"
           },
           "explanation": {
-            "en": "Every node of `runB` goes after `runA`'s head 1, and 8 goes at the end, so the head never changes.",
-            "ko": "`runB`의 모든 노드가 `runA`의 헤드 1 뒤에 들어가고 8은 맨 끝에 붙으므로 헤드가 바뀌지 않습니다."
+            "en": "Every node of `runB` goes after `runA`'s head 1, and 9 goes at the end, so the head never changes.",
+            "ko": "`runB`의 모든 노드가 `runA`의 헤드 1 뒤에 들어가고 9는 맨 끝에 붙으므로 헤드가 바뀌지 않습니다."
           }
         },
         {
           "id": "c",
           "right": false,
           "text": {
-            "en": "`runA = [1,2,3]`, `runB = []`",
-            "ko": "`runA = [1,2,3]`, `runB = []`"
+            "en": "`runA = [2,5,9]`, `runB = []`",
+            "ko": "`runA = [2,5,9]`, `runB = []`"
           },
           "explanation": {
             "en": "There is nothing to insert, so `runA` is returned as it is, which is the answer.",
@@ -698,12 +698,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "`runA = [1,1,1]`, `runB = [1,1,1]`",
-            "ko": "`runA = [1,1,1]`, `runB = [1,1,1]`"
+            "en": "`runA = [2,2]`, `runB = [2,2]`",
+            "ko": "`runA = [2,2]`, `runB = [2,2]`"
           },
           "explanation": {
-            "en": "No node of `runA` is larger than 1, so each node of `runB` goes at the end, giving six 1s.",
-            "ko": "`runA`에 1보다 큰 노드가 없으므로 `runB`의 노드는 모두 맨 끝에 붙어 1이 여섯 개가 됩니다."
+            "en": "No node of `runA` is larger than 2, so each node of `runB` goes at the end, giving four 2s.",
+            "ko": "`runA`에 2보다 큰 노드가 없으므로 `runB`의 노드는 모두 맨 끝에 붙어 2가 네 개가 됩니다."
           }
         }
       ]

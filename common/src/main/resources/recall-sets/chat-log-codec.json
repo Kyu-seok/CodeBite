@@ -28,8 +28,8 @@
             "ko": "메시지 사이에 #을 넣어 이어 붙이고, unpack에서는 #으로 나눈다"
           },
           "explanation": {
-            "en": "A message can contain #, so [\"hello#world\",\"test\"] would come back as three messages.",
-            "ko": "메시지에 #이 들어 있을 수 있어서 [\"hello#world\",\"test\"]가 메시지 세 개로 돌아옵니다."
+            "en": "A message can contain #, so [\"hi#there\",\"test\"] would come back as three messages.",
+            "ko": "메시지에 #이 들어 있을 수 있어서 [\"hi#there\",\"test\"]가 메시지 세 개로 돌아옵니다."
           }
         },
         {
@@ -442,8 +442,8 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "[\"hello#world\",\"test\"]",
-            "ko": "[\"hello#world\",\"test\"]"
+            "en": "[\"hi#there\",\"test\"]",
+            "ko": "[\"hi#there\",\"test\"]"
           },
           "explanation": {
             "en": "The # inside the first message is split on too, so three messages come back instead of two.",
@@ -478,8 +478,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "[\"123\",\"456\",\"789\"]",
-            "ko": "[\"123\",\"456\",\"789\"]"
+            "en": "[\"10\",\"20\",\"30\"]",
+            "ko": "[\"10\",\"20\",\"30\"]"
           },
           "explanation": {
             "en": "Digits mean nothing to a split on #, so the three messages come back as they were.",
@@ -500,36 +500,36 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "[\"a very long string with spaces and special chars!@#$%\"]",
-            "ko": "[\"a very long string with spaces and special chars!@#$%\"]"
+            "en": "[\"see you at the north gate, 7pm!\"]",
+            "ko": "[\"see you at the north gate, 7pm!\"]"
           },
           "explanation": {
-            "en": "The message is 53 characters long, so its length needs two digits and one digit can't hold it.",
-            "ko": "메시지 길이가 53이라서 두 자리 숫자가 필요한데, 한 자리로는 담을 수 없습니다."
+            "en": "The message is 31 characters long, so its length needs two digits and one digit can't hold it.",
+            "ko": "메시지 길이가 31이라서 두 자리 숫자가 필요한데, 한 자리로는 담을 수 없습니다."
           }
         },
         {
           "id": "b",
           "right": false,
           "text": {
-            "en": "[\"123\",\"456\",\"789\"]",
-            "ko": "[\"123\",\"456\",\"789\"]"
+            "en": "[\"10\",\"20\",\"30\"]",
+            "ko": "[\"10\",\"20\",\"30\"]"
           },
           "explanation": {
-            "en": "Every message is 3 long, so exactly one digit is read and the message's own digits are taken as its text.",
-            "ko": "메시지가 모두 길이 3이라 숫자는 정확히 한 자리만 읽히고, 메시지 안의 숫자는 내용으로 가져옵니다."
+            "en": "Every message is 2 long, so exactly one digit is read and the message's own digits are taken as its text.",
+            "ko": "메시지가 모두 길이 2라 숫자는 정확히 한 자리만 읽히고, 메시지 안의 숫자는 내용으로 가져옵니다."
           }
         },
         {
           "id": "c",
           "right": false,
           "text": {
-            "en": "[\"\",\"a\",\"\",\"b\",\"\"]",
-            "ko": "[\"\",\"a\",\"\",\"b\",\"\"]"
+            "en": "[\"\",\"x\",\"\",\"y\",\"\"]",
+            "ko": "[\"\",\"x\",\"\",\"y\",\"\"]"
           },
           "explanation": {
-            "en": "It packs to 01a01b0, and reading one digit at a time gives back all five messages, the empty ones included.",
-            "ko": "01a01b0으로 인코딩되고, 숫자를 한 자리씩 읽으면 빈 메시지까지 다섯 개가 모두 돌아옵니다."
+            "en": "It packs to 01x01y0, and reading one digit at a time gives back all five messages, the empty ones included.",
+            "ko": "01x01y0으로 인코딩되고, 숫자를 한 자리씩 읽으면 빈 메시지까지 다섯 개가 모두 돌아옵니다."
           }
         },
         {
@@ -558,24 +558,24 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "[\"123\",\"456\",\"789\"]",
-            "ko": "[\"123\",\"456\",\"789\"]"
+            "en": "[\"7up\",\"9am\"]",
+            "ko": "[\"7up\",\"9am\"]"
           },
           "explanation": {
-            "en": "It packs to 3123..., and the message's own digits run on from its length, which is read as 3123.",
-            "ko": "3123...으로 인코딩되어 메시지 안의 숫자가 길이에 이어 붙고, 길이를 3123으로 읽습니다."
+            "en": "It packs to 37up39am, and the message's own 7 runs on from its length, which is read as 37.",
+            "ko": "37up39am으로 인코딩되어 메시지 안의 7이 길이에 이어 붙고, 길이를 37로 읽습니다."
           }
         },
         {
           "id": "b",
           "right": false,
           "text": {
-            "en": "[\"hello#world\",\"test\"]",
-            "ko": "[\"hello#world\",\"test\"]"
+            "en": "[\"hi#there\",\"test\"]",
+            "ko": "[\"hi#there\",\"test\"]"
           },
           "explanation": {
-            "en": "This version gives # no meaning, and both messages start with a letter, so 11hello#world4test unpacks correctly.",
-            "ko": "이 풀이에서 #은 아무 의미가 없고 두 메시지가 모두 글자로 시작해서, 11hello#world4test가 제대로 풀립니다."
+            "en": "This version gives # no meaning, and both messages start with a letter, so 8hi#there4test unpacks correctly.",
+            "ko": "이 풀이에서 #은 아무 의미가 없고 두 메시지가 모두 글자로 시작해서, 8hi#there4test가 제대로 풀립니다."
           }
         },
         {
@@ -594,12 +594,12 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "[\"a\"]",
-            "ko": "[\"a\"]"
+            "en": "[\"z\"]",
+            "ko": "[\"z\"]"
           },
           "explanation": {
-            "en": "It packs to 1a, and the a ends the digits after the 1.",
-            "ko": "1a로 인코딩되고, 1 뒤의 a에서 숫자가 끝납니다."
+            "en": "It packs to 1z, and the z ends the digits after the 1.",
+            "ko": "1z로 인코딩되고, 1 뒤의 z에서 숫자가 끝납니다."
           }
         }
       ]

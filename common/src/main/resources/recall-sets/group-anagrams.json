@@ -512,8 +512,8 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "`strs = [\"abc\",\"bca\",\"cab\"]`",
-            "ko": "`strs = [\"abc\",\"bca\",\"cab\"]`"
+            "en": "`strs = [\"rat\",\"tar\",\"art\"]`",
+            "ko": "`strs = [\"rat\",\"tar\",\"art\"]`"
           },
           "explanation": {
             "en": "All three are in one group of three, which the version returns.",
@@ -558,24 +558,24 @@
           "id": "a",
           "right": true,
           "text": {
-            "en": "`strs = [\"\",\"\"]`",
-            "ko": "`strs = [\"\",\"\"]`"
+            "en": "`strs = [\"\",\"\",\"\"]`",
+            "ko": "`strs = [\"\",\"\",\"\"]`"
           },
           "explanation": {
-            "en": "The two empty strings are anagrams of each other and must come back as one group, `[\"\",\"\"]`; the version returns no group at all.",
-            "ko": "빈 문자열 둘은 서로 애너그램이라 한 그룹 `[\"\",\"\"]`으로 돌아와야 하는데, 이 풀이는 그룹을 하나도 반환하지 않습니다."
+            "en": "The three empty strings are anagrams of each other and must come back as one group, `[\"\",\"\",\"\"]`; the version returns no group at all.",
+            "ko": "빈 문자열 셋은 서로 애너그램이라 한 그룹 `[\"\",\"\",\"\"]`으로 돌아와야 하는데, 이 풀이는 그룹을 하나도 반환하지 않습니다."
           }
         },
         {
           "id": "b",
           "right": false,
           "text": {
-            "en": "`strs = [\"a\"]`",
-            "ko": "`strs = [\"a\"]`"
+            "en": "`strs = [\"z\"]`",
+            "ko": "`strs = [\"z\"]`"
           },
           "explanation": {
-            "en": "`a` isn't empty, so it is grouped on its own as it should be.",
-            "ko": "`a`는 빈 문자열이 아니라 제대로 혼자 한 그룹이 됩니다."
+            "en": "`z` isn't empty, so it is grouped on its own as it should be.",
+            "ko": "`z`는 빈 문자열이 아니라 제대로 혼자 한 그룹이 됩니다."
           }
         },
         {
@@ -594,8 +594,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "`strs = [\"aaa\",\"aaa\",\"aaa\"]`",
-            "ko": "`strs = [\"aaa\",\"aaa\",\"aaa\"]`"
+            "en": "`strs = [\"bb\",\"bb\",\"bb\"]`",
+            "ko": "`strs = [\"bb\",\"bb\",\"bb\"]`"
           },
           "explanation": {
             "en": "Repeated strings aren't empty, so all three are grouped together as they should be.",

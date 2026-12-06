@@ -512,12 +512,12 @@
           "id": "b",
           "right": false,
           "text": {
-            "en": "lockers = [1,1]",
-            "ko": "lockers = [1,1]"
+            "en": "lockers = [4,4]",
+            "ko": "lockers = [4,4]"
           },
           "explanation": {
-            "en": "The two 1s are neighbours, so it returns true correctly.",
-            "ko": "두 1이 이웃해 있으므로 true를 올바르게 반환합니다."
+            "en": "The two 4s are neighbours, so it returns true correctly.",
+            "ko": "두 4가 이웃해 있으므로 true를 올바르게 반환합니다."
           }
         },
         {
@@ -536,8 +536,8 @@
           "id": "d",
           "right": false,
           "text": {
-            "en": "lockers = [5]",
-            "ko": "lockers = [5]"
+            "en": "lockers = [6]",
+            "ko": "lockers = [6]"
           },
           "explanation": {
             "en": "A single number has no neighbour to compare, and false is right.",
@@ -582,20 +582,20 @@
           "id": "c",
           "right": false,
           "text": {
-            "en": "lockers = [0,0,0,0]",
-            "ko": "lockers = [0,0,0,0]"
+            "en": "lockers = [4,4,4]",
+            "ko": "lockers = [4,4,4]"
           },
           "explanation": {
-            "en": "The first 0 appears again right away, so true is right.",
-            "ko": "첫 번째 0이 바로 다시 나오므로 true가 맞습니다."
+            "en": "The first 4 appears again right away, so true is right.",
+            "ko": "첫 번째 4가 바로 다시 나오므로 true가 맞습니다."
           }
         },
         {
           "id": "d",
           "right": false,
           "text": {
-            "en": "lockers = [-1,0,1]",
-            "ko": "lockers = [-1,0,1]"
+            "en": "lockers = [-2,0,2]",
+            "ko": "lockers = [-2,0,2]"
           },
           "explanation": {
             "en": "No number repeats, so false is right.",
