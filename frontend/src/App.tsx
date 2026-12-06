@@ -14,6 +14,8 @@ import ProblemListPage from "./pages/ProblemListPage";
 const ProblemDetailPage = lazy(() => import("./pages/problem"));
 const SolutionDetailPage = lazy(() => import("./pages/problem/solutions/SolutionDetailPage"));
 const SolutionEditorPage = lazy(() => import("./pages/problem/solutions/SolutionEditorPage"));
+// The Recall page draws code with the markdown renderer, never Monaco.
+const RecallPage = lazy(() => import("./pages/recall/RecallPage"));
 import RoadmapPage from "./pages/roadmap";
 import ProfilePage from "./pages/profile/ProfilePage";
 import GitHubCallbackPage from "./pages/GitHubCallbackPage";
@@ -63,6 +65,7 @@ function App() {
                   }
                 />
                 <Route path="problems/:slug/solutions/:solutionId" element={<SolutionDetailPage />} />
+                <Route path="problems/:slug/recall" element={<ProtectedRoute><RecallPage /></ProtectedRoute>} />
                 <Route
                   path="problems/:slug/solutions/:solutionId/edit"
                   element={

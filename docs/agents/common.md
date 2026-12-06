@@ -20,6 +20,7 @@ Which package of `common/` holds what. Open it to find where a class lives or wh
 - `review/entity/` — Review (a stored Review, from one submission or one Recall; `scheduled()` is what the replay reads), Confidence, ProblemReviewState (the stored snapshot of a Review Schedule, built by `of(userId, problemId, schedule)`, getters only), ProblemReviewStateId
 - `review/repository/` — ProblemReviewStateRepository (`findDue`, `countDue`), ReviewRepository (every Review read and write: replay order, a submission's Review, stats, heatmap `DayCount`s, `TagConfidenceCount`s, filtered history)
 - `review/schedule/` — Review, ReviewSchedule (SM-2 lite as an immutable value: `replay`, `rate`, `preview`, `mastered`)
+- `recall/entity/`, `recall/repository/` — Recall (the questions picked, in order; finished once a Confidence is confirmed) and RecallAnswer, each answer as given; RecallRepository, RecallAnswerRepository
 - `roadmap/`, `solution/`, `stats/` — entities and repositories behind the roadmap, Solutions (posts, comments, votes, reports) and `problem_stats`/leaderboard
 - `github/entity/` — GitHubLink, GitHubLinkStatus (ACTIVE/BROKEN/UNLINKED), GitHubImportState, SolutionCommit, SolutionCommitStatus (PENDING/COMMITTED/FAILED)
 - `github/repository/` — GitHubLinkRepository (`findCurrentByUserId` = the user's current link, ACTIVE or BROKEN), SolutionCommitRepository

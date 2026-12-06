@@ -50,10 +50,11 @@ export function ProgressionStrip({ history, onPillClick }: ProgressionStripProps
             date: fullDate(item.reviewedAt),
           });
           return (
-            <li key={item.submissionId} className="flex items-center gap-1.5">
+            <li key={`${item.submissionId}-${item.reviewedAt}`} className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => onPillClick(item.submissionId)}
+                // A Review from a Recall has no submission to open (#509 marks those).
+                onClick={() => item.submissionId != null && onPillClick(item.submissionId)}
                 title={label}
                 aria-label={label}
                 className={cn(

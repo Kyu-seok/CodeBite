@@ -24,6 +24,7 @@ import com.codebite.review.schedule.ReviewSchedule;
 import com.codebite.submission.entity.Submission;
 import com.codebite.submission.entity.SubmissionStatus;
 import com.codebite.submission.repository.SubmissionRepository;
+import com.codebite.user.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -89,6 +90,21 @@ public class ReviewService {
         return toStateResponse(store(userId, problemId, schedule), now);
     }
 
+    /**
+     * Makes the one Review a Recall ends with, confirmed {@code confidence} now, and stores the
+     * snapshot as {@link #setReview} does: the new Review is replayed last, after every other
+     * Review of the problem, whatever its source.
+     */
+    @Transactional
+    public ReviewStateResponse rateRecall(User user, Problem problem, Long recallId, Confidence confidence) {
+        Instant now = clock.instant();
+        ReviewSchedule schedule = ReviewSchedule
+                .replay(reviewsOf(user.getId(), problem.getId()))
+                .rate(confidence, now);
+        reviewRepository.save(Review.ofRecall(user, problem, recallId, confidence, now));
+        return toStateResponse(store(user.getId(), problem.getId(), schedule), now);
+    }
+
     @Transactional
     public void clearReview(Long submissionId, Long userId) {
         Submission submission = submissionRepository.getOwned(submissionId, userId);
@@ -124,22 +140,23 @@ public class ReviewService {
         return reviews.map(this::toHistoryItem);
     }
 
+    /** A Review from a Recall has no submission: its submission fields are null. */
     private ReviewHistoryItem toHistoryItem(Review r) {
         Submission s = r.getSubmission();
         Problem p = r.getProblem();
         List<String> tagSlugs = p.getTags().stream().map(Tag::getSlug).sorted().toList();
         return new ReviewHistoryItem(
-                s.getId(),
+                s == null ? null : s.getId(),
                 p.getSlug(),
                 p.getTitle(),
                 p.getProblemNumber(),
                 p.getDifficulty(),
                 tagSlugs,
-                s.getLanguage(),
-                s.getStatus(),
+                s == null ? null : s.getLanguage(),
+                s == null ? null : s.getStatus(),
                 r.getConfidence(),
                 r.getReviewedAt(),
-                s.getSolveTimeSeconds()
+                s == null ? null : s.getSolveTimeSeconds()
         );
     }
 
@@ -150,12 +167,15 @@ public class ReviewService {
         return reviewRepository
                 .findByUserIdAndProblemIdOrderByReviewedAtAsc(userId, problem.getId())
                 .stream()
-                .map(r -> new RatingHistoryItem(
-                        r.getSubmission().getId(),
-                        r.getConfidence(),
-                        r.getReviewedAt(),
-                        r.getSubmission().getLanguage(),
-                        r.getSubmission().getStatus()))
+                .map(r -> {
+                    Submission s = r.getSubmission(); // null for a Review from a Recall
+                    return new RatingHistoryItem(
+                            s == null ? null : s.getId(),
+                            r.getConfidence(),
+                            r.getReviewedAt(),
+                            s == null ? null : s.getLanguage(),
+                            s == null ? null : s.getStatus());
+                })
                 .toList();
     }
 
@@ -226,6 +246,11 @@ public class ReviewService {
                 .toList();
     }
 
+    /** Every Review of the problem by the user, as the replay reads them. */
+    private List<com.codebite.review.schedule.Review> reviewsOf(Long userId, Long problemId) {
+        return reviewsExcept(userId, problemId, null);
+    }
+
     /** The Confidence the submission was rated, or null when it has no Review. */
     @Transactional(readOnly = true)
     public Confidence confidenceOf(Long submissionId) {
@@ -250,6 +275,15 @@ public class ReviewService {
         List<com.codebite.review.schedule.Review> others = reviewsExcept(
                 submission.getUser().getId(), submission.getProblem().getId(), submission.getId());
         return ReviewSchedule.replay(others).preview(clock.instant());
+    }
+
+    /**
+     * The interval, in days, each Confidence would schedule if the user rated the problem now,
+     * after every Review of it: what a Recall offers at its end.
+     */
+    @Transactional(readOnly = true)
+    public Map<Confidence, Integer> previewIntervals(Long userId, Long problemId) {
+        return ReviewSchedule.replay(reviewsOf(userId, problemId)).preview(clock.instant());
     }
 
     private ReviewStateResponse toStateResponse(ProblemReviewState s, Instant now) {

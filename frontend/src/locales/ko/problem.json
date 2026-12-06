@@ -448,5 +448,33 @@
     "play": "재생",
     "pause": "일시정지",
     "hint": "여기를 누른 뒤 ← → 단계 이동 · 스페이스 재생 · Home/End 처음/끝"
+  },
+  "recall": {
+    "open": "Recall",
+    "openHint": "이 문제에 대한 짧은 질문 몇 개로 기억하고 있는지 확인합니다",
+    "title": "Recall: {{title}}",
+    "heading": "Recall",
+    "statement": "문제 설명",
+    "progress": "{{total}}문제 중 {{current}}번",
+    "right": "정답",
+    "wrong": "오답",
+    "rightChoice": "정답",
+    "yourChoice": "내 답",
+    "next": "다음 질문",
+    "seeResult": "결과 보기",
+    "answering": "확인 중…",
+    "answerFailed": "답을 보내지 못했습니다. 다시 시도하세요.",
+    "score": "{{total}}문제 중 {{score}}문제 정답",
+    "suggestion": "답에 따라 제안된 평가입니다. 맞지 않으면 바꾼 뒤 확정하세요.",
+    "suggested": "제안",
+    "confidenceLabel": "얼마나 잘 기억하고 있나요?",
+    "confirm": "확정",
+    "confirming": "저장 중…",
+    "confirmFailed": "복습을 저장하지 못했습니다. 다시 시도하세요.",
+    "notSolved": "먼저 이 문제를 푸세요. Recall은 직접 작성한 풀이에 대해 묻습니다.",
+    "noSet": "이 문제에는 아직 Recall 질문이 없습니다.",
+    "failed": "Recall을 시작하지 못했습니다.",
+    "retry": "다시 시도",
+    "back": "문제로 돌아가기"
   }
 }
