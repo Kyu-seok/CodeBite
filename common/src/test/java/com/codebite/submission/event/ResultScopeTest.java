@@ -14,13 +14,6 @@ class ResultScopeTest {
     }
 
     @Test
-    void acceptedUsersTakesOnlyAcceptedNonAdminVerdicts() {
-        assertThat(ResultScope.ACCEPTED_USERS.test(event(SubmissionStatus.ACCEPTED, false))).isTrue();
-        assertThat(ResultScope.ACCEPTED_USERS.test(event(SubmissionStatus.ACCEPTED, true))).isFalse();
-        assertThat(ResultScope.ACCEPTED_USERS.test(event(SubmissionStatus.WRONG_ANSWER, false))).isFalse();
-    }
-
-    @Test
     void acceptedAllTakesAdminsToo() {
         assertThat(ResultScope.ACCEPTED_ALL.test(event(SubmissionStatus.ACCEPTED, false))).isTrue();
         assertThat(ResultScope.ACCEPTED_ALL.test(event(SubmissionStatus.ACCEPTED, true))).isTrue();
@@ -32,7 +25,7 @@ class ResultScopeTest {
     void onlyAcceptedCountsAsAcceptedWhateverTheStatus(SubmissionStatus status) {
         boolean accepted = status == SubmissionStatus.ACCEPTED;
 
-        assertThat(ResultScope.ACCEPTED_USERS.test(event(status, false))).isEqualTo(accepted);
+        assertThat(ResultScope.ACCEPTED_ALL.test(event(status, false))).isEqualTo(accepted);
         assertThat(ResultScope.ACCEPTED_ALL.test(event(status, true))).isEqualTo(accepted);
     }
 

@@ -548,7 +548,7 @@ when it can't
 | `submission-events-admin` | 1 | `codebite-worker-admin` | Work queue, `concurrency: 1`. Isolates admin bulk validation so a batch cannot occupy every user partition |
 | `submission-results` | 3 | `codebite-sse-${random.uuid}` | **Broadcast** — one single-member group per replica, so every replica sees every event |
 | `submission-results` | 3 | `codebite-stats` | Work queue — partitions split across replicas, each event aggregated once. `earliest`: backfills on first deployment |
-| `submission-results` | 3 | `codebite-streaks` | Work queue — each Accepted, non-admin Verdict becomes a Streak Day once. `earliest`; retries with back-off (about a minute) before logging the event for manual replay, because a dropped event is a day the user loses |
+| `submission-results` | 3 | `codebite-streaks` | Work queue — each Accepted Verdict, an admin's included, becomes a Streak Day once. `earliest`; retries with back-off (about a minute) before logging the event for manual replay, because a dropped event is a day the user loses |
 | `submission-results` | 3 | `codebite-solution-commits` | Work queue — each Accepted Verdict of a user with an ACTIVE GitHub Link becomes a Solution Commit. `latest`: earlier solves are the Import's job |
 | `github-imports` | 1 | `codebite-github-imports` | Work queue — one Import request per started Import (key: link id), consumed by the backend so an Import survives a restart |
 
@@ -572,7 +572,7 @@ Consumer groups, not topics, decide whether a subscriber is a queue or a broadca
 differ on `auto-offset-reset`: SSE and Solution Commits use `latest` (replaying history would push
 results nobody is waiting for, or commit old submissions the Import owns), stats and Streak Days use
 `earliest` (they own durable derived state and must backfill on first deployment). Which Verdicts a
-listener then acts on is its `ResultScope` (`ACCEPTED_USERS` for Streak Days, `ACCEPTED_ALL` for
+listener then acts on is its `ResultScope` (`ACCEPTED_ALL` for Streak Days and
 Solution Commits, `USERS` for stats, `ALL` for SSE). `ResultFanOutWiringTest` checks the groups, resets,
 the Streak back-off and unknown-field tolerance against an embedded broker.
 

@@ -103,7 +103,7 @@ The number of consecutive Streak Days and Repaired Days ending today or yesterda
 _Avoid_: Solve streak, activity streak, profile streak
 
 **Streak Day**:
-A UTC calendar day on which the user made at least one Accepted, non-admin submission. Once earned, it is never taken away.
+A UTC calendar day on which the user made at least one Accepted submission. An admin's submissions count too, since a Streak is its owner's alone and no one else compares against it. Once earned, it is never taken away.
 _Avoid_: Active day, activity day
 
 **Missed Day**:

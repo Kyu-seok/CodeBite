@@ -198,7 +198,7 @@ class ResultFanOutWiringTest {
 
         verify(solutionCommitService, timeout(GENEROUS.toMillis())).commitAccepted(9L, 41L);
         verify(emitterRegistry, timeout(GENEROUS.toMillis())).completeWith(eq(41L), any());
-        verify(streakService, never()).recordSolve(9L, 41L);
+        verify(streakService, timeout(GENEROUS.toMillis())).recordSolve(9L, 41L);
         verify(statsService, never()).recompute(9L, 99L);
     }
 
