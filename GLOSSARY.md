@@ -159,11 +159,11 @@ _Avoid_: Quiz, drill, test
 ### Progress
 
 **Solved**:
-A problem to which the user has at least one Accepted, non-admin submission. Once Solved, always Solved.
+A problem to which the user has at least one Accepted submission. Once Solved, always Solved. An admin's submissions count toward their own Progress but not toward the leaderboard or any site-wide figure.
 _Avoid_: Completed, passed, done, "has accepted"
 
 **Attempted**:
-A problem the user has a graded, non-admin submission to but has not Solved. A pending submission makes a problem neither Solved nor Attempted.
+A problem the user has a graded submission to but has not Solved. A pending submission makes a problem neither Solved nor Attempted.
 
 **Progress**:
 A user's Solved and Attempted problems, and their counts by difficulty and tag against the published catalogue.

@@ -28,13 +28,16 @@ import java.util.TreeMap;
  *
  * <p>Invariants, held by every method here:
  * <ul>
- *   <li><strong>Solved</strong>: at least one Accepted, non-admin submission to the problem. This
- *       is the Streak Day's rule (GLOSSARY) and what {@code user_stats} and the leaderboard count,
- *       so an admin's own validation runs do not make a problem Solved. Two Accepted submissions
- *       to one problem are one Solved problem.</li>
- *   <li><strong>Attempted</strong>: a graded, non-admin submission to the problem but never an
- *       Accepted one. PENDING is neither Solved nor Attempted; an admin's submissions are
- *       invisible here.</li>
+ *   <li><strong>Solved</strong>: at least one Accepted submission to the problem. Two Accepted
+ *       submissions to one problem are one Solved problem.</li>
+ *   <li><strong>Attempted</strong>: a graded submission to the problem but never an Accepted one.
+ *       PENDING is neither Solved nor Attempted.</li>
+ *   <li>The user's own reads ({@link #statusByProblem}, {@link #solvedProblemIds},
+ *       {@link #solvedByDifficulty}, {@link #solvedByTag}) count every submission they made, an
+ *       admin's included: an admin who solves a problem sees it Solved.</li>
+ *   <li>The reads behind site figures ({@link #aggregate} for {@code user_stats} and the
+ *       leaderboard, {@link #signUpsSince} for the onboarding figure) leave out admin submissions,
+ *       which are mostly validation runs and would skew what other users see.</li>
  *   <li>{@link #statusByProblem} has no published filter: the caller passes the ids it shows.
  *       {@link #solvedByDifficulty} and {@link #solvedByTag} count published problems only,
  *       because they are shown against the published totals.</li>
@@ -81,10 +84,10 @@ public class UserProgress {
     public record Aggregate(Long solved, Long attempted, Long total, Long accepted, Instant lastSolvedAt) {
     }
 
-    private static final String GRADED_NON_ADMIN =
-            "s.adminSubmission = false AND s.status <> com.codebite.submission.entity.SubmissionStatus.PENDING";
-    private static final String ACCEPTED_NON_ADMIN =
-            "s.adminSubmission = false AND s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED";
+    private static final String GRADED = "s.status <> com.codebite.submission.entity.SubmissionStatus.PENDING";
+    private static final String ACCEPTED = "s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED";
+    /** ANDed onto {@link #GRADED} or {@link #ACCEPTED} in the reads behind site figures only. */
+    private static final String SITE_FIGURE = "s.adminSubmission = false";
 
     /**
      * A non-admin user's sign-up and their first Accepted, non-admin submission, or null when they
@@ -107,7 +110,7 @@ public class UserProgress {
                         "SELECT s.problem.id, "
                                 + "SUM(CASE WHEN s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED THEN 1 ELSE 0 END) "
                                 + "FROM Submission s WHERE s.user.id = :userId AND s.problem.id IN :problemIds "
-                                + "AND " + GRADED_NON_ADMIN + " GROUP BY s.problem.id",
+                                + "AND " + GRADED + " GROUP BY s.problem.id",
                         ProblemStatus.class)
                 .setParameter("userId", userId)
                 .setParameter("problemIds", problemIds)
@@ -126,7 +129,7 @@ public class UserProgress {
     @Transactional(readOnly = true)
     public Map<Difficulty, Integer> solvedByDifficulty(Long userId, Optional<Curation> curation) {
         String jpql = "SELECT p.difficulty, COUNT(DISTINCT p.id) FROM Submission s JOIN s.problem p "
-                + "WHERE s.user.id = :userId AND " + ACCEPTED_NON_ADMIN + " AND p.published = true "
+                + "WHERE s.user.id = :userId AND " + ACCEPTED + " AND p.published = true "
                 + (curation.isPresent() ? "AND p.problemNumber BETWEEN :firstNumber AND :lastNumber " : "")
                 + "GROUP BY p.difficulty";
         var query = entityManager.createQuery(jpql, DifficultySolved.class).setParameter("userId", userId);
@@ -146,7 +149,7 @@ public class UserProgress {
         return entityManager.createQuery(
                         "SELECT t.slug, t.name, COUNT(DISTINCT p.id) "
                                 + "FROM Submission s JOIN s.problem p JOIN p.tags t "
-                                + "WHERE s.user.id = :userId AND " + ACCEPTED_NON_ADMIN + " AND p.published = true "
+                                + "WHERE s.user.id = :userId AND " + ACCEPTED + " AND p.published = true "
                                 + "GROUP BY t.slug, t.name",
                         TagProgress.class)
                 .setParameter("userId", userId)
@@ -180,7 +183,7 @@ public class UserProgress {
                                 + "COUNT(s), "
                                 + "COALESCE(SUM(CASE WHEN s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED THEN 1 ELSE 0 END), 0L), "
                                 + "MAX(CASE WHEN s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED THEN s.createdAt END) "
-                                + "FROM Submission s WHERE s.user.id = :userId AND " + GRADED_NON_ADMIN,
+                                + "FROM Submission s WHERE s.user.id = :userId AND " + GRADED + " AND " + SITE_FIGURE,
                         Aggregate.class)
                 .setParameter("userId", userId)
                 .getSingleResult();
@@ -191,7 +194,7 @@ public class UserProgress {
     public List<SignUp> signUpsSince(Instant since) {
         return entityManager.createQuery(
                         "SELECT new com.codebite.progress.UserProgress$SignUp(u.createdAt, MIN(s.createdAt)) "
-                                + "FROM User u LEFT JOIN Submission s ON s.user.id = u.id AND " + ACCEPTED_NON_ADMIN + " "
+                                + "FROM User u LEFT JOIN Submission s ON s.user.id = u.id AND " + ACCEPTED + " AND " + SITE_FIGURE + " "
                                 + "WHERE u.createdAt >= :since AND u.role <> com.codebite.user.entity.Role.ADMIN "
                                 + "GROUP BY u.id, u.createdAt",
                         SignUp.class)
@@ -204,7 +207,7 @@ public class UserProgress {
     public Set<Long> solvedProblemIds(Long userId) {
         return new HashSet<>(entityManager.createQuery(
                         "SELECT DISTINCT s.problem.id FROM Submission s WHERE s.user.id = :userId "
-                                + "AND " + ACCEPTED_NON_ADMIN,
+                                + "AND " + ACCEPTED,
                         Long.class)
                 .setParameter("userId", userId)
                 .getResultList());

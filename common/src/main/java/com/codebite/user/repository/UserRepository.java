@@ -17,13 +17,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
-    // Admin users page. Solved is UserProgress's rule (Accepted, non-admin), counted live here rather
-    // than read from user_stats because that table was never backfilled: a user with no submission
-    // since it was added has no row and would read 0.
+    // Admin users page. Solved is UserProgress's rule (at least one Accepted submission, an admin's
+    // included), counted live here rather than read from user_stats because that table was never
+    // backfilled: a user with no submission since it was added has no row and would read 0.
     @Query(value = "SELECT new com.codebite.user.repository.UserOverview("
            + "u.id, u.username, u.email, u.role, u.avatarUrl, u.createdAt, "
            + "COUNT(DISTINCT CASE WHEN s.status = com.codebite.submission.entity.SubmissionStatus.ACCEPTED "
-           + "AND s.adminSubmission = false THEN s.problem.id END), "
+           + "THEN s.problem.id END), "
            + "MAX(s.createdAt)) "
            + "FROM User u LEFT JOIN Submission s ON u.id = s.user.id "
            + "GROUP BY u.id, u.username, u.email, u.role, u.avatarUrl, u.createdAt",
