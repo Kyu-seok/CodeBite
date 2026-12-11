@@ -109,16 +109,6 @@ class UserProgressTest {
         }
 
         @Test
-        void anAdminsOwnValidationRunsAreInvisible() {
-            submit(admin, easy, SubmissionStatus.ACCEPTED);
-            submit(admin, medium, SubmissionStatus.WRONG_ANSWER);
-            entityManager.flush();
-
-            assertEquals(Map.of(), progress.statusByProblem(admin.getId(), ids(easy, medium)));
-            assertEquals(Set.of(), progress.solvedProblemIds(admin.getId()));
-        }
-
-        @Test
         void onlyTheAskedForProblemsAreAnswered() {
             submit(user, easy, SubmissionStatus.ACCEPTED);
             submit(user, hard, SubmissionStatus.ACCEPTED);
@@ -136,6 +126,37 @@ class UserProgressTest {
 
             assertEquals(Map.of(), progress.statusByProblem(user.getId(), ids(easy)));
             assertEquals(Set.of(), progress.solvedProblemIds(user.getId()));
+        }
+    }
+
+    /** An admin's submissions are their own Progress, but stay out of user_stats and the leaderboard. */
+    @Nested
+    class AnAdminsOwnSubmissions {
+
+        @Test
+        void solveAndAttemptInTheirOwnReads() {
+            Tag arrays = persistTag("arrays", "Arrays");
+            easy.getTags().add(arrays);
+            submit(admin, easy, SubmissionStatus.ACCEPTED);
+            submit(admin, medium, SubmissionStatus.WRONG_ANSWER);
+            submit(admin, hard, SubmissionStatus.PENDING);
+            entityManager.flush();
+
+            assertEquals(Map.of(easy.getId(), Status.SOLVED, medium.getId(), Status.ATTEMPTED),
+                    progress.statusByProblem(admin.getId(), ids(easy, medium, hard)));
+            assertEquals(Set.of(easy.getId()), progress.solvedProblemIds(admin.getId()));
+            assertEquals(Map.of(Difficulty.EASY, 1), progress.solvedByDifficulty(admin.getId(), Optional.empty()));
+            assertEquals(List.of(new TagProgress("arrays", "Arrays", 1L)), progress.solvedByTag(admin.getId()));
+        }
+
+        @Test
+        void stayOutOfTheAggregate() {
+            submit(admin, easy, SubmissionStatus.ACCEPTED);
+            submit(admin, medium, SubmissionStatus.WRONG_ANSWER);
+            entityManager.flush();
+
+            assertEquals(new Aggregate(0L, 0L, 0L, 0L, null), progress.aggregate(admin.getId()),
+                    "user_stats and the leaderboard leave an admin's submissions out");
         }
     }
 
@@ -172,7 +193,7 @@ class UserProgressTest {
 
             assertEquals(Map.of(Difficulty.EASY, 2),
                     progress.solvedByDifficulty(user.getId(), Optional.empty()),
-                    "two Accepted on one problem count once; unpublished, attempted and admin do not count");
+                    "two Accepted on one problem count once; unpublished, attempted and another user's do not count");
         }
 
         @Test

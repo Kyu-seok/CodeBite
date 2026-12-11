@@ -81,7 +81,7 @@ class UserRepositoryTest {
     }
 
     @Test
-    void findAllOverviews_countsSolvedProblemsOnce_nonAdminOnly_andLastSubmission() {
+    void findAllOverviews_countsSolvedProblemsOnce_anAdminsToo_andLastSubmission() {
         User solver = createUser("solver", "solver@test.com");
         User idle = createUser("idle", "idle@test.com");
         User admin = createUser("admin", "admin@test.com");
@@ -105,7 +105,7 @@ class UserRepositoryTest {
         assertEquals(last.getCreatedAt(), solverRow.lastSubmittedAt());
         assertEquals(0, page.getContent().get(1).solvedCount());
         assertNull(page.getContent().get(1).lastSubmittedAt(), "never submitted");
-        assertEquals(0, page.getContent().get(0).solvedCount(), "an admin's validation run is not a solve");
+        assertEquals(1, page.getContent().get(0).solvedCount(), "an admin's own Accepted submission is a solve");
     }
 
     private Problem persistProblem(String slug) {
