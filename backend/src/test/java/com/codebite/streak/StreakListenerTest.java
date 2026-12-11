@@ -32,10 +32,17 @@ class StreakListenerTest {
     }
 
     @Test
+    void anAdminsAcceptedSubmissionRecordsASolve() {
+        listener.onResult(event(SubmissionStatus.ACCEPTED, true));
+
+        verify(streakService).recordSolve(7L, 1L);
+    }
+
+    @Test
     void eventsOutsideItsScopeAreIgnored() {
         // Which events are in scope is ResultScopeTest's business; this pins that the listener
-        // asks ACCEPTED_USERS, the one scope that drops an admin's Accepted submission.
-        listener.onResult(event(SubmissionStatus.ACCEPTED, true));
+        // asks a scope that drops a Verdict other than Accepted.
+        listener.onResult(event(SubmissionStatus.WRONG_ANSWER, false));
 
         verify(streakService, never()).recordSolve(anyLong(), anyLong());
     }
