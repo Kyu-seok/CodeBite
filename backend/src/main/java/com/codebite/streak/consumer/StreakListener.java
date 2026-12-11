@@ -24,8 +24,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "app.kafka.enabled", havingValue = "true", matchIfMissing = true)
 public class StreakListener {
 
-    /** Admin bulk validation runs as a service account and would hand it a Streak. */
-    static final ResultScope SCOPE = ResultScope.ACCEPTED_USERS;
+    /** An admin's Accepted submissions count too: the Streak is theirs alone. */
+    static final ResultScope SCOPE = ResultScope.ACCEPTED_ALL;
 
     private final StreakService streakService;
 
