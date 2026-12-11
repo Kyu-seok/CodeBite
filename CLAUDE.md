@@ -88,7 +88,7 @@ The GitHub App behind Solution Commits is registered by hand: run `scripts/setup
 ### Layout and gotchas
 `docs/agents/backend.md` lists which package holds what, and the test doubles; open it to place a class or find one. What an `ls` won't tell you:
 - `ProblemAdminService`: a title edit keeps the Slug, since the Driver and Starter Code are filed under it.
-- `progress/UserProgress` owns what Solved and Attempted mean: Accepted/graded, non-admin, PENDING is neither.
+- `progress/UserProgress` owns what Solved and Attempted mean: Accepted/graded, PENDING is neither. An admin's own reads count their submissions; `aggregate` (`user_stats`, the leaderboard) and `signUpsSince` leave admin submissions out.
 - `ReviewService` rates a submission by replaying the other submissions' Reviews through `ReviewSchedule` and rating on top (a preview runs the same replay), stores the snapshot row or deletes it when no Review is left, and lists Due problems from that stored row.
 - Streak days are UTC days (docs/adr/0001); terms in GLOSSARY.md.
 - `KafkaConsumerConfig` has one container factory per `submission-results` listener plus one for `github-imports`; a new listener needs its own group and factory.

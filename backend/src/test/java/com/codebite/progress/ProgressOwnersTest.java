@@ -18,8 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Only the files in {@code OWNERS} spell out "non-admin" in a query: {@code progress/}'s
  * {@code UserProgress} and {@code ProblemPopularity}, plus the few reads listed there with the reason
- * each isn't one of theirs. {@code UserProgress} owns what Solved and Attempted mean and
- * {@code ProblemPopularity} the Acceptance Rate (GLOSSARY.md), so a query elsewhere that writes
+ * each isn't one of theirs. {@code UserProgress} owns what Solved and Attempted mean and which of
+ * its reads leave admin submissions out, and {@code ProblemPopularity} the Acceptance Rate
+ * (GLOSSARY.md), so a query elsewhere that writes
  * {@code adminSubmission = false} (JPQL) or {@code admin_submission = false} (SQL) is usually a second
  * copy of one of those rules, which drifts. This scans the main sources of every module and fails with
  * the file and line of each occurrence outside the owners.
@@ -37,12 +38,10 @@ class ProgressOwnersTest {
     /** Files allowed to write the condition, by path from the repository root, each with its reason. */
     private static final Map<String, String> OWNERS = Map.of(
             "backend/src/main/java/com/codebite/progress/UserProgress.java",
-            "owns Solved and Attempted (Accepted/graded, non-admin)",
+            "owns Solved and Attempted, and the aggregate and sign-up reads that leave admin submissions "
+                    + "out of user_stats, the leaderboard and the onboarding figure",
             "backend/src/main/java/com/codebite/progress/ProblemPopularity.java",
             "owns the Acceptance Rate (graded non-admin submissions)",
-            "common/src/main/java/com/codebite/user/repository/UserRepository.java",
-            "findAllOverviews counts each user's Solved problems live for the admin users page, since "
-                    + "user_stats was never backfilled; a JPQL aggregate per user that UserProgress has no read for",
             "common/src/main/java/com/codebite/submission/repository/SubmissionRepository.java",
             "the admin dashboard's traffic figures (countSince, countDailySubmissions, findRecentGlobal) "
                     + "count every non-admin submission, not Solved, Attempted or the Acceptance Rate");
